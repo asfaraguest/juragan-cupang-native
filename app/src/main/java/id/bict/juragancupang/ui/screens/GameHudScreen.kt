@@ -129,8 +129,8 @@ fun GameHudScreen(vm: GameViewModel) {
                     .padding(10.dp)
             ) {
                 CraftPill(
-                    bgColor = Color(0x99081820),
-                    borderColor = Color(0x5585C7D9),
+                    bgColor = StudioColors.HudPill,
+                    borderColor = StudioColors.HudPillBorder,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .clickable {
@@ -369,8 +369,8 @@ private fun TopFloatingHud(vm: GameViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             CraftPill(
-                bgColor = if (st.speedMultiplier > 1) Color(0xE00A4D70) else StudioColors.HudPill,
-                borderColor = if (st.speedMultiplier > 1) StudioColors.Sky else StudioColors.HudPillBorder,
+                bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.HudPill,
+                borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.HudPillBorder,
                 minHeight = 44.dp,
                 modifier = Modifier.clickable { vm.toggleSpeed() }
             ) {
@@ -378,7 +378,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
                     "${st.speedMultiplier}x",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (st.speedMultiplier > 1) Color.White else StudioColors.Ink,
+                    color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
@@ -392,7 +392,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
                     vm.openModal(ActiveModal.MISSIONS)
                 }
             ) {
-                StudioIcons.Trophy(if (missionBadge > 0) StudioColors.Honey else Color(0xFFD6E6EB), 15.dp)
+                StudioIcons.Trophy(if (missionBadge > 0) StudioColors.Honey else Color(0xFFF4E6D0), 15.dp)
                 if (missionBadge > 0) {
                     Text(
                         "$missionBadge",

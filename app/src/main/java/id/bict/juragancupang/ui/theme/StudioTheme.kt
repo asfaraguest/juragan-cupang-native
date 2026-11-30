@@ -56,9 +56,9 @@ import id.bict.juragancupang.R
  * Storefront, Findex Encyclopedia, and Breeding Lab modals.
  */
 object StudioColors {
-    // 1. Translucent Water-HUD & Expedition Dark Slate Tokens
-    val HudPill = Color(0xCC0A1C24)
-    val HudPillBorder = Color(0x5485C7D9)
+    // 1. Translucent Teak & Brass HUD & Deep Lagoon Tokens
+    val HudPill = Color(0xE8281911)
+    val HudPillBorder = Color(0x88C99648)
     val GlassDeep = Color(0xE80A1D26)
     val GlassSurface = Color(0xD80F2936)
     val GlassCard = Color(0xE8133240)
