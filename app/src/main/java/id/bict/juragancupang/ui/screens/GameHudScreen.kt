@@ -3,6 +3,7 @@ package id.bict.juragancupang.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -89,8 +91,11 @@ import id.bict.juragancupang.ui.theme.StatBar
 import id.bict.juragancupang.ui.theme.StudioColors
 import id.bict.juragancupang.ui.theme.StudioIcons
 import id.bict.juragancupang.ui.theme.parseHexColor
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun GameHudScreen(vm: GameViewModel) {
@@ -769,9 +774,11 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                     .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterMid, StudioColors.JarWaterBot)))
                                     .border(1.2.dp, if (f.disease != null) StudioColors.Coral else Color(0x7794E0ED), RoundedCornerShape(10.dp))
                             ) {
-                                if (imgBmp != null) {
-                                    Image(bitmap = imgBmp, contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
-                                }
+                                AnimatedSoliterFishContent(
+                                    fish = f,
+                                    imgBmp = imgBmp,
+                                    slotIdx = slotIdx
+                                )
                                 f.disease?.let {
                                     Box(
                                         modifier = Modifier
@@ -879,6 +886,87 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedSoliterFishContent(
+    fish: FishEntity,
+    imgBmp: androidx.compose.ui.graphics.ImageBitmap?,
+    slotIdx: Int
+) {
+    val isSick = fish.disease != null
+    val isFlaring = fish.isFlaring || fish.aiState == "FLARING"
+    val phaseOff = (slotIdx * 0.85f) % (2f * PI.toFloat())
+    val inf = rememberInfiniteTransition(label = "soliter_$slotIdx")
+    val t by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (isSick) 7800 else 5200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "soliter_phase"
+    )
+    val bubbleT by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "soliter_bubbles"
+    )
+
+    val angle = t + phaseOff
+    val vx = cos(angle)
+    val swimAmpX = if (isSick) 10f else if (isFlaring) 24f else 30f
+    val swimAmpY = if (isSick) 5f else 11f
+    val tx = sin(angle) * swimAmpX
+    val ty = sin(angle * 2f) * swimAmpY + (if (isSick) 14f else 0f)
+    val facingSign = if (vx >= -0.05f) 1f else -1f
+    val flareBreath = if (isFlaring) 1.04f + sin(angle * 4f) * 0.03f else 1f + sin(angle * 2f) * 0.015f
+    val pitchDeg = (cos(angle * 2f) * (if (isSick) 2.5f else 5.5f)) * facingSign
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        // Subtle water surface line
+        drawLine(
+            color = Color(0x55CCF5FF),
+            start = Offset(w * 0.06f, h * 0.11f),
+            end = Offset(w * 0.94f, h * 0.11f),
+            strokeWidth = 1.4.dp.toPx()
+        )
+        // 3 rising micro-bubbles
+        for (b in 0..2) {
+            val prog = (bubbleT + b * 0.33f + slotIdx * 0.17f) % 1f
+            val bx = w * (0.24f + b * 0.26f) + sin(prog * 6.28f + b) * 3.dp.toPx()
+            val by = h * (0.90f - prog * 0.78f)
+            drawCircle(
+                color = Color(0x66DDF9FF),
+                radius = (1.6f + b * 0.5f).dp.toPx(),
+                center = Offset(bx, by)
+            )
+        }
+    }
+
+    if (imgBmp != null) {
+        Image(
+            bitmap = imgBmp,
+            contentDescription = fish.name,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp)
+                .graphicsLayer {
+                    translationX = tx
+                    translationY = ty
+                    scaleX = facingSign * flareBreath
+                    scaleY = flareBreath
+                    rotationZ = pitchDeg
+                },
+            contentScale = ContentScale.Fit
+        )
     }
 }
 
@@ -1341,8 +1429,8 @@ private fun KiosVnOverlay(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 4.dp, bottom = 96.dp)
-                .size(width = 215.dp, height = 248.dp)
+                .padding(start = 2.dp, bottom = 126.dp)
+                .size(width = 210.dp, height = 268.dp)
                 .zIndex(0f)
                 .graphicsLayer {
                     translationX = reactionX.value
@@ -1355,7 +1443,7 @@ private fun KiosVnOverlay(
         ) {
             Box(
                 modifier = Modifier
-                    .size(185.dp)
+                    .size(190.dp)
                     .align(Alignment.Center)
                     .background(Brush.radialGradient(listOf(auraColor, Color.Transparent)), CircleShape)
             )
@@ -1375,7 +1463,7 @@ private fun KiosVnOverlay(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 4.dp)
+                        .padding(top = 10.dp, end = 6.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(if ("+" in popBadge) StudioColors.Leaf else StudioColors.Coral)
                         .border(1.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(999.dp))
@@ -1386,20 +1474,20 @@ private fun KiosVnOverlay(
             }
         }
 
-        // Layer 1 (Atas): Grounded Visual Novel Dialog & Negotiation Box
+        // Layer 1 (Atas): Sleek Semi-Translucent Visual Novel Dialog & Negotiation Box
         CraftCard(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .zIndex(1f)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-            bgColor = StudioColors.CatalogBg,
+            bgColor = Color(0xEE22140D),
             borderColor = StudioColors.Brass,
-            cornerRadius = 16.dp,
+            cornerRadius = 15.dp,
             elevationLip = 3.5.dp,
-            contentPadding = PaddingValues(9.dp)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Nameplate & Mood + Patience Hearts
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1408,49 +1496,51 @@ private fun KiosVnOverlay(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(7.dp))
                                 .background(StudioColors.WoodDark)
-                                .border(1.dp, StudioColors.Brass, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .border(1.dp, StudioColors.Brass, RoundedCornerShape(7.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text(cust.title, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, color = StudioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(cust.title, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, color = StudioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(moodChip.second)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
-                            Text(moodChip.first, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(moodChip.first, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
-                    Text(hearts, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StudioColors.Coral)
+                    Text(hearts, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Coral)
                 }
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    if (cust.trustLevel > 0) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF16324A)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Langganan Lv.${cust.trustLevel}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF93C5FD))
+                if (cust.trustLevel > 0 || cust.trendMatch || cust.isPreferred || cust.disease != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (cust.trustLevel > 0) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF16324A)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                Text("Langganan Lv.${cust.trustLevel}", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF93C5FD))
+                            }
                         }
-                    }
-                    if (cust.trendMatch) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF143A26)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Tren Pasar!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF86EFAC))
+                        if (cust.trendMatch) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF143A26)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                Text("Tren Pasar!", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF86EFAC))
+                            }
                         }
-                    }
-                    if (cust.isPreferred) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF452E0D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Incaran Pas!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
+                        if (cust.isPreferred) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF452E0D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                Text("Incaran Pas!", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
+                            }
                         }
-                    }
-                    if (cust.disease != null) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF4A1822)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Waspada Sakit", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4BE))
+                        if (cust.disease != null) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF4A1822)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                Text("Waspada Sakit", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4BE))
+                            }
                         }
                     }
                 }
@@ -1458,7 +1548,7 @@ private fun KiosVnOverlay(
                 Text(
                     "\"${cust.speech}\"",
                     fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 14.5.sp,
                     color = StudioColors.CatalogInk,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
@@ -1468,42 +1558,47 @@ private fun KiosVnOverlay(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(9.dp))
                         .background(StudioColors.CatalogCard)
-                        .border(1.dp, StudioColors.CatalogBorder, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .border(1.dp, StudioColors.CatalogBorder, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     if (fishBmp != null) {
                         Image(
                             bitmap = fishBmp,
                             contentDescription = cust.fishName,
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(7.dp)).background(StudioColors.JarLightMid),
+                            modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(StudioColors.JarLightMid),
                             contentScale = ContentScale.Fit
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${cust.fishName} · Grade ${cust.grade} (${cust.gradeScore})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk)
-                        Text(SpeciesCatalog.getRarityDef(cust.rarity).label, fontSize = 9.5.sp, color = StudioColors.CatalogMuted)
-                    }
-                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(StudioColors.Honey).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                        Text("${cust.offer}K", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
+                    Text(
+                        "${cust.fishName} · ${cust.grade} (${cust.gradeScore})",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StudioColors.CatalogInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(StudioColors.Honey).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                        Text("${cust.offer}K", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
                     }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Terima +${cust.offer}K", tone = CraftTone.LEAF, fontSize = 12.sp, minHeight = 44.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), modifier = Modifier.weight(1.7f)) {
+                    CraftButton("Terima +${cust.offer}K", tone = CraftTone.LEAF, fontSize = 11.5.sp, minHeight = 40.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), modifier = Modifier.weight(1.7f)) {
                         vm.customerAct(cust.id, "accept")
                     }
-                    CraftButton("Tolak", tone = CraftTone.CORAL, fontSize = 11.5.sp, minHeight = 44.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), modifier = Modifier.weight(0.75f)) {
+                    CraftButton("Tolak", tone = CraftTone.CORAL, fontSize = 11.sp, minHeight = 40.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), modifier = Modifier.weight(0.75f)) {
                         vm.customerAct(cust.id, "reject")
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Rayu Halus", tone = CraftTone.CATALOG, fontSize = 11.sp, minHeight = 42.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "GENTLE") }
-                    CraftButton("Nego Standar", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 42.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "STANDARD") }
-                    CraftButton("Nego Keras", tone = CraftTone.CATALOG, fontSize = 11.sp, minHeight = 42.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "BOLD") }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    CraftButton("Rayu Halus", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 38.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "GENTLE") }
+                    CraftButton("Nego Standar", tone = CraftTone.HONEY, fontSize = 10.5.sp, minHeight = 38.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "STANDARD") }
+                    CraftButton("Nego Keras", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 38.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp), modifier = Modifier.weight(1f)) { vm.customerAct(cust.id, "nego", "BOLD") }
                 }
             }
         }
