@@ -211,11 +211,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         val activeTankId = sim.state.activeTankId
                         val visibleFishes = when {
                             activeTankId == "sell_tank" -> {
+                                val sellFishes = sim.state.fishes.filter { it.tankId == "sell_tank" }
                                 val focused = sim.state.shopCustomers.find { it.id == activeCustomerId }
                                     ?: sim.state.shopCustomers.firstOrNull()
-                                focused?.let { cust ->
-                                    sim.state.fishes.filter { it.id == cust.fishId && it.tankId == "sell_tank" }
-                                } ?: emptyList()
+                                if (focused != null) {
+                                    sellFishes.filter { it.id == focused.fishId }.ifEmpty { sellFishes }
+                                } else {
+                                    sellFishes
+                                }
                             }
                             activeTankId == "soliter_rack" -> emptyList()
                             else -> sim.state.fishes.filter { it.tankId == activeTankId }

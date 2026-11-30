@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -109,14 +112,33 @@ enum class CraftTone(
 
 @Composable
 fun JuraganCupangTheme(content: @Composable () -> Unit) {
+    val colors = darkColorScheme(
+        primary = StudioColors.Sky,
+        onPrimary = Color(0xFF04131B),
+        secondary = StudioColors.Honey,
+        onSecondary = Color(0xFF1F1205),
+        tertiary = StudioColors.Leaf,
+        onTertiary = Color(0xFF031F0E),
+        background = StudioColors.GlassDeep,
+        onBackground = StudioColors.Ink,
+        surface = StudioColors.GlassSurface,
+        onSurface = StudioColors.Ink,
+        surfaceVariant = StudioColors.GlassCard,
+        onSurfaceVariant = StudioColors.Muted,
+        error = StudioColors.Coral,
+        onError = Color.White,
+        outline = StudioColors.GlassBorder
+    )
     val typo = Typography(
         headlineMedium = TextStyle(fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = StudioColors.Ink),
         titleLarge = TextStyle(fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = StudioColors.Ink),
         titleMedium = TextStyle(fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = StudioColors.Ink),
         bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 13.sp, color = StudioColors.Ink),
-        labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.Ink)
     )
-    MaterialTheme(typography = typo, content = content)
+    MaterialTheme(colorScheme = colors, typography = typo) {
+        CompositionLocalProvider(LocalContentColor provides StudioColors.Ink, content = content)
+    }
 }
 
 @Composable

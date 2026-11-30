@@ -97,11 +97,11 @@ object HabitatCatalog {
     )
 
     val EXPEDITION_DIFFICULTY: Map<String, ExpeditionDifficultyDef> = linkedMapOf(
-        "COMMON" to ExpeditionDifficultyDef(50, 1.00f, 1150, 1, 0.88f, 6, 0.84, 0.22, 0.12, 2, 1, 0.145f, 0f, "Mudah", 45),
-        "UNCOMMON" to ExpeditionDifficultyDef(110, 1.25f, 950, 1, 1.18f, 5, 0.72, 0.16, 0.17, 2, 2, 0.130f, 3.6f, "Sedang", 70),
-        "RARE" to ExpeditionDifficultyDef(200, 1.45f, 800, 1, 1.52f, 5, 0.58, 0.11, 0.22, 1, 2, 0.118f, 2.5f, "Sulit", 105),
-        "EPIC" to ExpeditionDifficultyDef(340, 1.70f, 650, 1, 1.92f, 4, 0.45, 0.07, 0.27, 1, 3, 0.105f, 1.85f, "Ekstrem", 150),
-        "LEGENDARY" to ExpeditionDifficultyDef(550, 1.95f, 540, 1, 2.38f, 4, 0.34, 0.04, 0.32, 1, 3, 0.092f, 1.35f, "Sangat Sulit", 240)
+        "COMMON" to ExpeditionDifficultyDef(50, 1.00f, 1150, 1, 0.86f, 7, 0.92, 0.24, 0.10, 2, 1, 0.160f, 0f, "Mudah", 45),
+        "UNCOMMON" to ExpeditionDifficultyDef(110, 1.25f, 950, 1, 1.12f, 6, 0.84, 0.18, 0.15, 2, 2, 0.145f, 3.8f, "Sedang", 70),
+        "RARE" to ExpeditionDifficultyDef(200, 1.45f, 800, 1, 1.42f, 6, 0.74, 0.12, 0.20, 2, 2, 0.132f, 2.7f, "Sulit", 105),
+        "EPIC" to ExpeditionDifficultyDef(340, 1.70f, 650, 1, 1.75f, 5, 0.64, 0.08, 0.24, 1, 3, 0.120f, 2.0f, "Ekstrem", 150),
+        "LEGENDARY" to ExpeditionDifficultyDef(550, 1.95f, 540, 1, 2.10f, 5, 0.54, 0.05, 0.28, 1, 3, 0.110f, 1.55f, "Sangat Sulit", 240)
     )
 
     val HABITAT_MAP: Map<String, HabitatMeta> = mapOf(

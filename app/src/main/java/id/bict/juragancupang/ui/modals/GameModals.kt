@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,16 +82,19 @@ fun PauseOverlay(vm: GameViewModel) {
         contentAlignment = Alignment.Center
     ) {
         CraftCard(
-            modifier = Modifier.widthIn(max = 390.dp).fillMaxWidth(),
+            modifier = Modifier
+                .widthIn(max = 390.dp)
+                .fillMaxWidth()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             bgColor = StudioColors.Paper,
             cornerRadius = 18.dp,
             elevationLip = 4.dp,
             contentPadding = PaddingValues(14.dp)
         ) {
             WoodPlankBar(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                Text("STUDIO BERHENTI SEJENAK", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFFFFF6E5))
+                Text("STUDIO BERHENTI SEJENAK", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = StudioColors.Ink)
                 Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(StudioColors.Honey).padding(horizontal = 7.dp, vertical = 2.dp)) {
-                    Text("JEDA", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Ink)
+                    Text("JEDA", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -172,7 +176,7 @@ fun ModalContainer(vm: GameViewModel) {
                 .widthIn(max = 580.dp)
                 .fillMaxWidth()
                 .heightIn(max = 650.dp)
-                .clickable(enabled = false, onClick = {}),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             bgColor = StudioColors.Paper,
             cornerRadius = 16.dp,
             elevationLip = 4.dp,
@@ -682,7 +686,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                             Text(
                                 if (unlocked) "${rarDef.label} · Irid ${(sp.irid * 100).roundToInt()}% · Terbuka" else SpeciesCatalog.getSpeciesUnlockHint(sp),
                                 fontSize = 10.sp,
-                                color = if (unlocked) StudioColors.LeafDark else StudioColors.Coral
+                                color = if (unlocked) Color(0xFF4ADE80) else StudioColors.Coral
                             )
                         }
                     }
@@ -876,6 +880,9 @@ private fun QuickPairModalBody(vm: GameViewModel) {
     val adults = vm.state.fishes.filter { it.stage == "ADULT" && it.disease == null }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Pilih 1 Jantan + 1 Betina dewasa sehat untuk dipindahkan ke Tank Breeding:", fontSize = 12.sp, color = StudioColors.Muted)
+        if (adults.isEmpty()) {
+            Text("Belum ada cupang dewasa sehat tersedia.", fontSize = 12.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
+        }
         for (f in adults) {
             val eval = GradingEngine.evaluateFishGrade(f)
             val bmp = vm.getFishBitmap(f)
@@ -885,8 +892,15 @@ private fun QuickPairModalBody(vm: GameViewModel) {
                         if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                     }
                     Column(modifier = Modifier.weight(1f)) {
+                        val locLabel = when (f.tankId) {
+                            "soliter_rack" -> "Soliter"
+                            "display_tank" -> "Aquascape"
+                            "breeding_tank" -> "Breeding"
+                            "sell_tank" -> "Kios"
+                            else -> f.tankId
+                        }
                         Text("${f.name} (${if (f.sex == "MALE") "Jantan" else "Betina"})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Grade ${eval.grade} (${eval.score}) · Lokasi: ${f.tankId}", fontSize = 10.sp, color = StudioColors.Muted)
+                        Text("Grade ${eval.grade} (${eval.score}) · Di $locLabel", fontSize = 10.sp, color = StudioColors.Muted)
                     }
                     CraftButton(if (f.tankId == "breeding_tank") "Di Breeding" else "Masukkan", tone = CraftTone.HONEY, enabled = f.tankId != "breeding_tank", fontSize = 11.sp) {
                         vm.runAndToast({ vm.sim.moveFish(f, "breeding_tank") }, "click")
@@ -926,7 +940,7 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
             }
         }
         Text(pred.compatibilityLabel, fontSize = 12.sp, color = StudioColors.Sky, fontWeight = FontWeight.Bold)
-        Text(pred.gradeInheritance.label, fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
+        Text(pred.gradeInheritance.label, fontSize = 11.sp, color = Color(0xFF4ADE80), fontWeight = FontWeight.SemiBold)
 
         CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(9.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -958,6 +972,9 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
 private fun StockEtalaseModalBody(vm: GameViewModel) {
     val candidates = vm.state.fishes.filter { it.tankId != "sell_tank" }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (candidates.isEmpty()) {
+            Text("Semua cupangmu sudah dipajang di Kios Etalase.", fontSize = 12.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
+        }
         for (f in candidates) {
             val eval = GradingEngine.evaluateFishGrade(f)
             val valPrice = GameSimulation.computeSellPrice(f)

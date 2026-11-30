@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -200,6 +202,18 @@ fun GameHudScreen(vm: GameViewModel) {
                     }
                 }
 
+                // Tap outside open popover to dismiss cleanly without leaking tap to 3D tank
+                if (vm.activePopover != ActivePopover.NONE) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { vm.activePopover = ActivePopover.NONE }
+                    )
+                }
+
                 // Contextual Drawer / Popover
                 androidx.compose.animation.AnimatedVisibility(
                     visible = vm.activePopover != ActivePopover.NONE,
@@ -210,28 +224,6 @@ fun GameHudScreen(vm: GameViewModel) {
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     PopoverMenuOverlay(vm = vm)
-                }
-
-                // Floating Game Toast
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = vm.toastMsg != null,
-                    enter = fadeIn() + slideInVertically { it / 2 },
-                    exit = fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    vm.toastMsg?.let { msg ->
-                        CraftCard(
-                            bgColor = Color(0xF20A2332),
-                            borderColor = StudioColors.Sky.copy(alpha = 0.75f),
-                            cornerRadius = 999.dp,
-                            elevationLip = 2.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Text(msg, color = StudioColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
                 }
             }
 
@@ -253,7 +245,8 @@ private fun TopStatusBar(vm: GameViewModel) {
     WoodPlankBar(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Row(
@@ -409,6 +402,24 @@ private fun SoliterRackGrid(vm: GameViewModel) {
     val cap = solTank?.capacity ?: 6
     val solTemp = solTank?.temp ?: 27.0f
     val solFishes = st.fishes.filter { it.tankId == "soliter_rack" }
+    val slotMap = linkedMapOf<Int, FishEntity>()
+    val unassigned = mutableListOf<FishEntity>()
+    for (fish in solFishes) {
+        if (fish.slot in 0 until cap && fish.slot !in slotMap) {
+            slotMap[fish.slot] = fish
+        } else {
+            unassigned.add(fish)
+        }
+    }
+    var nextFree = 0
+    for (fish in unassigned) {
+        while (nextFree < cap && nextFree in slotMap) nextFree++
+        if (nextFree < cap) {
+            fish.slot = nextFree
+            slotMap[nextFree] = fish
+            nextFree++
+        }
+    }
     val hasDivider = "soliter_divider" in st.ownedItems
     val hasHeater = "soliter_heater" in st.ownedItems
     val cols = if (LocalConfiguration.current.screenWidthDp > 640) 3 else 2
@@ -417,6 +428,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF06151E), Color(0xFF0A202D))))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
@@ -485,8 +497,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
             contentPadding = PaddingValues(bottom = 8.dp)
         ) {
             items(cap) { slotIdx ->
-                val f = solFishes.find { it.slot == slotIdx }
-                    ?: solFishes.getOrNull(slotIdx)?.takeIf { solFishes.none { it.slot == slotIdx } }
+                val f = slotMap[slotIdx]
                 val isSelected = f != null && f.id == st.selectedFishId
                 val rarityId = f?.let { SpeciesCatalog.computeFishRarity(it) } ?: "COMMON"
                 val rarDef = SpeciesCatalog.getRarityDef(rarityId)
@@ -499,7 +510,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                 CraftCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(216.dp)
+                        .heightIn(min = 216.dp)
                         .clickable {
                             if (f != null) vm.selectFish(f.id, openInspector = true)
                             else {
@@ -516,15 +527,15 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                 ) {
                     if (f != null) {
                         val eval = GradingEngine.evaluateFishGrade(f)
-                        val bmp = vm.getFishBitmap(f)
+                        val bmp = remember(f.id, f.stage, f.pri, f.sec, f.tail, f.mutationId) { vm.getFishBitmap(f) }
                         val favSpec = GameSimulation.FOOD_SPECS[f.favoriteFood] ?: GameSimulation.FOOD_SPECS.getValue("PELLET")
 
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             // Glowing Aqua Jar Viewport
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(98.dp)
+                                    .height(90.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterMid, StudioColors.JarWaterBot)))
                                     .border(1.2.dp, StudioColors.JarRim.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
@@ -612,11 +623,11 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                             }
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(98.dp)
+                                    .height(90.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Color(0xFF0A2432)),
                                 contentAlignment = Alignment.Center
@@ -699,7 +710,13 @@ private fun TankContextBanner(vm: GameViewModel, modifier: Modifier = Modifier) 
                     else -> "Pilih Indukan"
                 }
                 val catActive = st.useLabCatalyst && st.labCatalystStock > 0
-                CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(8.dp)) {
+                CraftCard(
+                    modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                    bgColor = StudioColors.GlassDeep,
+                    cornerRadius = 12.dp,
+                    elevationLip = 2.dp,
+                    contentPadding = PaddingValues(8.dp)
+                ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Pemijahan · $phaseLabel", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink, modifier = Modifier.weight(1f))
                         CraftButton(
@@ -740,11 +757,23 @@ private fun TankContextBanner(vm: GameViewModel, modifier: Modifier = Modifier) 
             }
             "sell_tank" -> {
                 val trend = ShopCatalog.getMarketTrendDef(st.marketTrend)
-                CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(8.dp)) {
+                CraftCard(
+                    modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                    bgColor = StudioColors.GlassDeep,
+                    cornerRadius = 12.dp,
+                    elevationLip = 2.dp,
+                    contentPadding = PaddingValues(8.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Kios Etalase (${fishesInTank.size}/${tank.capacity}) · Rep ${st.shopReputation}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
-                            Text("Tren: ${trend.label} (+${trend.bonusPct}%)", fontSize = 10.sp, color = StudioColors.Leaf, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (fishesInTank.isEmpty()) "Etalase kosong — klik Pajang untuk mulai menjual"
+                                else "Tren: ${trend.label} (+${trend.bonusPct}%)",
+                                fontSize = 10.sp,
+                                color = if (fishesInTank.isEmpty()) StudioColors.Honey else StudioColors.Leaf,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         CraftButton("Pajang", tone = CraftTone.HONEY, fontSize = 10.5.sp, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)) { vm.openModal(ActiveModal.STOCK_ETALASE) }
                     }
@@ -854,7 +883,7 @@ private fun InspectorPanel(
     val disSpec = GameSimulation.FOOD_SPECS[fish.dislikedFood] ?: GameSimulation.FOOD_SPECS.getValue("MOSQUITO")
 
     CraftCard(
-        modifier = modifier,
+        modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         bgColor = StudioColors.GlassDeep,
         borderColor = StudioColors.GlassBorderBright,
         cornerRadius = 18.dp,
@@ -1074,12 +1103,12 @@ private fun InspectorPanel(
 
                 CraftButton("Bedah Justifikasi Harga (${valuation.finalPrice}K)", tone = CraftTone.PAPER, fontSize = 11.sp, modifier = Modifier.fillMaxWidth()) { vm.openModal(ActiveModal.APPRAISAL, fish.id) }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Ke Aquascape", tone = CraftTone.SKY, fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "display_tank") }) }
-                    CraftButton("Ke Breeding", tone = CraftTone.HONEY, fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "breeding_tank") }) }
+                    CraftButton(if (fish.tankId == "display_tank") "Di Aquascape" else "Ke Aquascape", tone = CraftTone.SKY, enabled = fish.tankId != "display_tank", fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "display_tank") }) }
+                    CraftButton(if (fish.tankId == "breeding_tank") "Di Breeding" else "Ke Breeding", tone = CraftTone.HONEY, enabled = fish.tankId != "breeding_tank", fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "breeding_tank") }) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Ke Kios", tone = CraftTone.LEAF, fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "sell_tank") }) }
-                    CraftButton("Ke Soliter", tone = CraftTone.PAPER, fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "soliter_rack") }) }
+                    CraftButton(if (fish.tankId == "sell_tank") "Di Kios" else "Ke Kios", tone = CraftTone.LEAF, enabled = fish.tankId != "sell_tank", fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "sell_tank") }) }
+                    CraftButton(if (fish.tankId == "soliter_rack") "Di Soliter" else "Ke Soliter", tone = CraftTone.PAPER, enabled = fish.tankId != "soliter_rack", fontSize = 11.sp, modifier = Modifier.weight(1f)) { vm.runAndToast({ vm.sim.moveFish(fish, "soliter_rack") }) }
                 }
                 CraftButton("Jual Cepat 72% (+$quickPrice K)", tone = CraftTone.CORAL, fontSize = 11.sp, modifier = Modifier.fillMaxWidth()) { vm.runAndToast({ vm.sim.sellFish(fish) }, "coin") }
             }
@@ -1115,7 +1144,11 @@ private fun KiosVnOverlay(
     }
 
     CraftCard(
-        modifier = modifier.widthIn(max = 580.dp).fillMaxWidth().alpha(if (isDeparting) 0.76f else 1f),
+        modifier = modifier
+            .widthIn(max = 580.dp)
+            .fillMaxWidth()
+            .alpha(if (isDeparting) 0.76f else 1f)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         bgColor = StudioColors.GlassDeep,
         borderColor = StudioColors.GlassBorderBright,
         cornerRadius = 18.dp,
@@ -1250,7 +1283,10 @@ private fun BottomActionDock(vm: GameViewModel) {
         contentAlignment = Alignment.Center
     ) {
         CraftCard(
-            modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+            modifier = Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             bgColor = StudioColors.GlassDeep,
             borderColor = StudioColors.GlassBorderBright,
             cornerRadius = 16.dp,
@@ -1358,7 +1394,10 @@ private fun DockTabButton(
 private fun PopoverMenuOverlay(vm: GameViewModel, modifier: Modifier = Modifier) {
     val st = vm.state
     CraftCard(
-        modifier = modifier.widthIn(max = 420.dp).fillMaxWidth(),
+        modifier = modifier
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         bgColor = StudioColors.GlassDeep,
         borderColor = StudioColors.GlassBorderBright,
         cornerRadius = 18.dp,
@@ -1375,32 +1414,37 @@ private fun PopoverMenuOverlay(vm: GameViewModel, modifier: Modifier = Modifier)
                         val stock = st.foodStock[fid] ?: 0
                         val aff = GameSimulation.getFoodAffinity(targetFish, fid)
                         val affSuffix = when (aff.tier) {
-                            "FAVORITE" -> " · ★ Favorit!"
-                            "DISLIKED" -> " · ✕ Kurang Suka"
+                            "FAVORITE" -> " · ★ Favorit"
+                            "DISLIKED" -> " · ✕ Kurang"
                             else -> ""
                         }
-                        CraftButton(
-                            "${spec.label} ($stock)$affSuffix",
-                            tone = if (st.selectedFoodType == fid) CraftTone.HONEY else if (aff.tier == "FAVORITE") CraftTone.LEAF else CraftTone.PAPER,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            st.selectedFoodType = fid
-                            vm.audio.playSfx("click")
-                            vm.notifyUiChanged()
+                        val isDef = st.selectedFoodType == fid
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CraftButton(
+                                "${if (isDef) "✓ " else ""}${spec.label} ($stock)$affSuffix",
+                                tone = if (isDef) CraftTone.HONEY else if (aff.tier == "FAVORITE") CraftTone.LEAF else CraftTone.PAPER,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                st.selectedFoodType = fid
+                                vm.audio.playSfx("click")
+                                vm.notifyUiChanged()
+                            }
+                            CraftButton(
+                                if (st.activeTankId == "soliter_rack") "Suapi" else "Tebar",
+                                tone = CraftTone.SKY,
+                                fontSize = 11.5.sp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+                            ) {
+                                st.selectedFoodType = fid
+                                if (st.activeTankId == "soliter_rack") {
+                                    targetFish?.let { vm.runAndToast({ vm.sim.feedDirect(it, fid) }, "splash") } ?: vm.showToast("Pilih ikan di Soliter dulu.")
+                                } else {
+                                    vm.runAndToast({ vm.sim.dropFood(st.activeTankId, fid) }, "splash")
+                                }
+                                vm.activePopover = ActivePopover.NONE
+                            }
                         }
-                    }
-
-                    CraftButton(
-                        if (st.activeTankId == "soliter_rack") "Suapi Ikan Terpilih" else "Tebar ${GameSimulation.FOOD_SPECS[st.selectedFoodType]?.label ?: "Pakan"} Sekarang",
-                        tone = CraftTone.SKY,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (st.activeTankId == "soliter_rack") {
-                            targetFish?.let { vm.runAndToast({ vm.sim.feedDirect(it, st.selectedFoodType) }, "splash") } ?: vm.showToast("Pilih ikan di Soliter dulu.")
-                        } else {
-                            vm.runAndToast({ vm.sim.dropFood(st.activeTankId, st.selectedFoodType) }, "splash")
-                        }
-                        vm.activePopover = ActivePopover.NONE
                     }
 
                     val totalFood = st.foodStock.values.sum()

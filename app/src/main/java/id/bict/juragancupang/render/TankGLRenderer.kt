@@ -278,7 +278,17 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        // Clear any handles from a destroyed EGL context on pause/resume
+        texIds.clear()
+        loadedLinearTex.clear()
+        pendingTexUploads.clear()
+        depthMeshCache.clear()
+        pendingMeshData.clear()
+        loadingDepthPaths.clear()
+        loadingMutSigs.clear()
+
         GLES30.glClearColor(0.09f, 0.23f, 0.29f, 1f)
+        GLES30.glDisable(GLES30.GL_CULL_FACE)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         GLES30.glDepthFunc(GLES30.GL_LEQUAL)
 
@@ -784,6 +794,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
 
         // 3. Z-Sorted Fishes & Shadows (Enable alpha blending so shadows, halos, fin edges, and gill-beards never render opaque black boxes!)
+        val activeFishIds = snap.fishes.map { it.id }.toSet()
+        fishVisStates.keys.retainAll(activeFishIds)
         val sortedFishes = snap.fishes.sortedWith(compareBy<RenderFishSnapshot> { it.z }.thenBy { it.id })
         val nFish = sortedFishes.size
         val crowdScale = if (nFish > 5) max(0.62f, 1.0f - (nFish - 5) * 0.05f) else 1.0f
@@ -1141,7 +1153,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         r: Float, g: Float, b: Float, a: Float,
         additive: Boolean
     ) {
-        if (additive) GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE)
+        if (additive) GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
         else GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
         GlMatrix.setIdentityM(modelMatrix, 0)
@@ -1161,7 +1173,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         r: Float, g: Float, b: Float, a: Float,
         additive: Boolean
     ) {
-        if (additive) GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE)
+        if (additive) GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
         else GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, mat, 0)
         drawUnlitMvp(mesh, texId, mvpMatrix, r, g, b, a, additive)

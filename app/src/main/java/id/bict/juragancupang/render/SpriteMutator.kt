@@ -247,10 +247,10 @@ object SpriteMutator {
         paint.shader = RadialGradient(
             64f, 64f, 62f,
             intArrayOf(
-                Color.argb(112, 255, 224, 118),
-                Color.argb(64, 247, 194, 62),
-                Color.argb(20, 235, 168, 35),
-                Color.argb(0, 235, 168, 35)
+                Color.argb(120, 255, 224, 118),
+                Color.argb(66, 247, 194, 62),
+                Color.argb(18, 210, 145, 28),
+                Color.argb(0, 0, 0, 0)
             ),
             floatArrayOf(0f, 0.32f, 0.65f, 1f),
             Shader.TileMode.CLAMP

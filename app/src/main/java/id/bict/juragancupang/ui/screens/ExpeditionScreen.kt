@@ -8,8 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -420,25 +421,28 @@ private data class CaughtPopAnim(val startX: Float, val startY: Float, var t: Fl
 private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
     val info = remember(speciesId) { HabitatCatalog.getHabitatInfo(speciesId) }
     val pal = remember(info.biome.id) { resolveBiomePalette(info.biome.id) }
-    val biomeBmp = remember(info.biome.pondBg) { vm.getAssetBitmap(info.biome.pondBg) }
-    val speciesBmp = remember(speciesId) { vm.getAssetBitmap("game/bettas/$speciesId.png") }
-    val boatIdle = remember { vm.getAssetBitmap("game/expedition/boat_idle.png") }
-    val boatPaddle = remember { vm.getAssetBitmap("game/expedition/boat_paddle.png") }
-    val boatNet = remember { vm.getAssetBitmap("game/expedition/boat_net.png") }
-    val fxFoam = remember { vm.getAssetBitmap("game/expedition/fx_foam.png") }
-    val fxRipple = remember { vm.getAssetBitmap("game/expedition/fx_ripple.png") }
-    val fxBubbles = remember { vm.getAssetBitmap("game/expedition/fx_bubbles.png") }
-    val fxSplash = remember { vm.getAssetBitmap("game/expedition/fx_splash.png") }
+    val biomeImg = remember(info.biome.pondBg) { vm.getAssetBitmap(info.biome.pondBg)?.asImageBitmap() }
+    val speciesImg = remember(speciesId) { vm.getAssetBitmap("game/bettas/$speciesId.png")?.asImageBitmap() }
+    val boatIdleImg = remember { vm.getAssetBitmap("game/expedition/boat_idle.png")?.asImageBitmap() }
+    val boatPaddleImg = remember { vm.getAssetBitmap("game/expedition/boat_paddle.png")?.asImageBitmap() }
+    val boatNetImg = remember { vm.getAssetBitmap("game/expedition/boat_net.png")?.asImageBitmap() }
+    val fxFoamImg = remember { vm.getAssetBitmap("game/expedition/fx_foam.png")?.asImageBitmap() }
+    val fxRippleImg = remember { vm.getAssetBitmap("game/expedition/fx_ripple.png")?.asImageBitmap() }
+    val fxBubblesImg = remember { vm.getAssetBitmap("game/expedition/fx_bubbles.png")?.asImageBitmap() }
+    val fxSplashImg = remember { vm.getAssetBitmap("game/expedition/fx_splash.png")?.asImageBitmap() }
     val silBmps = remember { (0..3).map { vm.getAssetBitmap("game/expedition/sil_betta_$it.png") } }
-    val silFlippedBmps = remember {
+    val silImgs = remember(silBmps) { silBmps.map { it?.asImageBitmap() } }
+    val silFlippedImgs = remember(silBmps) {
         silBmps.map { bmp ->
             bmp?.let {
                 val m = Matrix().apply { postScale(-1f, 1f) }
-                Bitmap.createBitmap(it, 0, 0, it.width, it.height, m, false)
+                Bitmap.createBitmap(it, 0, 0, it.width, it.height, m, false).asImageBitmap()
             }
         }
     }
 
+    var pondW by remember { mutableFloatStateOf(1080f) }
+    var pondH by remember { mutableFloatStateOf(1600f) }
     var phase by remember(speciesId) { mutableStateOf("TRAVEL") }
     var travelElapsed by remember(speciesId) { mutableFloatStateOf(0f) }
     val travelDuration = 2.8f
@@ -529,9 +533,10 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
 
     fun evaluateScoop(sx: Float, sy: Float) {
         var hitSpot: PondSpot? = null
-        var bestDist = info.diff.hitRadius
+        val hitRadiusPx = minOf(pondW, pondH) * info.diff.hitRadius * 0.92f
+        var bestDist = hitRadiusPx
         for (sp in spots) {
-            val d = hypot((sp.x - sx) * 0.9f, (sp.y - sy) * 1.15f)
+            val d = hypot((sp.x - sx) * pondW, (sp.y - sy) * pondH)
             if (d <= bestDist) {
                 bestDist = d
                 hitSpot = sp
@@ -633,7 +638,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     vm.expPhase = "POND"
                     vm.syncSceneBgm()
                     boatX = 0.50f
-                    hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
+                    hintText = "Ketuk ikan atau seret & lepas untuk menyerok ${info.species.name}!"
                     vm.audio.playSfx("splash")
                 }
             } else if (phase == "POND") {
@@ -647,12 +652,11 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 for (sp in spots) {
                     if (sp.kind == "BETTA" && info.diff.dashInterval > 0f) {
                         sp.dashTimer -= dt
-                        val aimNear = hypot(sp.x - aimX, sp.y - aimY) < info.diff.hitRadius * 1.15f
-                        if (sp.dashTimer <= 0f || (aimNear && sp.dashTimer < info.diff.dashInterval * 0.55f)) {
-                            val spd = 0.16f * info.diff.targetSpeed
-                            val ang = if (aimNear) atan2(sp.y - aimY, sp.x - aimX) + (Random.nextFloat() - 0.5f) * 0.7f else Random.nextFloat() * 6.28f
+                        if (sp.dashTimer <= 0f) {
+                            val spd = 0.145f * info.diff.targetSpeed
+                            val ang = Random.nextFloat() * 6.28f
                             sp.vx = cos(ang) * spd; sp.vy = sin(ang) * spd * 0.55f
-                            sp.dashTimer = info.diff.dashInterval * (0.75f + Random.nextFloat() * 0.5f)
+                            sp.dashTimer = info.diff.dashInterval * (0.85f + Random.nextFloat() * 0.45f)
                             ripples.add(PondRipple(sp.x, sp.y, 0f, 0.45f))
                         }
                     }
@@ -687,36 +691,60 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(speciesId, phase) {
-                    detectTapGestures { offset ->
-                        val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        val ny = (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        if (phase == "TRAVEL" && travelElapsed > 0.35f) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val wPx = size.width.coerceAtLeast(1).toFloat()
+                        val hPx = size.height.coerceAtLeast(1).toFloat()
+                        if (phase == "TRAVEL" && travelElapsed > 0.25f) {
+                            down.consume()
                             phase = "POND"
                             vm.expPhase = "POND"
                             vm.syncSceneBgm()
                             boatX = 0.50f
-                            hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
-                        } else if (phase == "POND") {
-                            triggerSerok(nx, ny)
+                            hintText = "Ketuk ikan atau seret & lepas untuk menyerok ${info.species.name}!"
+                            return@awaitEachGesture
+                        }
+                        if (phase != "POND") return@awaitEachGesture
+
+                        val startPos = down.position
+                        var movedPastSlop = false
+                        var lastPos = startPos
+                        val slop = viewConfiguration.touchSlop
+                        aimX = (startPos.x / wPx).coerceIn(0.09f, 0.91f)
+                        aimY = (startPos.y / hPx).coerceIn(waterTop + 0.04f, 0.87f)
+
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val change = ev.changes.firstOrNull() ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            lastPos = change.position
+                            if (!movedPastSlop && (lastPos - startPos).getDistance() > slop) {
+                                movedPastSlop = true
+                            }
+                            if (movedPastSlop) {
+                                aimX = (lastPos.x / wPx).coerceIn(0.09f, 0.91f)
+                                aimY = ((lastPos.y / hPx) - 0.035f).coerceIn(waterTop + 0.04f, 0.87f)
+                            }
+                            change.consume()
+                        }
+
+                        if (!movedPastSlop) {
+                            val tapX = (lastPos.x / wPx).coerceIn(0.09f, 0.91f)
+                            val tapY = (lastPos.y / hPx).coerceIn(waterTop + 0.04f, 0.87f)
+                            triggerSerok(tapX, tapY)
+                        } else {
+                            triggerSerok(aimX, aimY)
                         }
                     }
-                }
-                .pointerInput(speciesId, phase) {
-                    detectDragGestures(
-                        onDrag = { change, _ ->
-                            if (phase == "POND") {
-                                aimX = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.09f, 0.91f)
-                                aimY = ((change.position.y / size.height.coerceAtLeast(1)) - 0.04f).coerceIn(waterTop + 0.04f, 0.87f)
-                            }
-                        },
-                        onDragEnd = {
-                            if (phase == "POND") triggerSerok(aimX, aimY)
-                        }
-                    )
                 }
         ) {
             val w = size.width
             val h = size.height
+            pondW = w
+            pondH = h
             val t = elapsedSec
             val shakeX = if (phase == "BROKEN") (sin(t * 68f) * 9f) else 0f
             val shakeY = if (phase == "BROKEN") (cos(t * 82f) * 7f) else 0f
@@ -726,11 +754,11 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     renderTravelStage(
                         w = w, h = h, t = t, progress = (travelElapsed / travelDuration).coerceIn(0f, 1f),
                         boatX = boatX, pal = pal, biomeLabel = info.biome.label, ph = info.ph,
-                        boatIdle = boatIdle, boatPaddle = boatPaddle, fxFoam = fxFoam, fxRipple = fxRipple,
+                        boatIdle = boatIdleImg, boatPaddle = boatPaddleImg, fxFoam = fxFoamImg, fxRipple = fxRippleImg,
                         strokePaint = strokeTextPaint, fillPaint = fillTextPaint
                     )
                 } else {
-                    renderPondCutaway(w = w, h = h, t = t, waterTop = waterTop, pal = pal, biomeId = info.biome.id, biomeBmp = biomeBmp)
+                    renderPondCutaway(w = w, h = h, t = t, waterTop = waterTop, pal = pal, biomeId = info.biome.id, biomeBmp = biomeImg)
 
                     for (df in ditherFish) {
                         val dx = df.x * w
@@ -741,12 +769,12 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     }
 
                     for (sp in spots) {
-                        drawPondCreature(sp = sp, w = w, h = h, t = t, highlightPulse = netDurability <= 2, silBmps = silBmps, silFlipped = silFlippedBmps, fxBubbles = fxBubbles)
+                        drawPondCreature(sp = sp, w = w, h = h, t = t, highlightPulse = netDurability <= 2, silBmps = silImgs, silFlipped = silFlippedImgs, fxBubbles = fxBubblesImg)
                     }
 
                     if (phase == "POND") {
                         val ax = w * aimX; val ay = h * aimY
-                        val hitR = w * info.diff.hitRadius * 0.5f
+                        val hitR = minOf(w, h) * info.diff.hitRadius * 0.92f
                         drawCircle(color = Color(0x3022D3EE), radius = hitR, center = Offset(ax, ay))
                         drawCircle(
                             color = Color(0xDDFDE047),
@@ -763,10 +791,10 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     val boatCenterX = w * boatX
                     val boatTopY = wtPx - bh * 0.74f + sin(t * 2.6f) * 4f
 
-                    if (fxRipple != null) {
+                    if (fxRippleImg != null) {
                         val rw = bw * (0.95f + sin(t * 3.1f) * 0.06f)
                         val rh = bh * 0.28f
-                        drawImage(fxRipple.asImageBitmap(), dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.4f).roundToInt()), dstSize = IntSize(rw.roundToInt(), rh.roundToInt()), alpha = 0.55f)
+                        drawImage(fxRippleImg, dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.4f).roundToInt()), dstSize = IntSize(rw.roundToInt(), rh.roundToInt()), alpha = 0.55f)
                     }
 
                     scoopAnim?.let { sc ->
@@ -779,15 +807,15 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         drawLine(color = Color(0xFF925E28), start = Offset(handX, handY), end = Offset(netX, netY), strokeWidth = 7f, cap = StrokeCap.Round)
                         drawOval(color = Color(0x99F8FAFC), topLeft = Offset(netX - 28f, netY - 14f), size = Size(56f, 28f))
                         drawOval(color = Color(0xFFD97706), topLeft = Offset(netX - 28f, netY - 14f), size = Size(56f, 28f), style = Stroke(width = 4.5f))
-                        if (fxSplash != null && plunge > 0.25f) {
+                        if (fxSplashImg != null && plunge > 0.25f) {
                             val spSize = (56f + plunge * 44f).roundToInt()
-                            drawImage(fxSplash.asImageBitmap(), dstOffset = IntOffset((netX - spSize * 0.5f).roundToInt(), (wtPx - spSize * 0.65f).roundToInt()), dstSize = IntSize(spSize, spSize), alpha = (1f - scProg).coerceIn(0.2f, 0.9f))
+                            drawImage(fxSplashImg, dstOffset = IntOffset((netX - spSize * 0.5f).roundToInt(), (wtPx - spSize * 0.65f).roundToInt()), dstSize = IntSize(spSize, spSize), alpha = (1f - scProg).coerceIn(0.2f, 0.9f))
                         }
                     }
 
-                    val activeBoat = if (scoopAnim != null && boatNet != null) boatNet else boatIdle
+                    val activeBoat = if (scoopAnim != null && boatNetImg != null) boatNetImg else boatIdleImg
                     if (activeBoat != null) {
-                        drawImage(activeBoat.asImageBitmap(), dstOffset = IntOffset((boatCenterX - bw * 0.5f).roundToInt(), boatTopY.roundToInt()), dstSize = IntSize(bw.roundToInt(), bh.roundToInt()))
+                        drawImage(activeBoat, dstOffset = IntOffset((boatCenterX - bw * 0.5f).roundToInt(), boatTopY.roundToInt()), dstSize = IntSize(bw.roundToInt(), bh.roundToInt()))
                     }
 
                     caughtPop?.let { cp ->
@@ -796,9 +824,9 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         val cx = w * (cp.startX + (boatX - cp.startX) * p)
                         val cy = h * (cp.startY + (waterTop - cp.startY) * p) + arcY
                         drawCircle(Color(0x99FDE047), radius = 34f * (1f - p * 0.35f), center = Offset(cx, cy))
-                        if (speciesBmp != null) {
+                        if (speciesImg != null) {
                             val s = (66f * (1f - p * 0.2f)).roundToInt()
-                            drawImage(speciesBmp.asImageBitmap(), dstOffset = IntOffset((cx - s * 0.5f).roundToInt(), (cy - s * 0.5f).roundToInt()), dstSize = IntSize(s, s))
+                            drawImage(speciesImg, dstOffset = IntOffset((cx - s * 0.5f).roundToInt(), (cy - s * 0.5f).roundToInt()), dstSize = IntSize(s, s))
                         }
                     }
 
@@ -868,7 +896,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         vm.expPhase = "POND"
                         vm.syncSceneBgm()
                         boatX = 0.50f
-                        hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
+                        hintText = "Ketuk ikan atau seret & lepas untuk menyerok ${info.species.name}!"
                     }
                 } else if (phase == "POND") {
                     CraftButton("SEROK KOLAM", tone = CraftTone.LEAF, fontSize = 14.sp) { triggerSerok(aimX, aimY) }
@@ -929,8 +957,8 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterBot)))
                             ) {
-                                speciesBmp?.let {
-                                    Image(bitmap = it.asImageBitmap(), contentDescription = fish.name, modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                                speciesImg?.let {
+                                    Image(bitmap = it, contentDescription = fish.name, modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
                                 }
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -965,10 +993,10 @@ private fun DrawScope.renderTravelStage(
     pal: BiomePalette,
     biomeLabel: String,
     ph: String,
-    boatIdle: Bitmap?,
-    boatPaddle: Bitmap?,
-    fxFoam: Bitmap?,
-    fxRipple: Bitmap?,
+    boatIdle: ImageBitmap?,
+    boatPaddle: ImageBitmap?,
+    fxFoam: ImageBitmap?,
+    fxRipple: ImageBitmap?,
     strokePaint: Paint,
     fillPaint: Paint
 ) {
@@ -1039,15 +1067,15 @@ private fun DrawScope.renderTravelStage(
     val by = riverY + (h - riverY) * 0.28f - bh * 0.6f + sin(t * 4.5f) * 4.5f
     if (fxFoam != null) {
         val fw = bw * 0.65f; val fh = fw * 0.45f
-        drawImage(fxFoam.asImageBitmap(), dstOffset = IntOffset((bx - bw * 0.85f).roundToInt(), (by + bh * 0.62f).roundToInt()), dstSize = IntSize(fw.roundToInt(), fh.roundToInt()), alpha = 0.78f)
+        drawImage(fxFoam, dstOffset = IntOffset((bx - bw * 0.85f).roundToInt(), (by + bh * 0.62f).roundToInt()), dstSize = IntSize(fw.roundToInt(), fh.roundToInt()), alpha = 0.78f)
     }
     if (fxRipple != null) {
-        drawImage(fxRipple.asImageBitmap(), dstOffset = IntOffset((bx - bw * 0.5f).roundToInt(), (by + bh * 0.75f).roundToInt()), dstSize = IntSize(bw.roundToInt(), (bh * 0.26f).roundToInt()), alpha = 0.52f)
+        drawImage(fxRipple, dstOffset = IntOffset((bx - bw * 0.5f).roundToInt(), (by + bh * 0.75f).roundToInt()), dstSize = IntSize(bw.roundToInt(), (bh * 0.26f).roundToInt()), alpha = 0.52f)
     }
     val activeBoat = if (((t * 7f).toInt() % 2 == 0) && boatPaddle != null) boatPaddle else boatIdle
     if (activeBoat != null) {
         rotate(degrees = sin(t * 4f) * 2.5f, pivot = Offset(bx, by + bh * 0.6f)) {
-            drawImage(activeBoat.asImageBitmap(), dstOffset = IntOffset((bx - bw * 0.5f).roundToInt(), by.roundToInt()), dstSize = IntSize(bw.roundToInt(), bh.roundToInt()))
+            drawImage(activeBoat, dstOffset = IntOffset((bx - bw * 0.5f).roundToInt(), by.roundToInt()), dstSize = IntSize(bw.roundToInt(), bh.roundToInt()))
         }
     }
 
@@ -1069,7 +1097,7 @@ private fun DrawScope.renderPondCutaway(
     waterTop: Float,
     pal: BiomePalette,
     biomeId: String,
-    biomeBmp: Bitmap?
+    biomeBmp: ImageBitmap?
 ) {
     val wtPx = h * waterTop
     drawRect(Brush.verticalGradient(listOf(pal.skyTop, pal.skyBot), startY = 0f, endY = wtPx))
@@ -1092,7 +1120,7 @@ private fun DrawScope.renderPondCutaway(
     }
 
     if (biomeBmp != null) {
-        drawImage(biomeBmp.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.24f)
+        drawImage(biomeBmp, dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.24f)
     }
 
     drawRect(brush = Brush.verticalGradient(listOf(pal.waterTop, pal.waterBot), startY = wtPx, endY = h), topLeft = Offset(0f, wtPx), size = Size(w, h - wtPx))
@@ -1153,9 +1181,9 @@ private fun DrawScope.drawPondCreature(
     h: Float,
     t: Float,
     highlightPulse: Boolean,
-    silBmps: List<Bitmap?>,
-    silFlipped: List<Bitmap?>,
-    fxBubbles: Bitmap?
+    silBmps: List<ImageBitmap?>,
+    silFlipped: List<ImageBitmap?>,
+    fxBubbles: ImageBitmap?
 ) {
     val px = w * sp.x
     val py = h * sp.y
@@ -1169,13 +1197,13 @@ private fun DrawScope.drawPondCreature(
             if (bmp != null) {
                 val sw = 84; val sh = 60
                 rotate(degrees = tiltDeg, pivot = Offset(px, bobY)) {
-                    drawImage(bmp.asImageBitmap(), dstOffset = IntOffset((px - sw / 2).roundToInt(), (bobY - sh / 2).roundToInt()), dstSize = IntSize(sw, sh))
+                    drawImage(bmp, dstOffset = IntOffset((px - sw / 2).roundToInt(), (bobY - sh / 2).roundToInt()), dstSize = IntSize(sw, sh))
                 }
             } else {
                 drawCircle(Color(0xFF0F2C38), radius = 18f, center = Offset(px, bobY))
             }
             if (fxBubbles != null && sin(sp.phase) > 0.35f) {
-                drawImage(fxBubbles.asImageBitmap(), dstOffset = IntOffset((px + (if (sp.vx >= 0) 20f else -36f)).roundToInt(), (bobY - 34f).roundToInt()), dstSize = IntSize(20, 20), alpha = 0.72f)
+                drawImage(fxBubbles, dstOffset = IntOffset((px + (if (sp.vx >= 0) 20f else -36f)).roundToInt(), (bobY - 34f).roundToInt()), dstSize = IntSize(20, 20), alpha = 0.72f)
             }
         }
         "MOSQUITO" -> {

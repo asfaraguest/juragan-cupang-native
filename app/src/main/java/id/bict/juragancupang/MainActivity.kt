@@ -12,9 +12,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -27,7 +41,9 @@ import id.bict.juragancupang.ui.modals.PauseOverlay
 import id.bict.juragancupang.ui.screens.ExpeditionScreen
 import id.bict.juragancupang.ui.screens.GameHudScreen
 import id.bict.juragancupang.ui.screens.MainMenuScreen
+import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.JuraganCupangTheme
+import id.bict.juragancupang.ui.theme.StudioColors
 
 class MainActivity : ComponentActivity(), SensorEventListener {
 
@@ -82,6 +98,29 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     }
 
                     ModalContainer(vm)
+
+                    // Global Floating Game Toast (visible above HUD, Expedition, Pause, and Modals)
+                    AnimatedVisibility(
+                        visible = vm.toastMsg != null,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .safeDrawingPadding()
+                            .padding(horizontal = 16.dp, vertical = 84.dp)
+                    ) {
+                        vm.toastMsg?.let { msg ->
+                            CraftCard(
+                                bgColor = Color(0xF50A2332),
+                                borderColor = StudioColors.Sky.copy(alpha = 0.85f),
+                                cornerRadius = 999.dp,
+                                elevationLip = 2.dp,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Text(msg, color = StudioColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
         }
