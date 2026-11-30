@@ -14,6 +14,7 @@ import id.bict.juragancupang.data.SaveRepository
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.model.GameState
+import id.bict.juragancupang.domain.model.ShopCustomer
 import id.bict.juragancupang.domain.sim.ActionResult
 import id.bict.juragancupang.domain.sim.ContestReport
 import id.bict.juragancupang.domain.sim.ExpeditionCompletionResult
@@ -40,7 +41,19 @@ enum class ActiveModal {
     QUICK_PAIR, BREEDING_PREDICT, STOCK_ETALASE, GUIDE, SETTINGS, NEW_GAME_CONFIRM
 }
 
-enum class ActivePopover { NONE, TANK_SWITCH, WATER_CARE, FEATURES }
+enum class ActivePopover { NONE, TANK_SWITCH, FOOD, WATER_CARE, FEATURES }
+
+data class DepartingNpcState(
+    val cust: ShopCustomer,
+    val popText: String,
+    val expiresAtMs: Long
+)
+
+data class NpcFeedbackState(
+    val tag: String,
+    val popText: String,
+    val expiresAtMs: Long
+)
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -65,6 +78,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var superuserUnlocked by mutableStateOf(false)
     var activeCustomerId by mutableStateOf<String?>(null)
     var appraisalFishId by mutableStateOf<String?>(null)
+    var departingNpcs by mutableStateOf<List<DepartingNpcState>>(emptyList())
+    var npcFeedbackMap by mutableStateOf<Map<String, NpcFeedbackState>>(emptyMap())
 
     // Modal filters
     var shopTab by mutableStateOf("FISH")
@@ -72,6 +87,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var shopRarityFilter by mutableStateOf("ALL")
     var encyFilter by mutableStateOf("ALL")
     var expTierFilter by mutableStateOf("ALL")
+    var activeMissionChapter by mutableStateOf("CH1")
 
     // Expedition state
     var expSubView by mutableStateOf("map") // "map" | "play"
@@ -173,6 +189,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (toastMsg != null && System.currentTimeMillis() >= toastClearAtMs) {
                     toastMsg = null
                 }
+                val nowMs = System.currentTimeMillis()
+                if (departingNpcs.any { it.expiresAtMs <= nowMs }) {
+                    departingNpcs = departingNpcs.filter { it.expiresAtMs > nowMs }
+                    notifyUiChanged()
+                }
+                if (npcFeedbackMap.values.any { it.expiresAtMs <= nowMs }) {
+                    npcFeedbackMap = npcFeedbackMap.filterValues { it.expiresAtMs > nowMs }
+                }
 
                 when (screenMode) {
                     ScreenMode.MENU -> {
@@ -216,7 +240,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                             saveAccum += dt
                             if (hudAccum >= 0.45f) {
                                 hudAccum = 0f
-                                if (activeCustomerId == null || sim.state.shopCustomers.none { it.id == activeCustomerId }) {
+                                if (activeCustomerId == null || (sim.state.shopCustomers.none { it.id == activeCustomerId } && departingNpcs.none { it.cust.id == activeCustomerId })) {
                                     activeCustomerId = sim.state.shopCustomers.firstOrNull()?.id
                                 }
                                 notifyUiChanged()
@@ -458,6 +482,63 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun runAndToast(action: () -> ActionResult, sfxOnOk: String? = "click") {
         val res = action()
         if (res.ok && sfxOnOk != null) audio.playSfx(sfxOnOk)
+        showToast(res.msg)
+        saveRepo.save(sim.state)
+        notifyUiChanged()
+    }
+
+    fun customerAct(custId: String, kind: String, strategy: String = "STANDARD") {
+        val res = when (kind) {
+            "accept" -> sim.acceptCustomerOffer(custId)
+            "nego" -> sim.negotiateCustomerOffer(custId, strategy = strategy)
+            else -> sim.dismissCustomer(custId)
+        }
+        val nowMs = System.currentTimeMillis()
+        when (kind) {
+            "accept" -> {
+                if (res.ok) {
+                    audio.playSfx("coin")
+                    res.cust?.let { packed ->
+                        departingNpcs = departingNpcs.filter { it.cust.id != custId } +
+                            DepartingNpcState(packed, "+${packed.offer} K!", nowMs + 950L)
+                        activeCustomerId = packed.id
+                    }
+                }
+            }
+            "nego" -> {
+                if (res.walkedOut) {
+                    audio.playSfx("click")
+                    res.cust?.let { left ->
+                        departingNpcs = departingNpcs.filter { it.cust.id != custId } +
+                            DepartingNpcState(left, "Pergi!", nowMs + 950L)
+                        activeCustomerId = left.id
+                    }
+                } else {
+                    audio.playSfx(if (res.accepted) "coin" else "click")
+                    val popText = if (res.accepted) {
+                        val d = res.cust?.lastDelta ?: 0
+                        if (res.isPartialCounter) "Nego Ketat (+$d K)" else "+$d K!"
+                    } else {
+                        "Tolak!"
+                    }
+                    npcFeedbackMap = npcFeedbackMap + (custId to NpcFeedbackState(
+                        tag = if (res.accepted) "happy" else "annoyed",
+                        popText = popText,
+                        expiresAtMs = nowMs + 1400L
+                    ))
+                }
+            }
+            else -> {
+                audio.playSfx("click")
+                res.cust?.let { left ->
+                    departingNpcs = departingNpcs.filter { it.cust.id != custId } +
+                        DepartingNpcState(left, "Sampai jumpa!", nowMs + 750L)
+                }
+                if (activeCustomerId == custId) {
+                    activeCustomerId = sim.state.shopCustomers.firstOrNull()?.id
+                }
+            }
+        }
         showToast(res.msg)
         saveRepo.save(sim.state)
         notifyUiChanged()

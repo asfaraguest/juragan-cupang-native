@@ -1342,6 +1342,32 @@ class GameSimulation(initialState: GameState) {
         return ActionResult(true, "Pembeli meninggalkan toko.", cust = leftCust)
     }
 
+    fun summonKiosBuyer(): ActionResult {
+        val sellFishes = state.fishes.filter { it.tankId == "sell_tank" }
+        if (sellFishes.isEmpty()) return ActionResult(false, "Pajang minimal 1 cupang di Kios dulu!")
+        val bonuses = ShopCatalog.computeEcosystemBonuses(state)
+        val maxQueue = if (bonuses.hasLedDisplay) 3 else 2
+        if (state.shopCustomers.size >= maxQueue) {
+            return ActionResult(false, "Antrean Kios penuh (maks $maxQueue pembeli)!")
+        }
+        val spawned = spawnShopCustomer() ?: return ActionResult(false, "Belum ada pembeli cocok saat ini.")
+        return ActionResult(true, "${spawned.title} datang menghampiri etalase!", cust = spawned)
+    }
+
+    fun sellAllKiosWholesale(): ActionResult {
+        val sellFishes = state.fishes.filter { it.tankId == "sell_tank" }
+        if (sellFishes.isEmpty()) return ActionResult(false, "Tidak ada ikan di Kios Etalase.")
+        val keepOneOut = if (state.fishes.size <= sellFishes.size) sellFishes.drop(1) else sellFishes
+        if (keepOneOut.isEmpty()) return ActionResult(false, "Sisakan minimal 1 cupang di studio.")
+        val total = keepOneOut.sumOf { getQuickSellPrice(it) }
+        val soldIds = keepOneOut.map { it.id }.toSet()
+        state.fishes.removeAll { it.id in soldIds }
+        state.shopCustomers.removeAll { it.fishId in soldIds }
+        addCoins(total)
+        state.selectedFishId = state.fishes.firstOrNull()?.id
+        return ActionResult(true, "Jual grosir ${keepOneOut.size} ekor Kios selesai (+$total Koin, 72% pasar).")
+    }
+
     fun cleanWater(tankId: String): ActionResult {
         val cost = if (tankId == "soliter_rack") 20 else 35
         if (!spendCoins(cost)) return ActionResult(false, "Butuh $cost Koin untuk kuras air.")

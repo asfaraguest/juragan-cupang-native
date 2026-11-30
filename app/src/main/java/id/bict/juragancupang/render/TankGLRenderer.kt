@@ -197,6 +197,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private lateinit var ketapangPlane: GpuMesh
     private lateinit var carpetPlane: GpuMesh
     private lateinit var plantBlades: List<GpuMesh>
+    private lateinit var ownedVallisBlades: List<GpuMesh>
+    private val fishParentMatrix = FloatArray(16)
+    private val childMatrix = FloatArray(16)
 
     private var haloTexId = 0
     private var beardTexId = 0
@@ -310,6 +313,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         nestUpperPlane = MeshPrimitives.createPlane(1.05f, 0.52f)
         ketapangPlane = MeshPrimitives.createKetapangPlane(0.86f, 0.40f)
         carpetPlane = MeshPrimitives.createPlane(0.88f, 0.44f, 3, 2, pivotBottom = true)
+        ownedVallisBlades = (0 until 3).map { b ->
+            MeshPrimitives.createPlane(0.22f, 1.45f + b * 0.25f, 2, 7, pivotBottom = true, archDepth = 0.16f, waveSign = if (b % 2 == 0) 1f else -0.8f, bladeSeed = b + 11)
+        }
 
         val builtBlades = mutableListOf<GpuMesh>()
         data class ClusterCfg(val px: Float, val pz: Float, val kind: String, val count: Int, val w: Float, val minH: Float, val maxH: Float, val spread: Float, val arch: Float)
@@ -614,32 +620,87 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
                 if ("plant_anubias" in snap.ownedPlants) {
                     val anuTex = texIds["game/env/leaf_sword.png"]
-                    for ((ax, ay, az) in listOf(floatArrayOf(-0.65f, -0.78f, -1.22f), floatArrayOf(0.18f, -0.98f, -1.24f))) {
-                        drawLitProp(carpetPlane, anuTex, ax, ay, az, -40f, 20f, 0f, 0.55f, 0.65f, 0.55f, 0.85f, 0.96f, 0.84f, 1f, alphaTest = 0.14f)
+                    for ((ci, anchor) in listOf(floatArrayOf(-0.65f, -0.78f, -1.22f), floatArrayOf(0.18f, -0.98f, -1.24f)).withIndex()) {
+                        for (j in 0 until 5) {
+                            val angleY = (j.toFloat() / 5f) * 360f + ci * 28f
+                            drawLitProp(
+                                carpetPlane, anuTex,
+                                anchor[0], anchor[1], anchor[2],
+                                -48f, angleY, 8f,
+                                0.34f, 0.48f, 0.34f,
+                                0.26f, 0.58f, 0.28f, 1f,
+                                alphaTest = 0.14f
+                            )
+                        }
                     }
                 }
                 if ("plant_pistia" in snap.ownedPlants) {
-                    val py = 1.36f + sin(elapsed * 1.4f) * 0.015f
-                    for (pxi in listOf(-1.25f, -0.45f, 0.25f, 1.15f)) {
-                        drawLitProp(shadowCircle, null, pxi, py, -0.25f, -78f, 0f, 0f, 0.55f, 0.55f, 0.55f, 0.43f, 0.79f, 0.34f, 1f)
+                    val lotusTex = texIds["game/env/leaf_lotus.png"]
+                    for ((pi, pxi) in listOf(-1.25f, -0.45f, 0.25f, 1.15f).withIndex()) {
+                        val py = 1.36f + sin(elapsed * 1.4f + pi * 1.2f) * 0.015f
+                        for (l in 0 until 4) {
+                            val ly = (l.toFloat() / 4f) * 360f + pi * 35f
+                            drawLitProp(
+                                carpetPlane, lotusTex,
+                                pxi, py, -0.25f,
+                                -72f, ly, 0f,
+                                0.24f, 0.32f, 0.24f,
+                                0.46f, 0.82f, 0.36f, 1f,
+                                alphaTest = 0.14f
+                            )
+                        }
+                        // Dangling white-tan roots under floating Water Lettuce
+                        for (rIdx in -1..1) {
+                            val rLen = 0.22f + ((pi + rIdx + 2) % 3) * 0.07f
+                            drawLitProp(
+                                boxMesh, null,
+                                pxi + rIdx * 0.045f, py - rLen * 0.52f, -0.25f + (rIdx % 2) * 0.02f,
+                                0f, 0f, sin(elapsed * 1.6f + rIdx + pi) * 4f,
+                                0.008f, rLen, 0.008f,
+                                0.84f, 0.80f, 0.66f, 0.88f
+                            )
+                        }
+                    }
+                }
+                if ("plant_vallisneria" in snap.ownedPlants) {
+                    val valTex = texIds["game/env/leaf_vallis.png"]
+                    val valCols = if (isPortrait) listOf(-1.05f, -0.78f, 0.78f, 1.05f) else listOf(-1.45f, -1.25f, 1.25f, 1.45f)
+                    for ((vi, vx) in valCols.withIndex()) {
+                        for (b in ownedVallisBlades.indices) {
+                            val swayZ = ((b - 1) * 7f) + sin(elapsed * 1.35f + vi * 0.9f + b) * 4.5f
+                            drawLitProp(
+                                ownedVallisBlades[b], valTex,
+                                vx + (b - 1) * 0.04f, -1.46f, -1.15f + (b - 1) * 0.04f,
+                                0f, (b - 1) * 18f, swayZ,
+                                1f, 1f, 1f,
+                                0.92f, 1.0f, 0.90f, 1f,
+                                alphaTest = 0.14f
+                            )
+                        }
                     }
                 }
             }
         } else {
-            // Kios Etalase Wooden Shelf & Back Wall
+            // Kios Etalase Wooden Shelf, Back Wall & Dividers
             val hasLed = "shop_led_display" in snap.ownedItems
-            val boost = if (hasLed) 0.45f else 0f
+            val boost = if (hasLed) 0.48f else 0f
             drawLitProp(boxMesh, null, 0f, 0.25f, -2.55f, 0f, 0f, 0f, 14f, 4.2f, 0.05f, 0.14f, 0.31f, 0.38f, 1f, lightBoost = boost)
             drawLitProp(boxMesh, null, 0f, -1.32f, -0.35f, 0f, 0f, 0f, 9.2f, 0.34f, 1.3f, 0.44f, 0.26f, 0.14f, 1f, lightBoost = boost)
             drawLitProp(boxMesh, null, 0f, 1.48f, -0.35f, 0f, 0f, 0f, 8.8f, 0.14f, 0.25f, 0.44f, 0.26f, 0.14f, 1f, lightBoost = boost)
+            if (hasLed) {
+                // Overhead warm LED light bar under top shelf
+                drawLitProp(boxMesh, null, 0f, 1.39f, -0.25f, 0f, 0f, 0f, 6.2f, 0.04f, 0.08f, 1.0f, 0.95f, 0.80f, 1f, lightBoost = 1.0f)
+            }
         }
 
-        // Mirror
+        // Mirror (4-sided wooden frame + backplate)
         if (snap.showMirror) {
             val mx = worldSpanX * 0.48f
             drawLitProp(boxMesh, null, mx + 0.03f, 0f, 0.06f, 0f, 0f, 0f, 0.03f, 1.66f, 0.98f, 0.36f, 0.22f, 0.12f, 1f)
             drawLitProp(boxMesh, null, mx, 0.81f, 0.06f, 0f, 0f, 0f, 0.07f, 0.08f, 1.0f, 0.36f, 0.22f, 0.12f, 1f)
             drawLitProp(boxMesh, null, mx, -0.81f, 0.06f, 0f, 0f, 0f, 0.07f, 0.08f, 1.0f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mx, 0f, 0.54f, 0f, 0f, 0f, 0.07f, 1.66f, 0.06f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mx, 0f, -0.42f, 0f, 0f, 0f, 0.07f, 1.66f, 0.06f, 0.36f, 0.22f, 0.12f, 1f)
         }
 
         // Pellets
@@ -743,12 +804,13 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val (_, mapTexId) = ensureFishTexture(f)
             val (depthTexId, mesh) = ensureDepthTextureAndMesh(f)
             if (mapTexId != 0) {
-                GlMatrix.setIdentityM(modelMatrix, 0)
-                GlMatrix.translateM(modelMatrix, 0, wx, wy, wz)
-                GlMatrix.rotateM(modelMatrix, 0, rotZ * 57.3f, 0f, 0f, 1f)
-                GlMatrix.rotateM(modelMatrix, 0, rotY * 57.3f, 0f, 1f, 0f)
-                GlMatrix.rotateM(modelMatrix, 0, rotX * 57.3f, 1f, 0f, 0f)
-                GlMatrix.scaleM(modelMatrix, 0, scale, scale, scale)
+                GlMatrix.setIdentityM(fishParentMatrix, 0)
+                GlMatrix.translateM(fishParentMatrix, 0, wx, wy, wz)
+                // XYZ Euler order matching Three.js default
+                GlMatrix.rotateM(fishParentMatrix, 0, rotX * 57.3f, 1f, 0f, 0f)
+                GlMatrix.rotateM(fishParentMatrix, 0, rotY * 57.3f, 0f, 1f, 0f)
+                GlMatrix.rotateM(fishParentMatrix, 0, rotZ * 57.3f, 0f, 0f, 1f)
+                GlMatrix.scaleM(modelMatrix, 0, fishParentMatrix, 0, scale, scale, scale)
                 GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
                 extractNormalMatrix(modelMatrix, normalMatrix)
 
@@ -793,15 +855,25 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uSelected"), if (isSelected) 1f else 0f)
                 mesh.draw()
 
-                // Twin gill-beard flaps when flaring
+                // Twin gill-beard flaps parented to fish chin/opercle with (-0.042, -0.062, 0) hinge offset
                 val turnVis = ((abs(vs.visualFlipX) - 0.25f) / 0.75f).coerceAtLeast(0f)
                 if (vs.smoothGillFlare > 0.08f && turnVis > 0.1f) {
                     val pulse = 0.86f + 0.16f * sin(elapsed * 8.2f + idx)
-                    val flareS = (0.58f + 0.58f * vs.smoothGillFlare) * pulse * turnVis * scale
-                    val bx = wx + flipSign * 0.26f * scale
-                    val by = wy - 0.09f * scale
-                    drawUnlit(beardPlane, beardTexId, bx, by, wz + (0.026f + 0.032f * vs.smoothGillFlare) * scale, (0.20f + 0.24f * vs.smoothGillFlare) * 57.3f, flipSign * (0.26f + 0.42f * vs.smoothGillFlare) * 57.3f, flipSign * -8.6f, flipSign * flareS, flareS, 1f, 1f, 1f, 1f, 0.94f, false)
-                    drawUnlit(beardPlane, beardTexId, bx, by, wz - (0.026f + 0.032f * vs.smoothGillFlare) * scale, -(0.20f + 0.24f * vs.smoothGillFlare) * 57.3f, -flipSign * (0.26f + 0.42f * vs.smoothGillFlare) * 57.3f, flipSign * -8.6f, flipSign * flareS, flareS, 1f, 1f, 1f, 1f, 0.94f, false)
+                    val flareS = (0.58f + 0.58f * vs.smoothGillFlare) * pulse * turnVis
+                    val rxDeg = (0.20f + 0.24f * vs.smoothGillFlare) * 57.3f
+                    val ryDeg = (0.26f + 0.42f * vs.smoothGillFlare) * 57.3f
+                    val bzOff = 0.026f + 0.032f * vs.smoothGillFlare
+                    for (sideSign in intArrayOf(1, -1)) {
+                        GlMatrix.setIdentityM(childMatrix, 0)
+                        GlMatrix.scaleM(childMatrix, 0, fishParentMatrix, 0, vs.visualFlipX * scale, scale, scale)
+                        GlMatrix.translateM(childMatrix, 0, 0.26f, -0.09f, sideSign * bzOff)
+                        GlMatrix.rotateM(childMatrix, 0, sideSign * rxDeg, 1f, 0f, 0f)
+                        GlMatrix.rotateM(childMatrix, 0, sideSign * ryDeg, 0f, 1f, 0f)
+                        GlMatrix.rotateM(childMatrix, 0, -8.6f, 0f, 0f, 1f)
+                        GlMatrix.scaleM(childMatrix, 0, flareS, flareS, 1f)
+                        GlMatrix.translateM(childMatrix, 0, -0.042f, -0.062f, 0f)
+                        drawUnlitMatrix(beardPlane, beardTexId, childMatrix, 1f, 1f, 1f, 0.94f, additive = false)
+                    }
                 }
             }
         }
@@ -822,6 +894,18 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 val nestTex = texIds["game/env/bubble_nest.png"] ?: 0
                 drawUnlit(nestMainPlane, nestTex, 0f, 1.38f, -0.2f, -77f, 0f, 0f, nScale, nScale, nScale, 1f, 1f, 1f, 0.94f, false)
                 drawUnlit(nestUpperPlane, nestTex, 0.06f * nScale, 1.405f, -0.16f, -81f, 0f, 14f, nScale, nScale, nScale, 1f, 1f, 1f, 0.94f, false)
+                // 12 3D foam spheres for bubble-nest depth & specular highlight
+                for (i in 0 until 12) {
+                    val ang = i * 0.55f
+                    val r = (0.10f + ((i % 4) * 0.11f)) * nScale
+                    val fs = (0.85f + (i % 3) * 0.35f) * nScale.coerceIn(0.6f, 1.2f)
+                    drawUnlit(
+                        bubbleSphere, 0,
+                        cos(ang) * r, 1.375f + (i % 2) * 0.014f, -0.2f + sin(ang) * r * 0.55f,
+                        0f, 0f, 0f, fs, fs, fs,
+                        0.96f, 0.99f, 1.0f, 0.72f, false
+                    )
+                }
             }
             if (snap.breedingPhase == "SEPARATED_CHIMNEY" || snap.breedingPhase == "READY_TO_RELEASE") {
                 drawUnlit(boxMesh, 0, 0f, 0.02f, 0.12f, 0f, 0f, 0f, 0.045f, 2.75f, 1.6f, 0.85f, 0.97f, 1.0f, 0.34f, false)
@@ -967,7 +1051,29 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (rxDeg != 0f) GlMatrix.rotateM(modelMatrix, 0, rxDeg, 1f, 0f, 0f)
         GlMatrix.scaleM(modelMatrix, 0, sx, sy, sz)
         GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+        drawUnlitMvp(mesh, texId, mvpMatrix, r, g, b, a, additive)
+    }
 
+    private fun drawUnlitMatrix(
+        mesh: GpuMesh,
+        texId: Int,
+        mat: FloatArray,
+        r: Float, g: Float, b: Float, a: Float,
+        additive: Boolean
+    ) {
+        if (additive) GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE)
+        else GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, mat, 0)
+        drawUnlitMvp(mesh, texId, mvpMatrix, r, g, b, a, additive)
+    }
+
+    private fun drawUnlitMvp(
+        mesh: GpuMesh,
+        texId: Int,
+        mvp: FloatArray,
+        r: Float, g: Float, b: Float, a: Float,
+        @Suppress("UNUSED_PARAMETER") additive: Boolean
+    ) {
         GLES30.glUseProgram(unlitProg)
         val hasTex = texId != 0
         if (hasTex) {
@@ -977,7 +1083,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         GLES30.glUniform1f(GLES30.glGetUniformLocation(unlitProg, "uUseTex"), if (hasTex) 1f else 0f)
         GLES30.glUniform4f(GLES30.glGetUniformLocation(unlitProg, "uColor"), r, g, b, a)
-        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(unlitProg, "uMVP"), 1, false, mvpMatrix, 0)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(unlitProg, "uMVP"), 1, false, mvp, 0)
         mesh.draw()
     }
 

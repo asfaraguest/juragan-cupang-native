@@ -128,4 +128,27 @@ class SimulationAndPersistenceTest {
             tmpDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `Kios summon buyer and wholesale sell enforce queue cap and keep last studio fish`() {
+        val st = GameSimulation.createNewState()
+        val sim = GameSimulation(st)
+        // Move two starter fish to sell_tank
+        val movers = st.fishes.take(2)
+        movers.forEach { sim.moveFish(it, "sell_tank") }
+
+        val b1 = sim.summonKiosBuyer()
+        val b2 = sim.summonKiosBuyer()
+        val b3 = sim.summonKiosBuyer()
+        assertTrue(b1.ok)
+        assertTrue(b2.ok)
+        assertFalse(b3.ok) // Default queue cap 2 without shop_led_display
+
+        val prevCoins = st.coins
+        val ws = sim.sellAllKiosWholesale()
+        assertTrue(ws.ok)
+        assertTrue(st.coins > prevCoins)
+        assertTrue(st.fishes.isNotEmpty())
+        assertEquals(0, st.fishes.count { it.tankId == "sell_tank" })
+    }
 }

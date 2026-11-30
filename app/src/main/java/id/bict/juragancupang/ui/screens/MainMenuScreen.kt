@@ -139,8 +139,9 @@ fun MainMenuScreen(vm: GameViewModel) {
             }
 
             Spacer(Modifier.height(12.dp))
+            val hasProgress = st.xp > 0 || st.fishes.size > 4 || st.tutorialDone
             CraftButton(
-                text = "Mulai Bermain",
+                text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Bermain",
                 tone = CraftTone.HONEY,
                 fontSize = 15.sp,
                 contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
