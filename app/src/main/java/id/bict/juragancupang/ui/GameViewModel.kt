@@ -579,10 +579,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         notifyUiChanged()
     }
 
-    fun finishExpeditionSuccess(loot: ExpeditionFoodLoot) {
+    fun finishExpeditionSuccess(loot: ExpeditionFoodLoot, bonusCoins: Int = 0, maxCombo: Int = 0, perfects: Int = 0) {
         val spId = expSpeciesId ?: return
         val res = sim.completeHabitatExpedition(spId, loot)
-        expResult = res
+        val extraParts = buildList {
+            if (bonusCoins > 0) {
+                sim.state.coins += bonusCoins
+                add("+${bonusCoins}K Harta Rawa")
+            }
+            if (perfects > 0) add("${perfects}x Perfect Catch")
+            if (maxCombo >= 2) add("Combo Max ${maxCombo}x")
+        }
+        expResult = if (extraParts.isNotEmpty()) {
+            res.copy(msg = "${res.msg}\nBonus Ekspedisi: ${extraParts.joinToString(" · ")}")
+        } else {
+            res
+        }
         requestSave()
         audio.playSfx("fanfare")
         triggerHaptic(strong = true)

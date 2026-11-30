@@ -73,25 +73,25 @@ object HabitatCatalog {
         "PADDY_MARSH" to BiomeThemeDef(
             "PADDY_MARSH", "Sawah & Parit Tropis", "#4c9c92", "#1d4d44", "#8de090",
             "pH 6.4–7.2", 0.0f, "BOAT_STREAM",
-            "game/expedition/biome_paddy.png", "game/expedition/biome_paddy.png", 0.45f,
+            "game/expedition/biome_paddy.webp", "game/expedition/biome_paddy.webp", 0.42f,
             "Lintah Sawah & Ranting"
         ),
         "NIPA_BRACKISH" to BiomeThemeDef(
             "NIPA_BRACKISH", "Rawa Nipah Payau", "#2c7065", "#133834", "#64d4aa",
             "pH 7.0–7.8 (Payau)", 0.12f, "BOAT_STREAM",
-            "game/expedition/biome_stream.png", "game/expedition/pond_base.png", 0.43f,
+            "game/expedition/biome_nipa.webp", "game/expedition/biome_nipa.webp", 0.42f,
             "Lintah Payau & Pelepah"
         ),
         "BLACKWATER_PEAT" to BiomeThemeDef(
             "BLACKWATER_PEAT", "Rawa Gambut Hitam", "#6b3e1b", "#211207", "#e0a958",
             "pH 4.0–5.2 (Gambut)", 0.24f, "BOAT_PEAT",
-            "game/expedition/biome_peat.png", "game/expedition/biome_peat.png", 0.46f,
+            "game/expedition/biome_peat.webp", "game/expedition/biome_peat.webp", 0.44f,
             "Lintah Gambut & Akar"
         ),
         "FOREST_STREAM_KARST" to BiomeThemeDef(
             "FOREST_STREAM_KARST", "Sungai Hutan & Gua Kapur", "#2d7ea3", "#103447", "#91e5ff",
             "pH 6.2–7.6 (Berarus)", 0.08f, "BOAT_STREAM",
-            "game/expedition/biome_stream.png", "game/expedition/pond_base.png", 0.43f,
+            "game/expedition/biome_karst.webp", "game/expedition/biome_karst.webp", 0.42f,
             "Lintah & Batu Jeram"
         )
     )
@@ -194,6 +194,7 @@ object HabitatCatalog {
     fun resolvePondScoopOutcome(
         speciesId: String,
         spotKind: String = "OPEN",
+        perfectCatch: Boolean = false,
         rng: () -> Double = { Random.nextDouble() }
     ): ScoopOutcome {
         val info = getHabitatInfo(speciesId)
@@ -203,12 +204,24 @@ object HabitatCatalog {
 
         return when (spotKind) {
             "BETTA" -> when {
+                perfectCatch -> ScoopOutcome("BETTA", 1, 0, "PERFECT! +1 ${sp.name}", "Perfect Catch! ${sp.name} tertangkap mulus (0 serok)!")
                 r < hitChance -> ScoopOutcome("BETTA", 1, 1, "+1 ${sp.name}", "Terserok ${sp.name}!")
                 r < hitChance + 0.14 -> {
                     val qty = 2 + (rng() * 2).toInt()
                     ScoopOutcome("MOSQUITO", qty, 1, "+$qty Jentik", "${sp.name} melesat, terambil $qty Jentik!")
                 }
                 else -> ScoopOutcome("EMPTY", 0, 1, "Melesat!", "${sp.name} kabur ke balik akar! (-1 Jaring)")
+            }
+            "LOOT" -> when {
+                r < 0.42 -> {
+                    val coins = 20 + (rng() * 16).toInt()
+                    ScoopOutcome("LOOT_COINS", coins, 0, "+${coins}K Koin", "Harta Rawa! Menemukan +${coins}K Koin!")
+                }
+                r < 0.76 -> ScoopOutcome("LOOT_REPAIR", 1, 0, "+1 Perbaikan Jaring", "Menemukan tambalan jaring (+1 Serok)!")
+                else -> {
+                    val qty = 3 + (rng() * 2).toInt()
+                    ScoopOutcome("MOSQUITO", qty, 0, "+$qty Jentik", "Peti Pakan! Dapat +$qty Jentik!")
+                }
             }
             "MOSQUITO" -> when {
                 r < 0.74 -> {

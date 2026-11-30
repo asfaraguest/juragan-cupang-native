@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -391,7 +392,10 @@ private data class PondSpot(
     var vy: Float,
     var phase: Float,
     val silIdx: Int,
-    var dashTimer: Float
+    var dashTimer: Float,
+    var flareTimer: Float = 0f,
+    var flareCooldown: Float = 2.6f + Random.nextFloat() * 2.4f,
+    var spookTimer: Float = 0f
 )
 
 private data class DitherMinnow(var x: Float, val y: Float, var vx: Float, val phase: Float, val size: Float)
@@ -435,6 +439,12 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
     var bettasCaught by remember(speciesId) { mutableIntStateOf(0) }
     var mosqCaught by remember(speciesId) { mutableIntStateOf(0) }
     var wormsCaught by remember(speciesId) { mutableIntStateOf(0) }
+    var comboCount by remember(speciesId) { mutableIntStateOf(0) }
+    var maxCombo by remember(speciesId) { mutableIntStateOf(0) }
+    var perfectCount by remember(speciesId) { mutableIntStateOf(0) }
+    var bonusCoins by remember(speciesId) { mutableIntStateOf(0) }
+    var shakeIntensity by remember(speciesId) { mutableFloatStateOf(0f) }
+    var lootSpawnTimer by remember(speciesId) { mutableFloatStateOf(4.2f) }
     var boatX by remember(speciesId) { mutableFloatStateOf(0.14f) }
     var aimX by remember(speciesId) { mutableFloatStateOf(0.52f) }
     var aimY by remember(speciesId) { mutableFloatStateOf(0.66f) }
@@ -455,6 +465,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
         val baseSpd = when (kind) {
             "BETTA" -> 0.14f * info.diff.targetSpeed
             "LEECH" -> 0.075f
+            "LOOT" -> 0.022f
             else -> 0.032f
         }
         val ang = Random.nextFloat() * PI.toFloat() * 2f
@@ -527,46 +538,109 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             }
         }
         val kind = hitSpot?.kind ?: "OPEN"
-        val outcome = HabitatCatalog.resolvePondScoopOutcome(speciesId, kind)
+        val isPerfect = hitSpot?.kind == "BETTA" && hitSpot.flareTimer > 0f
+        val outcome = HabitatCatalog.resolvePondScoopOutcome(speciesId, kind, perfectCatch = isPerfect)
         netDurability = (netDurability - outcome.durabilityCost).coerceAtLeast(0)
         hintText = outcome.msg
 
         if (hitSpot != null) {
             spots.remove(hitSpot)
-            val nextKind = when (kind) {
-                "BETTA" -> "BETTA"
-                "LEECH" -> if (Random.nextFloat() < 0.6f) "LEECH" else "WORMS"
-                else -> kind
+            if (kind != "LOOT") {
+                val nextKind = when (kind) {
+                    "BETTA" -> "BETTA"
+                    "LEECH" -> if (Random.nextFloat() < 0.6f) "LEECH" else "WORMS"
+                    else -> kind
+                }
+                spots.add(makeSpot(nextKind, Random.nextInt(4)))
             }
-            spots.add(makeSpot(nextKind, Random.nextInt(4)))
+        } else {
+            // Empty splash spooks nearby Bettas!
+            for (sp in spots) {
+                if (sp.kind == "BETTA") {
+                    val d = hypot(sp.x - sx, sp.y - sy)
+                    if (d < 0.28f) {
+                        sp.spookTimer = 1.0f
+                        sp.flareTimer = 0f
+                        val awayAng = atan2(sp.y - sy, sp.x - sx)
+                        val dashSpd = 0.34f * info.diff.targetSpeed
+                        sp.vx = cos(awayAng) * dashSpd
+                        sp.vy = sin(awayAng) * dashSpd * 0.65f
+                        floatTexts.add(PondFloatText("!", sp.x, sp.y - 0.05f, Color(0xFFFCA5A5)))
+                    }
+                }
+            }
         }
 
+        val comboBonusFood = if (comboCount >= 2) 1 else 0
         when (outcome.kind) {
             "BETTA" -> {
                 bettasCaught++
+                comboCount += if (isPerfect) 2 else 1
+                if (comboCount > maxCombo) maxCombo = comboCount
+                if (isPerfect) {
+                    perfectCount++
+                    bonusCoins += 10
+                    shakeIntensity = 6f
+                    vm.triggerHaptic(strong = true)
+                    floatTexts.add(PondFloatText("PERFECT! +10K", sx, sy - 0.05f, Color(0xFF22D3EE)))
+                } else {
+                    vm.triggerHaptic(strong = false)
+                    floatTexts.add(PondFloatText("+1 Wild Betta!", sx, sy - 0.04f, Color(0xFFFDE047)))
+                }
                 caughtPop = CaughtPopAnim(sx, sy)
-                floatTexts.add(PondFloatText("+1 Wild Betta!", sx, sy - 0.04f, Color(0xFFFDE047)))
-                spawnBurst(sx, sy, Color(0xFFFDE047), 18)
+                spawnBurst(sx, sy, if (isPerfect) Color(0xFF22D3EE) else Color(0xFFFDE047), if (isPerfect) 24 else 18)
+                vm.audio.playSfx("fanfare")
+            }
+            "LOOT_COINS" -> {
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                bonusCoins += outcome.qty
+                vm.triggerHaptic(strong = true)
+                floatTexts.add(PondFloatText("+${outcome.qty}K Harta!", sx, sy - 0.04f, Color(0xFFFDE047)))
+                spawnBurst(sx, sy, Color(0xFFFDE047), 16)
+                vm.audio.playSfx("coin")
+            }
+            "LOOT_REPAIR" -> {
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                netDurability = (netDurability + 1).coerceAtMost(info.diff.netDurability + 1)
+                vm.triggerHaptic(strong = false)
+                floatTexts.add(PondFloatText("+1 Serok!", sx, sy - 0.04f, Color(0xFF86EFAC)))
+                spawnBurst(sx, sy, Color(0xFF86EFAC), 14)
                 vm.audio.playSfx("fanfare")
             }
             "MOSQUITO" -> {
-                mosqCaught += outcome.qty
-                floatTexts.add(PondFloatText("+${outcome.qty} Jentik", sx, sy - 0.04f, Color(0xFF93C5FD)))
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                val qty = outcome.qty + comboBonusFood
+                mosqCaught += qty
+                vm.triggerHaptic(strong = false)
+                val tag = if (comboBonusFood > 0) "+$qty Jentik (${comboCount}x!)" else "+$qty Jentik"
+                floatTexts.add(PondFloatText(tag, sx, sy - 0.04f, Color(0xFF93C5FD)))
                 spawnBurst(sx, sy, Color(0xFF93C5FD), 10)
                 vm.audio.playSfx("coin")
             }
             "WORMS" -> {
-                wormsCaught += outcome.qty
-                floatTexts.add(PondFloatText("+${outcome.qty} Cacing", sx, sy - 0.04f, Color(0xFFFCA5A5)))
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                val qty = outcome.qty + comboBonusFood
+                wormsCaught += qty
+                vm.triggerHaptic(strong = false)
+                val tag = if (comboBonusFood > 0) "+$qty Cacing (${comboCount}x!)" else "+$qty Cacing"
+                floatTexts.add(PondFloatText(tag, sx, sy - 0.04f, Color(0xFFFCA5A5)))
                 spawnBurst(sx, sy, Color(0xFFFCA5A5), 10)
                 vm.audio.playSfx("coin")
             }
             "LEECH" -> {
-                floatTexts.add(PondFloatText("Lintah! Jaring -${outcome.durabilityCost}", sx, sy - 0.04f, Color(0xFFF87171)))
+                comboCount = 0
+                shakeIntensity = 14f
+                vm.triggerHaptic(strong = true)
+                floatTexts.add(PondFloatText("Lintah! -${outcome.durabilityCost}", sx, sy - 0.04f, Color(0xFFF87171)))
                 spawnBurst(sx, sy, Color(0xFFF87171), 14)
                 vm.audio.playSfx("click")
             }
             else -> {
+                comboCount = 0
                 floatTexts.add(PondFloatText("Kosong", sx, sy - 0.04f, Color(0xFFA7F3D0)))
                 spawnBurst(sx, sy, Color(0xFFA7F3D0), 8)
             }
@@ -576,10 +650,11 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             if (bettasCaught > 0) {
                 phase = "DONE"
                 vm.expPhase = "DONE"
-                vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught))
+                vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught), bonusCoins, maxCombo, perfectCount)
             } else {
                 phase = "BROKEN"
                 brokenElapsed = 0f
+                shakeIntensity = 16f
                 hintText = "Jaring serok putus!"
             }
         }
@@ -627,24 +702,56 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 }
             } else if (phase == "POND") {
                 boatX += (aimX.coerceIn(0.16f, 0.84f) - boatX) * (dt * 4.5f).coerceAtMost(1f)
+                if (shakeIntensity > 0.1f) shakeIntensity *= (1f - dt * 8f).coerceAtLeast(0f) else shakeIntensity = 0f
+
+                lootSpawnTimer -= dt
+                if (lootSpawnTimer <= 0f) {
+                    lootSpawnTimer = 6.5f + Random.nextFloat() * 4.5f
+                    if (spots.none { it.kind == "LOOT" }) {
+                        spots.add(makeSpot("LOOT", 0))
+                    }
+                }
+
                 val wt = waterTop + 0.05f
                 val wb = 0.86f
+                val streamDrift = if (info.biome.id == "FOREST_STREAM_KARST" || info.biome.id == "NIPA_BRACKISH") sin(elapsedSec * 0.7f) * 0.018f else 0f
                 for (df in ditherFish) {
                     df.x += df.vx * dt
                     if (df.x < 0.08f || df.x > 0.92f) df.vx = -df.vx
                 }
                 for (sp in spots) {
-                    if (sp.kind == "BETTA" && info.diff.dashInterval > 0f) {
-                        sp.dashTimer -= dt
-                        if (sp.dashTimer <= 0f) {
-                            val spd = 0.145f * info.diff.targetSpeed
-                            val ang = Random.nextFloat() * 6.28f
-                            sp.vx = cos(ang) * spd; sp.vy = sin(ang) * spd * 0.55f
-                            sp.dashTimer = info.diff.dashInterval * (0.85f + Random.nextFloat() * 0.45f)
-                            ripples.add(PondRipple(sp.x, sp.y, 0f, 0.45f))
+                    if (sp.kind == "BETTA") {
+                        if (sp.spookTimer > 0f) {
+                            sp.spookTimer -= dt
+                            if (sp.spookTimer <= 0f) {
+                                val spd = 0.14f * info.diff.targetSpeed
+                                val ang = Random.nextFloat() * 6.28f
+                                sp.vx = cos(ang) * spd; sp.vy = sin(ang) * spd * 0.45f
+                            }
+                        } else if (sp.flareTimer > 0f) {
+                            sp.flareTimer -= dt
+                        } else {
+                            sp.flareCooldown -= dt
+                            if (sp.flareCooldown <= 0f) {
+                                sp.flareTimer = 1.45f
+                                sp.flareCooldown = 3.2f + Random.nextFloat() * 2.5f
+                                ripples.add(PondRipple(sp.x, sp.y, 0f, 0.55f))
+                            } else if (info.diff.dashInterval > 0f) {
+                                sp.dashTimer -= dt
+                                if (sp.dashTimer <= 0f) {
+                                    val spd = 0.145f * info.diff.targetSpeed
+                                    val ang = Random.nextFloat() * 6.28f
+                                    sp.vx = cos(ang) * spd; sp.vy = sin(ang) * spd * 0.55f
+                                    sp.dashTimer = info.diff.dashInterval * (0.85f + Random.nextFloat() * 0.45f)
+                                    ripples.add(PondRipple(sp.x, sp.y, 0f, 0.45f))
+                                }
+                            }
                         }
                     }
-                    sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.phase += dt * 5.2f
+                    val moveScale = if (sp.flareTimer > 0f) 0.18f else 1f
+                    sp.x += (sp.vx * moveScale + streamDrift) * dt
+                    sp.y += (sp.vy * moveScale) * dt
+                    sp.phase += dt * (if (sp.flareTimer > 0f) 9.5f else 5.2f)
                     if (sp.x < 0.08f || sp.x > 0.92f) sp.vx = -sp.vx
                     if (sp.y < wt || sp.y > wb) sp.vy = -sp.vy
                     sp.x = sp.x.coerceIn(0.08f, 0.92f)
@@ -674,6 +781,12 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer {
+                    if (shakeIntensity > 0.2f) {
+                        translationX = sin(elapsedSec * 52f) * shakeIntensity
+                        translationY = cos(elapsedSec * 46f) * shakeIntensity * 0.6f
+                    }
+                }
                 .pointerInput(speciesId, phase) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -843,7 +956,16 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
         ) {
             CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
                 Text(info.species.name, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.Ink)
-                Text("${info.rarityDef.label} · Target: $bettasCaught ekor", fontSize = 10.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
+                Text(
+                    buildString {
+                        append("${info.rarityDef.label} · Target: $bettasCaught")
+                        if (comboCount >= 2) append(" · Combo ${comboCount}x")
+                        if (bonusCoins > 0) append(" · +${bonusCoins}K")
+                    },
+                    fontSize = 10.sp,
+                    color = if (comboCount >= 2) Color(0xFF22D3EE) else StudioColors.Honey,
+                    fontWeight = FontWeight.Bold
+                )
             }
             CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
                 val durRatio = (netDurability.toFloat() / max(1, info.diff.netDurability)).coerceIn(0f, 1f)
@@ -888,7 +1010,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         CraftButton("Bawa Pulang ($bettasCaught)", tone = CraftTone.HONEY, fontSize = 14.sp) {
                             phase = "DONE"
                             vm.expPhase = "DONE"
-                            vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught))
+                            vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught), bonusCoins, maxCombo, perfectCount)
                         }
                     }
                 }
@@ -1174,12 +1296,21 @@ private fun DrawScope.drawPondCreature(
     when (sp.kind) {
         "BETTA" -> {
             val bobY = py + sin(sp.phase) * 3.5f
-            val sonarR = 27f + sin(t * 4.5f + sp.phase) * (if (highlightPulse) 6f else 3f)
-            drawCircle(Color(if (highlightPulse) 0x88FDE047 else 0x55FDE047), radius = sonarR, center = Offset(px, bobY), style = Stroke(if (highlightPulse) 3f else 2f))
+            val isFlaring = sp.flareTimer > 0f
+            val sonarR = (if (isFlaring) 34f else 27f) + sin(t * (if (isFlaring) 9f else 4.5f) + sp.phase) * (if (highlightPulse || isFlaring) 6f else 3f)
+            val ringCol = when {
+                isFlaring -> Color(0xFF22D3EE)
+                highlightPulse -> Color(0x88FDE047)
+                else -> Color(0x55FDE047)
+            }
+            drawCircle(ringCol, radius = sonarR, center = Offset(px, bobY), style = Stroke(if (isFlaring || highlightPulse) 3.5f else 2f))
+            if (isFlaring) {
+                drawCircle(Color(0x44FDE047), radius = sonarR * 0.72f, center = Offset(px, bobY))
+            }
             val bmp = if (sp.vx < 0f) silFlipped[sp.silIdx] ?: silBmps[sp.silIdx] else silBmps[sp.silIdx]
             val tiltDeg = (atan2(sp.vy, max(0.04f, abs(sp.vx))) * 22f) * (if (sp.vx >= 0f) 1f else -1f)
             if (bmp != null) {
-                val sw = 84; val sh = 60
+                val sw = if (isFlaring) 92 else 84; val sh = if (isFlaring) 66 else 60
                 rotate(degrees = tiltDeg, pivot = Offset(px, bobY)) {
                     drawImage(bmp, dstOffset = IntOffset((px - sw / 2).roundToInt(), (bobY - sh / 2).roundToInt()), dstSize = IntSize(sw, sh))
                 }
@@ -1189,6 +1320,24 @@ private fun DrawScope.drawPondCreature(
             if (fxBubbles != null && sin(sp.phase) > 0.35f) {
                 drawImage(fxBubbles, dstOffset = IntOffset((px + (if (sp.vx >= 0) 20f else -36f)).roundToInt(), (bobY - 34f).roundToInt()), dstSize = IntSize(20, 20), alpha = 0.72f)
             }
+        }
+        "LOOT" -> {
+            val bobY = py + sin(sp.phase * 0.9f) * 3f
+            drawCircle(Color(0x55FDE047), radius = 22f + sin(t * 5f) * 3f, center = Offset(px, bobY))
+            drawRoundRect(
+                color = Color(0xFF854D0E),
+                topLeft = Offset(px - 14f, bobY - 10f),
+                size = Size(28f, 20f),
+                cornerRadius = CornerRadius(5f, 5f)
+            )
+            drawRoundRect(
+                color = Color(0xFFFDE047),
+                topLeft = Offset(px - 14f, bobY - 10f),
+                size = Size(28f, 20f),
+                cornerRadius = CornerRadius(5f, 5f),
+                style = Stroke(width = 2.5f)
+            )
+            drawLine(Color(0xFFFDE047), Offset(px - 14f, bobY), Offset(px + 14f, bobY), strokeWidth = 2.5f)
         }
         "MOSQUITO" -> {
             val wag = sin(sp.phase * 2.2f) * 6f
