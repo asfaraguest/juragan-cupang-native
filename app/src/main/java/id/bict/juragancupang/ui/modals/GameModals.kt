@@ -1308,6 +1308,15 @@ private fun SettingsModalBody(vm: GameViewModel) {
                 vm.notifyUiChanged()
             })
         }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Getaran (Haptic)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
+            Switch(checked = st.hapticEnabled, onCheckedChange = {
+                st.hapticEnabled = it
+                if (it) vm.triggerHaptic(strong = false)
+                vm.requestSave()
+                vm.notifyUiChanged()
+            })
+        }
 
         if (vm.superuserUnlocked) {
             CraftCard(bgColor = Color(0xFFFEF3C7), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {

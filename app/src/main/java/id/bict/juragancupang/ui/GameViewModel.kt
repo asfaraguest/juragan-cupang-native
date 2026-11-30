@@ -1,7 +1,12 @@
 package id.bict.juragancupang.ui
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -116,6 +121,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var saveAccum = 0f
     private var hudAccum = 0f
     private var toastClearAtMs = 0L
+    private val toastQueue = ArrayDeque<String>()
+
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (app.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
 
     private val imageBitmapCache = ConcurrentHashMap<String, ImageBitmap>()
     private val saveSignal = Channel<Unit>(Channel.CONFLATED)
@@ -190,9 +203,28 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         hudTick++
     }
 
+    fun triggerHaptic(strong: Boolean = false) {
+        if (!sim.state.hapticEnabled) return
+        val vib = vibrator ?: return
+        if (!vib.hasVibrator()) return
+        val ms = if (strong) 26L else 12L
+        val amp = if (strong) 140 else 75
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vib.vibrate(VibrationEffect.createOneShot(ms, amp))
+        } else {
+            @Suppress("DEPRECATION")
+            vib.vibrate(ms)
+        }
+    }
+
     fun showToast(msg: String) {
-        toastMsg = msg
-        toastClearAtMs = System.currentTimeMillis() + 3000L
+        if (toastMsg == null) {
+            toastMsg = msg
+            toastClearAtMs = System.currentTimeMillis() + 2800L
+        } else if (toastMsg != msg && toastQueue.lastOrNull() != msg) {
+            if (toastQueue.size >= 3) toastQueue.removeFirst()
+            toastQueue.addLast(msg)
+        }
     }
 
     fun updateParallax(nx: Float, ny: Float) {
@@ -234,7 +266,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val dt = smoothDt.coerceAtMost(0.045f)
 
                 if (toastMsg != null && System.currentTimeMillis() >= toastClearAtMs) {
-                    toastMsg = null
+                    val next = toastQueue.removeFirstOrNull()
+                    toastMsg = next
+                    if (next != null) {
+                        toastClearAtMs = System.currentTimeMillis() + 2200L
+                    }
                 }
                 val nowMs = System.currentTimeMillis()
                 if (departingNpcs.any { it.expiresAtMs <= nowMs }) {
@@ -521,6 +557,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         expResult = res
         requestSave()
         audio.playSfx("fanfare")
+        triggerHaptic(strong = true)
         notifyUiChanged()
     }
 
@@ -538,7 +575,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun runAndToast(action: () -> ActionResult, sfxOnOk: String? = "click") {
         val res = action()
-        if (res.ok && sfxOnOk != null) audio.playSfx(sfxOnOk)
+        if (res.ok) {
+            if (sfxOnOk != null) audio.playSfx(sfxOnOk)
+            triggerHaptic(strong = sfxOnOk in setOf("coin", "fanfare", "splash"))
+        }
         showToast(res.msg)
         requestSave()
         notifyUiChanged()
@@ -557,6 +597,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         val treatRes = sim.treatFish(fish, medId)
         audio.playSfx(if (treatRes.ok) "fanfare" else "click")
+        if (treatRes.ok) triggerHaptic(strong = true)
         showToast(treatRes.msg)
         requestSave()
         notifyUiChanged()
@@ -575,6 +616,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         val feedRes = sim.feedDirect(fish, foodType)
         audio.playSfx(if (feedRes.ok) "splash" else "click")
+        if (feedRes.ok) triggerHaptic(strong = false)
         showToast(feedRes.msg)
         requestSave()
         notifyUiChanged()
@@ -584,6 +626,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val res = sim.buySpecies(speciesId)
         if (res.ok) {
             audio.playSfx("coin")
+            triggerHaptic(strong = true)
             lastBoughtFishId = res.fish?.id
         } else {
             audio.playSfx("click")

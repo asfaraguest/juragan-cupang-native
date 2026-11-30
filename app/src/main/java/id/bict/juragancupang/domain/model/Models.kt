@@ -269,6 +269,7 @@ data class GameState(
     var speedMultiplier: Int = 1,
     var soundEnabled: Boolean = true,
     var musicEnabled: Boolean = true,
+    var hapticEnabled: Boolean = true,
     var betaUnlockAll: Boolean = false,
     var betaUnlimitedCoins: Boolean = false,
     var tutorialDone: Boolean = false,

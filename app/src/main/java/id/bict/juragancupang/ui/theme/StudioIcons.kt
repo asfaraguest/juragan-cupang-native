@@ -165,6 +165,23 @@ object StudioIcons {
     }
 
     @Composable
+    fun KiosTag(color: Color = StudioColors.Ink, size: Dp = 15.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val tag = Path().apply {
+                moveTo(w * 0.18f, h * 0.18f)
+                lineTo(w * 0.54f, h * 0.18f)
+                lineTo(w * 0.86f, h * 0.50f)
+                lineTo(w * 0.50f, h * 0.86f)
+                lineTo(w * 0.18f, h * 0.54f)
+                close()
+            }
+            drawPath(tag, color, style = Stroke(width = w * 0.11f, join = StrokeJoin.Round))
+            drawCircle(color, radius = w * 0.085f, center = Offset(w * 0.36f, h * 0.36f))
+        }
+    }
+
+    @Composable
     fun Compass(color: Color = StudioColors.Ink, size: Dp = 18.dp) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height

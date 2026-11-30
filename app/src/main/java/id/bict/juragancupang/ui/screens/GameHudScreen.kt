@@ -292,7 +292,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(StudioColors.HudPill)
                     .border(1.dp, StudioColors.HudPillBorder, CircleShape)
@@ -308,7 +308,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
             CraftPill(
                 bgColor = StudioColors.HudPill,
                 borderColor = StudioColors.BrassSoft,
-                minHeight = 38.dp
+                minHeight = 44.dp
             ) {
                 StudioIcons.Coin(StudioColors.Honey, 15.dp)
                 Text(
@@ -320,23 +320,26 @@ private fun TopFloatingHud(vm: GameViewModel) {
                 )
             }
 
-            CraftPill(
-                bgColor = StudioColors.HudPill,
-                borderColor = if (wqLow) StudioColors.Coral else StudioColors.HudPillBorder,
-                minHeight = 38.dp,
-                modifier = Modifier.clickable {
-                    vm.audio.playSfx("click")
-                    vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
+            // Adaptive HUD: surface water quality alert in top bar only when attention is needed
+            if (wq < 80 || vm.activePopover == ActivePopover.WATER_CARE) {
+                CraftPill(
+                    bgColor = StudioColors.HudPill,
+                    borderColor = if (wqLow) StudioColors.Coral else StudioColors.HudPillBorder,
+                    minHeight = 44.dp,
+                    modifier = Modifier.clickable {
+                        vm.audio.playSfx("click")
+                        vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
+                    }
+                ) {
+                    StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 13.dp)
+                    Text(
+                        "$wq%",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
                 }
-            ) {
-                StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 13.dp)
-                Text(
-                    "$wq%",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
-                    style = TextStyle(fontFeatureSettings = "tnum")
-                )
             }
         }
 
@@ -348,7 +351,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
             CraftPill(
                 bgColor = if (st.speedMultiplier > 1) Color(0xE00A4D70) else StudioColors.HudPill,
                 borderColor = if (st.speedMultiplier > 1) StudioColors.Sky else StudioColors.HudPillBorder,
-                minHeight = 38.dp,
+                minHeight = 44.dp,
                 modifier = Modifier.clickable { vm.toggleSpeed() }
             ) {
                 Text(
@@ -363,7 +366,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
             CraftPill(
                 bgColor = if (missionBadge > 0) Color(0xE66E450A) else StudioColors.HudPill,
                 borderColor = if (missionBadge > 0) StudioColors.Honey else StudioColors.HudPillBorder,
-                minHeight = 38.dp,
+                minHeight = 44.dp,
                 modifier = Modifier.clickable {
                     vm.audio.playSfx("click")
                     vm.openModal(ActiveModal.MISSIONS)
@@ -384,7 +387,7 @@ private fun TopFloatingHud(vm: GameViewModel) {
             if (!isSoliter) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(StudioColors.HudPill)
                         .border(1.dp, StudioColors.HudPillBorder, CircleShape)
@@ -799,7 +802,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                     text = "Obati",
                                     tone = CraftTone.CORAL,
                                     fontSize = 11.sp,
-                                    minHeight = 36.dp,
+                                    minHeight = 44.dp,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { vm.selectFish(f.id, openInspector = true) }
@@ -809,7 +812,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                     text = "Pakan",
                                     tone = CraftTone.SKY,
                                     fontSize = 11.sp,
-                                    minHeight = 36.dp,
+                                    minHeight = 44.dp,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
@@ -847,7 +850,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                 text = "+ Isi Cupang",
                                 tone = CraftTone.WOOD,
                                 fontSize = 11.sp,
-                                minHeight = 38.dp,
+                                minHeight = 44.dp,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
@@ -1384,6 +1387,8 @@ private fun BottomCabinetDock(vm: GameViewModel) {
     val breedPhase = st.tanks["breeding_tank"]?.breedingPhase ?: "NONE"
     val breedReady = breedPhase in listOf("READY_TO_RELEASE", "FRY_FREE_SWIM")
     val kiosCount = st.shopCustomers.size
+    val activeTankWq = st.tanks[st.activeTankId]?.waterQuality?.roundToInt() ?: 92
+    val waterNeedsCare = activeTankWq < 75
 
     Box(
         modifier = Modifier
@@ -1429,7 +1434,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = 38.dp)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (active) StudioColors.Honey else Color.Transparent)
                             .clickable {
@@ -1444,7 +1449,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                             "soliter_rack" -> StudioIcons.Jar(tint, 13.dp)
                             "display_tank" -> StudioIcons.Tank(tint, 13.dp)
                             "breeding_tank" -> StudioIcons.Heart(tint, 13.dp)
-                            else -> StudioIcons.Shop(tint, 13.dp)
+                            else -> StudioIcons.KiosTag(tint, 13.dp)
                         }
                         Spacer(Modifier.size(4.dp))
                         Text(
@@ -1484,8 +1489,9 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                 DockTabButton(
                     label = "Rawat",
                     active = vm.activePopover == ActivePopover.WATER_CARE,
+                    alert = waterNeedsCare,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.WaterDrop(StudioColors.Sky, 17.dp) },
+                    icon = { StudioIcons.WaterDrop(if (waterNeedsCare) StudioColors.Coral else StudioColors.Sky, 17.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
