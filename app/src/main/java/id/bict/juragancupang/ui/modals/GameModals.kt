@@ -426,57 +426,65 @@ private fun ShopModalBody(vm: GameViewModel) {
             }
         }
 
-        // Single Compact Filter Strip for Fish Tab
+        // Clean 4-Part Segmented Availability Bar + Explicit Group/Rarity Chips
         if (normalizedTab == "FISH") {
-            val availOptions = listOf("ALL" to "Semua", "READY" to "Siap Beli", "WILD" to "Wild", "LOCKED" to "Kunci")
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            val availOptions = listOf("ALL" to "Semua", "READY" to "Siap Beli", "WILD" to "Wild", "LOCKED" to "Terkunci")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(StudioColors.CatalogSoft)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 for ((af, lbl) in availOptions) {
                     val sel = vm.shopAvailFilter == af
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (sel) StudioColors.Leaf else StudioColors.CatalogCard)
-                            .border(1.dp, if (sel) StudioColors.LeafDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
+                            .weight(1f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (sel) StudioColors.Leaf else Color.Transparent)
                             .clickable { vm.shopAvailFilter = af }
+                            .padding(vertical = 6.dp, horizontal = 3.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            lbl,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = if (sel) Color.White else StudioColors.CatalogMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (g in SpeciesCatalog.SPECIES_GROUPS) {
+                    val sel = vm.shopGroupFilter == g.id
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (sel) StudioColors.Honey else StudioColors.CatalogCard)
+                            .border(1.dp, if (sel) StudioColors.HoneyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
+                            .clickable { vm.shopGroupFilter = g.id }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(g.label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk)
+                    }
+                }
+                for ((rf, lbl) in listOf("RARE_PLUS" to "Rare+", "EPIC_PLUS" to "Epic+", "LEGENDARY" to "Legendary")) {
+                    val sel = vm.shopRarityFilter == rf
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (sel) StudioColors.Sky else StudioColors.CatalogCard)
+                            .border(1.dp, if (sel) StudioColors.SkyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
+                            .clickable { vm.shopRarityFilter = if (sel) "ALL" else rf }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(lbl, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else StudioColors.CatalogInk)
                     }
-                }
-                val grpLabel = SpeciesCatalog.SPECIES_GROUPS.find { it.id == vm.shopGroupFilter }?.label ?: "Semua"
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (vm.shopGroupFilter != "ALL") StudioColors.Honey else StudioColors.CatalogCard)
-                        .border(1.dp, if (vm.shopGroupFilter != "ALL") StudioColors.HoneyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
-                        .clickable {
-                            val ids = SpeciesCatalog.SPECIES_GROUPS.map { it.id }
-                            val idx = ids.indexOf(vm.shopGroupFilter)
-                            vm.shopGroupFilter = ids[(idx + 1) % ids.size]
-                        }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text("Grup: $grpLabel ▾", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk)
-                }
-                val rarLabel = when (vm.shopRarityFilter) {
-                    "RARE_PLUS" -> "Rare+"
-                    "EPIC_PLUS" -> "Epic+"
-                    "LEGENDARY" -> "Legendary"
-                    else -> "Semua"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (vm.shopRarityFilter != "ALL") StudioColors.Sky else StudioColors.CatalogCard)
-                        .border(1.dp, if (vm.shopRarityFilter != "ALL") StudioColors.SkyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
-                        .clickable {
-                            val tiers = listOf("ALL", "RARE_PLUS", "EPIC_PLUS", "LEGENDARY")
-                            val idx = tiers.indexOf(vm.shopRarityFilter).coerceAtLeast(0)
-                            vm.shopRarityFilter = tiers[(idx + 1) % tiers.size]
-                        }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text("Tier: $rarLabel ▾", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (vm.shopRarityFilter != "ALL") Color.White else StudioColors.CatalogInk)
                 }
             }
         }

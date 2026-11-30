@@ -345,6 +345,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 forwardSpeed = f.forwardSpeed, glideFactor = f.glideFactor, swimCycle = f.swimCycle,
                 aiState = f.aiState, isFlaring = f.isFlaring, gillFlare = f.gillFlare,
                 finSpread = f.finSpread, buccalSwell = f.buccalSwell, stressPallor = f.stressPallor,
+                colorIntensity = f.colorIntensity,
                 disease = f.disease
             )
         }

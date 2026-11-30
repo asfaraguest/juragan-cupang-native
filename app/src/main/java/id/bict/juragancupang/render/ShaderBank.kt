@@ -153,6 +153,7 @@ uniform float uFlare;
 uniform float uKetapang;
 uniform float uMutantPrism;
 uniform float uStressPallor;
+uniform float uColorRichness;
 uniform float uDisease;
 uniform float uRarityAura;
 uniform float uSelected;
@@ -170,8 +171,10 @@ out vec4 fragColor;
 
 void main() {
     vec4 tex = texture(uMap, vUv);
-    if (tex.a < 0.14) discard;
-    float edgeTone = smoothstep(0.14, 0.44, tex.a);
+    if (tex.a < 0.12) discard;
+    float edgeTone = smoothstep(0.12, 0.40, tex.a);
+    // Un-premultiply Android Bitmap RGB so translucent fin rays preserve rich pigment
+    vec3 baseRgb = clamp(tex.rgb / max(tex.a, 0.015), 0.0, 1.0);
 
     vec3 N = normalize(vNorm);
     if (uHasDepth > 0.5) {
@@ -189,21 +192,27 @@ void main() {
 
     float ndl = max(0.0, dot(N, L));
     float fill = max(0.0, dot(N, L2)) * 0.18;
-    float rawWrap = max(0.0, (dot(N, L) + 0.65) / 1.65);
-    float wrap = mix(0.75, 1.0, smoothstep(0.38, 0.62, rawWrap));
+    float rawWrap = max(0.0, (dot(N, L) + 0.60) / 1.60);
+    float wrap = mix(0.68, 1.0, smoothstep(0.32, 0.68, rawWrap));
 
     vec3 H = normalize(L + V);
     float bodyMask = smoothstep(0.18, 0.62, vDepth);
-    float spec = smoothstep(0.84, 0.92, dot(N, H)) * mix(0.02, 0.08 + uIrid * 0.07, bodyMask);
+    float spec = smoothstep(0.86, 0.94, dot(N, H)) * mix(0.02, 0.07 + uIrid * 0.07, bodyMask);
 
     float ndv = max(0.0, dot(N, V));
-    float fres = pow(1.0 - ndv, 3.0);
+    float fres = pow(1.0 - ndv, 3.2);
     float caustic = pow(sin(vUv.x * 14.0 + uTime * 1.8) * cos(vUv.y * 10.0 - uTime * 1.2) * 0.5 + 0.5, 5.0);
-    float sssFin = (1.0 - bodyMask) * 0.10 * (0.5 + 0.5 * abs(dot(N, L)));
+    float sssFin = (1.0 - bodyMask) * 0.08 * (0.5 + 0.5 * abs(dot(N, L)));
 
-    vec3 col = tex.rgb * (0.86 + 0.14 * wrap + 0.07 * ndl + fill * 0.4 + sssFin)
-             + vec3(0.78, 0.94, 1.0) * (fres * (0.03 + uIrid * 0.05) * (0.4 + 0.6 * bodyMask))
-             + vec3(1.0, 0.99, 0.94) * (spec + caustic * bodyMask * 0.03);
+    vec3 col = baseRgb * (0.80 + 0.22 * wrap + 0.10 * ndl + fill * 0.28 + sssFin);
+    float baseLuma = dot(col, vec3(0.299, 0.587, 0.114));
+    float satBoost = mix(0.95, 1.32, clamp((uColorRichness - 0.65) / 0.70, 0.0, 1.0));
+    col = clamp(mix(vec3(baseLuma), col, satBoost), 0.0, 1.0);
+    col = mix(col, col * col * (3.0 - 2.0 * col), 0.16);
+
+    vec3 iridTint = mix(col, vec3(0.55, 0.90, 1.0), 0.34);
+    col += iridTint * (fres * (0.04 + uIrid * 0.06) * (0.4 + 0.6 * bodyMask));
+    col += vec3(1.0, 0.98, 0.92) * (spec + caustic * bodyMask * 0.03);
 
     if (vGillMask > 0.02) {
         float gillCrease = smoothstep(0.74, 0.70, vUv.x) * smoothstep(0.66, 0.72, vUv.x);
@@ -258,10 +267,10 @@ void main() {
         }
     }
 
-    col += col * (fres * uFlare * 0.10 + uFlare * 0.05);
-    col *= mix(vec3(0.97, 1.0, 1.02), vec3(1.0, 0.91, 0.75), clamp(uKetapang, 0.0, 1.0));
-    col = mix(col, vec3(0.07, 0.22, 0.28), clamp(uDepthTint, 0.0, 0.22));
-    col *= mix(0.88, 1.0, edgeTone);
+    col += col * (fres * uFlare * 0.08 + uFlare * 0.04);
+    col *= mix(vec3(1.0), vec3(1.0, 0.94, 0.82), clamp(uKetapang, 0.0, 1.0) * 0.45);
+    col = mix(col, vec3(0.07, 0.22, 0.28), clamp(uDepthTint, 0.0, 0.06));
+    col *= mix(0.90, 1.0, edgeTone);
 
     fragColor = vec4(col, tex.a);
 }

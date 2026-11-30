@@ -71,6 +71,7 @@ data class RenderFishSnapshot(
     val finSpread: Float,
     val buccalSwell: Float,
     val stressPallor: Float,
+    val colorIntensity: Float = 75f,
     val disease: String?
 ) {
     fun toFishEntityStub(): FishEntity = FishEntity(
@@ -948,6 +949,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uFinSpread"), f.finSpread)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uBuccalSwell"), f.buccalSwell)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uStressPallor"), f.stressPallor)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uColorRichness"), (f.colorIntensity / 70f).coerceIn(0.65f, 1.35f))
                 val disCode = when (f.disease) {
                     "FIN_ROT" -> 1f; "ICH" -> 2f; "VELVET" -> 3f; "DROPSY" -> 4f; else -> 0f
                 }

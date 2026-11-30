@@ -148,9 +148,10 @@ fun ExpeditionScreen(vm: GameViewModel) {
                         }
                     }
                 }
-                CraftPill(bgColor = Color(0xFF0A212E), borderColor = StudioColors.Honey.copy(alpha = 0.65f)) {
+                CraftPill(bgColor = StudioColors.HudPill, borderColor = StudioColors.BrassSoft) {
+                    StudioIcons.Coin(StudioColors.Honey, 15.dp)
                     Text(
-                        if (st.betaUnlimitedCoins) "K ∞" else "${st.coins} K",
+                        if (st.betaUnlimitedCoins) "∞" else "${st.coins}K",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
                         color = StudioColors.Honey,
@@ -198,36 +199,19 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
             )
         }
 
-        // Rarity Tier Progress Cards
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (row in tiers) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (row.unlocked) StudioColors.GlassCardLight else Color(0xFF0A1B24))
-                        .border(1.dp, if (row.unlocked) parseHexColor(row.def.colorHex) else StudioColors.GlassBorder, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        "${row.def.label}: ${row.cleared}/${row.total}${if (!row.unlocked) " (Kunci)" else ""}",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (row.unlocked) parseHexColor(row.def.bgHex) else StudioColors.Muted
-                    )
-                }
-            }
-        }
-
+        // Interactive Tier Progress & Filter Strip (merged to eliminate duplicate badge rows)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CraftButton("Semua Tier", tone = if (vm.expTierFilter == "ALL") CraftTone.HONEY else CraftTone.PAPER, fontSize = 11.sp) {
+            CraftButton("Semua Tier", tone = if (vm.expTierFilter == "ALL") CraftTone.HONEY else CraftTone.WOOD, fontSize = 11.sp, minHeight = 38.dp) {
                 vm.expTierFilter = "ALL"
                 vm.notifyUiChanged()
             }
             for (row in tiers) {
+                val lbl = "${row.def.label} ${row.cleared}/${row.total}${if (!row.unlocked) " (Kunci)" else ""}"
                 CraftButton(
-                    "${row.def.label} (${row.cleared}/${row.total})",
-                    tone = if (vm.expTierFilter == row.tier) CraftTone.HONEY else CraftTone.PAPER,
-                    fontSize = 11.sp
+                    lbl,
+                    tone = if (vm.expTierFilter == row.tier) CraftTone.HONEY else if (row.unlocked) CraftTone.PAPER else CraftTone.WOOD,
+                    fontSize = 11.sp,
+                    minHeight = 38.dp
                 ) {
                     vm.expTierFilter = row.tier
                     vm.notifyUiChanged()

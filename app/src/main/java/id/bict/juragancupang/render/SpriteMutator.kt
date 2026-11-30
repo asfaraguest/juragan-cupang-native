@@ -211,11 +211,11 @@ object SpriteMutator {
                         }
                     }
 
-                    val shade = (srcL / 0.52f).coerceIn(0.45f, 1.38f)
-                    val mixStr = 0.78f
-                    var nr = tr * shade * (0.72f + tL * 0.45f)
-                    var ng = tg * shade * (0.72f + tL * 0.45f)
-                    var nb = tb * shade * (0.72f + tL * 0.45f)
+                    val shade = (srcL / 0.50f).coerceIn(0.42f, 1.28f)
+                    val mixStr = 0.92f
+                    var nr = tr * shade * (0.68f + tL * 0.36f)
+                    var ng = tg * shade * (0.68f + tL * 0.36f)
+                    var nb = tb * shade * (0.68f + tL * 0.36f)
 
                     if (isPrism) {
                         val iridWave = sin((sx * 14.0f + sy * 10.0f) * Math.PI.toFloat())

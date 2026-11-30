@@ -170,9 +170,9 @@ fun MainMenuScreen(vm: GameViewModel) {
             CraftButton(
                 text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
                 tone = CraftTone.HONEY,
-                fontSize = 15.sp,
-                minHeight = 48.dp,
-                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
+                fontSize = 15.5.sp,
+                minHeight = 52.dp,
+                contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
                 modifier = Modifier.fillMaxWidth(),
                 leading = { StudioIcons.Play(Color(0xFF261603), 18.dp) },
                 onClick = {
@@ -181,17 +181,18 @@ fun MainMenuScreen(vm: GameViewModel) {
                 }
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CraftButton(
                     text = "Koleksi (${st.unlockedSpecies.size})",
                     tone = CraftTone.WOOD,
                     fontSize = 12.sp,
-                    modifier = Modifier.weight(1.15f),
+                    minHeight = 44.dp,
+                    modifier = Modifier.weight(1.2f),
                     leading = { StudioIcons.Fish(StudioColors.Sky, 15.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
@@ -199,23 +200,25 @@ fun MainMenuScreen(vm: GameViewModel) {
                     }
                 )
                 CraftButton(
+                    text = "Pengaturan",
+                    tone = CraftTone.WOOD,
+                    fontSize = 12.sp,
+                    minHeight = 44.dp,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        vm.audio.playSfx("click")
+                        vm.openModal(ActiveModal.SETTINGS)
+                    }
+                )
+                CraftButton(
                     text = "Baru",
                     tone = CraftTone.WOOD,
                     fontSize = 12.sp,
+                    minHeight = 44.dp,
                     modifier = Modifier.weight(0.75f),
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.openModal(ActiveModal.NEW_GAME_CONFIRM)
-                    }
-                )
-                CraftButton(
-                    text = "Atur",
-                    tone = CraftTone.WOOD,
-                    fontSize = 12.sp,
-                    modifier = Modifier.weight(0.75f),
-                    onClick = {
-                        vm.audio.playSfx("click")
-                        vm.openModal(ActiveModal.SETTINGS)
                     }
                 )
             }

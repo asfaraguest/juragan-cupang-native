@@ -80,9 +80,10 @@ object StudioColors {
     val CatalogBorder = Color(0xFFCADAD7)
     val CatalogInk = Color(0xFF152934)
     val CatalogMuted = Color(0xFF56707C)
-    val JarLightTop = Color(0xFFDDF3F7)
-    val JarLightMid = Color(0xFFBBE3EC)
-    val JarLightBot = Color(0xFF8EC9D8)
+    // Rich deep-lagoon aqua backdrop for fish specimen thumbnails so iridescent & red/blue fins pop cleanly
+    val JarLightTop = Color(0xFF1A6B82)
+    val JarLightMid = Color(0xFF114B5E)
+    val JarLightBot = Color(0xFF0A2E3B)
 
     // Back-compat aliases (kept for ExpeditionScreen & shared components)
     val WoodDark = Color(0xFF1B110B)
@@ -172,7 +173,7 @@ fun CraftButton(
     tone: CraftTone = CraftTone.PAPER,
     enabled: Boolean = true,
     fontSize: TextUnit = 12.5.sp,
-    minHeight: Dp = 38.dp,
+    minHeight: Dp = 42.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
@@ -328,14 +329,16 @@ fun CraftPill(
     modifier: Modifier = Modifier,
     bgColor: Color = StudioColors.HudPill,
     borderColor: Color = StudioColors.HudPillBorder,
+    minHeight: Dp = 36.dp,
     content: @Composable RowScope.() -> Unit
 ) {
     Row(
         modifier = modifier
+            .defaultMinSize(minHeight = minHeight)
             .clip(RoundedCornerShape(999.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         content = content
