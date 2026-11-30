@@ -64,6 +64,7 @@ import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftPill
 import id.bict.juragancupang.ui.theme.CraftTone
 import id.bict.juragancupang.ui.theme.StudioColors
+import id.bict.juragancupang.ui.theme.StudioIcons
 import id.bict.juragancupang.ui.theme.WoodPlankBar
 import id.bict.juragancupang.ui.theme.parseHexColor
 import kotlin.math.roundToInt
@@ -191,7 +192,12 @@ fun ModalContainer(vm: GameViewModel) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
-                CraftButton("Tutup", tone = CraftTone.PAPER, fontSize = 11.5.sp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                CraftButton(
+                    text = "",
+                    tone = CraftTone.PAPER,
+                    contentPadding = PaddingValues(8.dp),
+                    leading = { StudioIcons.CloseX(StudioColors.Ink, 13.dp) }
+                ) {
                     vm.audio.playSfx("click")
                     vm.closeModal()
                 }
@@ -426,7 +432,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text("${sp.sci} · ${rarDef.label} · ${sp.origin}", fontSize = 10.sp, color = parseHexColor(rarDef.colorHex))
+                                Text("${sp.sci} · ${rarDef.label} · ${sp.origin}", fontSize = 10.sp, color = parseHexColor(rarDef.bgHex))
                                 if (!unlocked) {
                                     Text(SpeciesCatalog.getSpeciesUnlockHint(sp), fontSize = 10.sp, color = StudioColors.Coral)
                                 }
@@ -517,8 +523,8 @@ private fun MissionsModalBody(vm: GameViewModel) {
                     fontWeight = FontWeight.Bold,
                     color = if (activeCh.unlocked) StudioColors.Ink else StudioColors.Coral
                 )
-                CraftPill(bgColor = Color(0xFFFEF3C7), borderColor = StudioColors.Honey) {
-                    Text("Bonus Tuntas: +${activeCh.def.bonusReward}K", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                CraftPill(bgColor = Color(0xFF422A08), borderColor = StudioColors.Honey) {
+                    Text("Bonus Tuntas: +${activeCh.def.bonusReward}K", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
                 }
             }
             Spacer(Modifier.height(5.dp))
@@ -603,7 +609,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                     )
                 }
                 val mutatedBmp = remember(fv.id) { vm.getFishBitmap(previewStub) }
-                CraftCard(bgColor = if (found) Color(0xFFFEF3C7) else StudioColors.Paper, contentPadding = PaddingValues(9.dp)) {
+                CraftCard(bgColor = if (found) Color(0xFF2D210B) else StudioColors.Paper, borderColor = if (found) StudioColors.Honey else StudioColors.GlassBorder, contentPadding = PaddingValues(9.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier.size(62.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid),
@@ -626,7 +632,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                                     if (found) "TERUNGKAP" else "TERSEMBUNYI",
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (found) StudioColors.LeafDark else StudioColors.Coral
+                                    color = if (found) StudioColors.Leaf else StudioColors.Coral
                                 )
                             }
                             Text(fv.sci, fontSize = 10.sp, color = StudioColors.Muted)
@@ -697,8 +703,8 @@ private fun IbcPillarSummary(eval: GradeEvaluation, isNonAdult: Boolean = false)
                 color = parseHexColor(eval.gradeDef.colorHex)
             )
             if (isNonAdult) {
-                CraftPill(bgColor = Color(0xFFEDE9FE), borderColor = Color(0xFF8B5CF6)) {
-                    Text("Potensi Dewasa: ${eval.potentialAdultGrade} (~${eval.potentialAdultScore})", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B21B6))
+                CraftPill(bgColor = Color(0xFF2E1065), borderColor = Color(0xFFA78BFA)) {
+                    Text("Potensi Dewasa: ${eval.potentialAdultGrade} (~${eval.potentialAdultScore})", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDDD6FE))
                 }
             }
         }
@@ -730,11 +736,11 @@ private fun IbcPillarSummary(eval: GradeEvaluation, isNonAdult: Boolean = false)
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFFEE2E2))
+                    .background(Color(0xFF4C0F1D))
                     .border(1.dp, StudioColors.Coral, RoundedCornerShape(8.dp))
                     .padding(7.dp)
             ) {
-                Text("Diskualifikasi Juri (DQ): ${eval.dqReasons.joinToString("; ")}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.CoralDark)
+                Text("Diskualifikasi Juri (DQ): ${eval.dqReasons.joinToString("; ")}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFDA4AF))
             }
         }
         if (eval.faults.isNotEmpty()) {
@@ -761,15 +767,15 @@ private fun AppraisalModalBody(vm: GameViewModel) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (elig.eligible) Color(0xFFDCFCE7) else StudioColors.PaperSoft)
-                        .border(1.dp, if (elig.eligible) StudioColors.Leaf else StudioColors.WoodMid.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .background(if (elig.eligible) Color(0xFF14532D) else StudioColors.PaperSoft)
+                        .border(1.dp, if (elig.eligible) StudioColors.Leaf else StudioColors.GlassBorder, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         "${tier.id}: ${if (elig.eligible) "SIAP" else "Min ${tier.minGrade}"}",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (elig.eligible) Color(0xFF166534) else StudioColors.Muted
+                        color = if (elig.eligible) Color(0xFF86EFAC) else StudioColors.Muted
                     )
                 }
             }
@@ -779,13 +785,13 @@ private fun AppraisalModalBody(vm: GameViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFFDCFCE7))
+                .background(Color(0xFF0E3F28))
                 .border(1.5.dp, StudioColors.Leaf, RoundedCornerShape(10.dp))
                 .padding(10.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Total Taksiran Pasar Adil", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF14532D))
-                Text("${valRes.finalPrice} Koin", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Color(0xFF14532D))
+                Text("Total Taksiran Pasar Adil", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFBBF7D0))
+                Text("${valRes.finalPrice} Koin", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = StudioColors.Honey)
             }
         }
 
@@ -820,7 +826,7 @@ private fun ContestModalBody(vm: GameViewModel) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("${tier.label} · Min. Grade ${tier.minGrade} (${tier.minScore}+)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("Biaya ${tier.fee}K · Juara #1: ${tier.reward}K · #2: ${runnerUpPrize}K", fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
+                        Text("Biaya ${tier.fee}K · Juara #1: ${tier.reward}K · #2: ${runnerUpPrize}K", fontSize = 11.sp, color = StudioColors.Leaf, fontWeight = FontWeight.SemiBold)
                         if (!elig.eligible) {
                             Text(elig.reasons.firstOrNull() ?: "", fontSize = 10.sp, color = StudioColors.Coral)
                         }
@@ -833,8 +839,8 @@ private fun ContestModalBody(vm: GameViewModel) {
         }
 
         lastReport?.takeIf { it.ok }?.let { rep ->
-            CraftCard(bgColor = Color(0xFFFEF3C7), contentPadding = PaddingValues(10.dp)) {
-                Text("${rep.podiumLabel} — Skor ${rep.playerScore} (${rep.grade})", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = StudioColors.Ink)
+            CraftCard(bgColor = Color(0xFF2B2009), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {
+                Text("${rep.podiumLabel} — Skor ${rep.playerScore} (${rep.grade})", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = StudioColors.Honey)
                 Text(rep.judgeNote, fontSize = 11.sp, color = StudioColors.Ink)
                 Spacer(Modifier.height(6.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -843,8 +849,8 @@ private fun ContestModalBody(vm: GameViewModel) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(if (c.isPlayer) Color(0xFFDCFCE7) else StudioColors.PaperCard)
-                                .border(1.dp, if (c.isPlayer) StudioColors.Leaf else StudioColors.WoodMid.copy(alpha = 0.4f), RoundedCornerShape(7.dp))
+                                .background(if (c.isPlayer) Color(0xFF14532D) else StudioColors.PaperCard)
+                                .border(1.dp, if (c.isPlayer) StudioColors.Leaf else StudioColors.GlassBorder, RoundedCornerShape(7.dp))
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -927,7 +933,7 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
                 Text("Prediksi Segregasi Mendelian F1", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text("Lokus Iridesen (Bl): Turquoise ${pred.pTurq}% · Royal Blue ${pred.pRoyal}% · Steel Blue ${pred.pSteel}%", fontSize = 11.sp)
                 Text("Lokus Sirip: Crowntail ${pred.pCrown}% · Halfsun ${pred.pHalfsun}% · Doubletail ${pred.pDoubletail}% · Dumbo ${pred.pDumbo}%", fontSize = 11.sp)
-                Text("Peluang Mutasi Nyata: ${pred.mutPct}% · Gacha Fiksi: ${pred.fictionalPct}% (Maks ${SpeciesCatalog.getRarityDef(pred.maxPotentialRarity).label})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7C3AED))
+                Text("Peluang Mutasi Nyata: ${pred.mutPct}% · Gacha Fiksi: ${pred.fictionalPct}% (Maks ${SpeciesCatalog.getRarityDef(pred.maxPotentialRarity).label})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD8B4FE))
             }
         }
 
@@ -1024,7 +1030,7 @@ private fun SettingsModalBody(vm: GameViewModel) {
         }
 
         if (vm.superuserUnlocked) {
-            CraftCard(bgColor = Color(0xFFFEF3C7), contentPadding = PaddingValues(10.dp)) {
+            CraftCard(bgColor = Color(0xFF2B2009), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Mode Superuser Terbuka", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     CraftButton("Sembunyikan", tone = CraftTone.PAPER, fontSize = 10.sp) {

@@ -1,6 +1,7 @@
 package id.bict.juragancupang.ui.theme
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -42,29 +44,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.bict.juragancupang.R
 
+/**
+ * Bioluminescent Ocean-Glass Aquarist Studio Design System.
+ * Replaces heavy paper/wood panels with sleek dark-slate glass capsules
+ * that harmonize directly with the live 3D OpenGL ES aquascape.
+ */
 object StudioColors {
-    val WoodDark = Color(0xFF23140B)
-    val WoodBar = Color(0xFF4D2E1B)
-    val WoodMid = Color(0xFF75462B)
-    val WoodLight = Color(0xFF96613E)
-    val Paper = Color(0xFFF6EFE0)
-    val PaperSoft = Color(0xFFECDFC5)
-    val PaperCard = Color(0xFFFCF8EE)
-    val Ink = Color(0xFF1F1209)
-    val Muted = Color(0xFF5A402B)
-    val Honey = Color(0xFFF1B83E)
-    val HoneyDark = Color(0xFFC28412)
-    val Leaf = Color(0xFF3F8B2C)
-    val LeafDark = Color(0xFF275B1A)
-    val Sky = Color(0xFF287FA8)
-    val SkyDark = Color(0xFF185370)
-    val Coral = Color(0xFFCC4635)
-    val CoralDark = Color(0xFF91281C)
-    val TankDeep = Color(0xFF173A4A)
-    val JarWaterTop = Color(0xFF9DD9E6)
-    val JarWaterMid = Color(0xFF62B6CB)
-    val JarWaterBot = Color(0xFF4496AD)
-    val JarRim = Color(0xFF2B687B)
+    // Core Glass & Ocean Slate Surfaces
+    val GlassDeep = Color(0xEB081923)
+    val GlassSurface = Color(0xDF0E2736)
+    val GlassCard = Color(0xEB123244)
+    val GlassCardLight = Color(0xF0173E54)
+    val GlassBorder = Color(0x584DD4E8)
+    val GlassBorderBright = Color(0xAA6AE6F7)
+
+    // Warm Back-Compat & Accent Aliases (remapped cleanly to cohesive Ocean-Glass palette)
+    val WoodDark = Color(0xFF06131B)
+    val WoodBar = Color(0xEB0A202D)
+    val WoodMid = Color(0xFF1A465D)
+    val WoodLight = Color(0xFF265F7D)
+    val Paper = Color(0xEC0D2432)
+    val PaperSoft = Color(0xE8133142)
+    val PaperCard = Color(0xF0112D3E)
+    val Ink = Color(0xFFF3FAFD)
+    val Muted = Color(0xFF9AC2D3)
+
+    // Game Semantic Accents
+    val Honey = Color(0xFFFFBE3D)
+    val HoneyDark = Color(0xFFD98714)
+    val Leaf = Color(0xFF22C55E)
+    val LeafDark = Color(0xFF15803D)
+    val Sky = Color(0xFF22D3EE)
+    val SkyDark = Color(0xFF0284C7)
+    val Coral = Color(0xFFF43F5E)
+    val CoralDark = Color(0xFFBE123C)
+    val TankDeep = Color(0xFF071923)
+
+    // Sunlit Aquarium Jar Interior
+    val JarWaterTop = Color(0xFF207E99)
+    val JarWaterMid = Color(0xFF13556B)
+    val JarWaterBot = Color(0xFF0A3242)
+    val JarRim = Color(0xFF56CFE1)
 }
 
 val AveriaDisplayFont = FontFamily(
@@ -72,13 +92,19 @@ val AveriaDisplayFont = FontFamily(
     Font(R.font.averia_sans_libre_bold, FontWeight.Bold)
 )
 
-enum class CraftTone(val bg: Color, val bgBottom: Color, val borderBottom: Color, val fg: Color) {
-    HONEY(Color(0xFFF7C654), StudioColors.Honey, StudioColors.HoneyDark, StudioColors.Ink),
-    LEAF(Color(0xFF4CA137), StudioColors.Leaf, StudioColors.LeafDark, Color.White),
-    SKY(Color(0xFF3390BD), StudioColors.Sky, StudioColors.SkyDark, Color.White),
-    CORAL(Color(0xFFD95544), StudioColors.Coral, StudioColors.CoralDark, Color.White),
-    WOOD(StudioColors.WoodLight, StudioColors.WoodMid, Color(0xFF4F2F1C), StudioColors.PaperCard),
-    PAPER(Color(0xFFFFFCF5), StudioColors.PaperCard, Color(0xFFD9C7A3), StudioColors.Ink)
+enum class CraftTone(
+    val bgTop: Color,
+    val bgBottom: Color,
+    val lipColor: Color,
+    val borderColor: Color,
+    val fg: Color
+) {
+    HONEY(Color(0xFFFFCF5C), StudioColors.Honey, Color(0xFFC47A0D), Color(0xFF7C4A05), Color(0xFF1F1205)),
+    LEAF(Color(0xFF34D399), Color(0xFF16A34A), Color(0xFF0F6D31), Color(0xFF0B4621), Color(0xFF031F0E)),
+    SKY(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF035E8F), Color(0xFF093E5C), Color(0xFFF8FDFF)),
+    CORAL(Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF9F1239), Color(0xFF6B0B25), Color(0xFFFFF7F8)),
+    WOOD(Color(0xFF1D4961), Color(0xFF123244), Color(0xFF091E29), StudioColors.GlassBorderBright, StudioColors.Ink),
+    PAPER(Color(0xFF163A4E), Color(0xFF0F2938), Color(0xFF081A24), StudioColors.GlassBorder, StudioColors.Ink)
 }
 
 @Composable
@@ -99,29 +125,28 @@ fun CraftButton(
     modifier: Modifier = Modifier,
     tone: CraftTone = CraftTone.PAPER,
     enabled: Boolean = true,
-    fontSize: TextUnit = 13.sp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    fontSize: TextUnit = 12.5.sp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
     leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val lipHeight by animateDpAsState(targetValue = if (pressed && enabled) 1.dp else 2.5.dp, label = "btnLip")
-    val topPad by animateDpAsState(targetValue = if (pressed && enabled) 1.5.dp else 0.dp, label = "btnPressPad")
+    val scale by animateFloatAsState(targetValue = if (pressed && enabled) 0.97f else 1f, label = "btnScale")
 
-    val bgTop = if (enabled) tone.bg else Color(0xFFE3DAC6)
-    val bgBot = if (enabled) tone.bgBottom else Color(0xFFD4C9B2)
-    val innerLip = if (enabled) tone.borderBottom else Color(0xFFB5A58A)
-    val fg = if (enabled) tone.fg else Color(0xFF6B5946)
-    val outerBorder = if (enabled) StudioColors.WoodDark else Color(0xFF7C6752)
-    val shape = RoundedCornerShape(10.dp)
+    val bgTop = if (enabled) tone.bgTop else Color(0xFF1B303D)
+    val bgBot = if (enabled) tone.bgBottom else Color(0xFF13242E)
+    val lip = if (enabled) tone.lipColor else Color(0xFF0C1820)
+    val borderCol = if (enabled) tone.borderColor else Color(0xFF284150)
+    val fg = if (enabled) tone.fg else Color(0xFF6B8A9B)
+    val shape = RoundedCornerShape(11.dp)
 
-    // Solid bottom wood lip wrapper matching HTML craft button bevel
     Box(
         modifier = modifier
-            .padding(top = topPad)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(outerBorder)
+            .background(Color(0xFF040D13))
             .padding(bottom = lipHeight),
         propagateMinConstraints = true
     ) {
@@ -130,14 +155,11 @@ fun CraftButton(
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
                 .drawBehind {
-                    val h = 2.5.dp.toPx()
-                    drawRect(
-                        color = innerLip,
-                        topLeft = Offset(0f, size.height - h),
-                        size = Size(size.width, h)
-                    )
+                    val h = 2.dp.toPx()
+                    drawRect(lip, Offset(0f, size.height - h), Size(size.width, h))
+                    drawLine(Color(0x38FFFFFF), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
                 }
-                .border(1.8.dp, outerBorder, shape)
+                .border(1.2.dp, borderCol, shape)
                 .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
                 .padding(contentPadding),
             contentAlignment = Alignment.Center
@@ -147,14 +169,16 @@ fun CraftButton(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 if (leading != null) leading()
-                Text(
-                    text = text,
-                    color = fg,
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (text.isNotEmpty()) {
+                    Text(
+                        text = text,
+                        color = fg,
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -163,10 +187,10 @@ fun CraftButton(
 @Composable
 fun CraftCard(
     modifier: Modifier = Modifier,
-    bgColor: Color = StudioColors.PaperCard,
-    borderColor: Color = StudioColors.WoodDark,
-    cornerRadius: Dp = 14.dp,
-    elevationLip: Dp = 3.5.dp,
+    bgColor: Color = StudioColors.GlassCard,
+    borderColor: Color = StudioColors.GlassBorder,
+    cornerRadius: Dp = 15.dp,
+    elevationLip: Dp = 2.5.dp,
     contentPadding: PaddingValues = PaddingValues(12.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -174,7 +198,7 @@ fun CraftCard(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(borderColor)
+            .background(Color(0xFF040D13))
             .padding(bottom = elevationLip),
         propagateMinConstraints = true
     ) {
@@ -182,7 +206,15 @@ fun CraftCard(
             modifier = Modifier
                 .clip(shape)
                 .background(bgColor)
-                .border(2.dp, borderColor, shape)
+                .drawBehind {
+                    drawLine(
+                        color = Color(0x22FFFFFF),
+                        start = Offset(0f, 1.dp.toPx()),
+                        end = Offset(size.width, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+                .border(1.3.dp, borderColor, shape)
                 .padding(contentPadding),
             content = content
         )
@@ -192,32 +224,27 @@ fun CraftCard(
 @Composable
 fun WoodPlankBar(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 9.dp, vertical = 7.dp),
+    cornerRadius: Dp = 14.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(StudioColors.WoodDark)
-            .padding(bottom = 3.dp)
+            .background(Color(0xFF040C12))
+            .padding(bottom = 2.dp),
+        propagateMinConstraints = true
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF633B24), Color(0xFF492A18))))
+                .background(Brush.verticalGradient(listOf(Color(0xEB102C3D), Color(0xEB081A25))))
                 .drawBehind {
-                    // Subtle top grain rim highlight
-                    drawLine(
-                        color = Color(0x40F4D7A8),
-                        start = Offset(0f, 1.5.dp.toPx()),
-                        end = Offset(size.width, 1.5.dp.toPx()),
-                        strokeWidth = 1.dp.toPx()
-                    )
+                    drawLine(Color(0x366CE8FA), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
                 }
-                .border(2.dp, StudioColors.WoodDark, shape)
+                .border(1.3.dp, StudioColors.GlassBorder, shape)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -229,16 +256,16 @@ fun WoodPlankBar(
 @Composable
 fun CraftPill(
     modifier: Modifier = Modifier,
-    bgColor: Color = StudioColors.Paper,
-    borderColor: Color = StudioColors.WoodDark,
+    bgColor: Color = StudioColors.GlassSurface,
+    borderColor: Color = StudioColors.GlassBorder,
     content: @Composable RowScope.() -> Unit
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(bgColor)
-            .border(1.8.dp, borderColor, RoundedCornerShape(9.dp))
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .border(1.2.dp, borderColor, RoundedCornerShape(999.dp))
+            .padding(horizontal = 10.dp, vertical = 4.5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         content = content
@@ -253,7 +280,7 @@ fun StatBar(
     barColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val pct = (value / maxVal).coerceIn(0f, 1f)
+    val pct by animateFloatAsState(targetValue = (value / maxVal).coerceIn(0f, 1f), label = "statPct")
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -267,8 +294,8 @@ fun StatBar(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xFFE5D8BF))
-                .border(1.dp, StudioColors.WoodDark.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                .background(Color(0xFF071620))
+                .border(1.dp, Color(0x404DD4E8), RoundedCornerShape(999.dp))
         ) {
             Box(
                 modifier = Modifier

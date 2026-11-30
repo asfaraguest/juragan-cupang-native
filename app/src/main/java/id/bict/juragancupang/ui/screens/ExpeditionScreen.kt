@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -62,6 +65,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -69,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
+import id.bict.juragancupang.domain.grading.GradingEngine
 import id.bict.juragancupang.domain.sim.ExpeditionFoodLoot
 import id.bict.juragancupang.ui.GameViewModel
 import id.bict.juragancupang.ui.theme.AveriaDisplayFont
@@ -77,10 +82,13 @@ import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftPill
 import id.bict.juragancupang.ui.theme.CraftTone
 import id.bict.juragancupang.ui.theme.StudioColors
+import id.bict.juragancupang.ui.theme.StudioIcons
+import id.bict.juragancupang.ui.theme.WoodPlankBar
 import id.bict.juragancupang.ui.theme.parseHexColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -97,20 +105,24 @@ fun ExpeditionScreen(vm: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioColors.TankDeep)
+            .background(Brush.verticalGradient(listOf(Color(0xFF06151E), Color(0xFF0B2432))))
             .safeDrawingPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
+            WoodPlankBar(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(StudioColors.WoodBar)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CraftButton("<- Studio", tone = CraftTone.WOOD, fontSize = 12.sp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                    CraftButton(
+                        text = if (vm.expSubView == "play") "Peta" else "Studio",
+                        tone = CraftTone.WOOD,
+                        fontSize = 11.5.sp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        leading = { StudioIcons.BackArrow(StudioColors.Ink, 14.dp) }
+                    ) {
                         vm.audio.playSfx("click")
                         if (vm.expSubView == "play") {
                             vm.expSubView = "map"
@@ -119,22 +131,29 @@ fun ExpeditionScreen(vm: GameViewModel) {
                             vm.enterGame()
                         }
                     }
-                    Text(
+                    Column {
+                        Text(
+                            if (vm.expSubView == "play" && vm.expSpeciesId != null) {
+                                HabitatCatalog.getHabitatInfo(vm.expSpeciesId!!).biome.label
+                            } else "Ekspedisi Habitat Nusantara",
+                            fontFamily = AveriaDisplayFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = StudioColors.Ink
+                        )
                         if (vm.expSubView == "play" && vm.expSpeciesId != null) {
-                            HabitatCatalog.getHabitatInfo(vm.expSpeciesId!!).biome.label
-                        } else "Peta Ekspedisi Habitat Nusantara",
-                        fontFamily = AveriaDisplayFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = StudioColors.PaperCard
-                    )
+                            val hi = HabitatCatalog.getHabitatInfo(vm.expSpeciesId!!)
+                            Text("${hi.species.name} · ${hi.ph}", fontSize = 10.sp, color = StudioColors.Sky)
+                        }
+                    }
                 }
-                CraftPill(bgColor = StudioColors.PaperCard) {
+                CraftPill(bgColor = Color(0xFF0A212E), borderColor = StudioColors.Honey.copy(alpha = 0.65f)) {
                     Text(
                         if (st.betaUnlimitedCoins) "K ∞" else "${st.coins} K",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
-                        color = StudioColors.Ink
+                        color = StudioColors.Honey,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
@@ -159,34 +178,40 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        CraftCard(bgColor = Color(0xFFFEF3C7), contentPadding = PaddingValues(11.dp)) {
-            Text("Ekspedisi Tangkap Wild Betta Nusantara & Pakan Hidup", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = StudioColors.Ink)
-            Spacer(Modifier.height(3.dp))
+        // 3-Step Onboarding Strip
+        CraftCard(
+            bgColor = Color(0xEB0E3044),
+            borderColor = StudioColors.GlassBorderBright,
+            cornerRadius = 14.dp,
+            contentPadding = PaddingValues(11.dp)
+        ) {
+            Text("Cara Menangkap Wild Betta & Pakan Hidup", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = StudioColors.Honey)
+            Spacer(Modifier.height(4.dp))
             Text(
-                "Selesaikan seluruh spesies di satu tingkat kelangkaan untuk membuka ekspedisi ke habitat yang lebih langka. Setiap serokan kolam juga berpeluang membawa pulang Jentik Nyamuk & Cacing Sutra gratis!",
+                "1. Pilih spesies bioma  ·  2. Arahkan & ketuk siluet Wild Betta atau jentik/cacing  ·  3. Hindari lintah merah perusak serok!",
                 fontSize = 11.sp,
-                color = StudioColors.Muted
+                color = StudioColors.Ink
             )
         }
 
-        // Tier Overview Progress Chips
+        // Rarity Tier Progress Cards
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (row in tiers) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (row.unlocked) parseHexColor(row.def.bgHex) else StudioColors.WoodDark.copy(alpha = 0.55f))
-                        .border(1.5.dp, if (row.unlocked) parseHexColor(row.def.colorHex) else StudioColors.WoodMid, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (row.unlocked) StudioColors.GlassCardLight else Color(0xFF0A1B24))
+                        .border(1.dp, if (row.unlocked) parseHexColor(row.def.colorHex) else StudioColors.GlassBorder, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 9.dp, vertical = 5.dp)
                 ) {
                     Text(
                         "${row.def.label}: ${row.cleared}/${row.total}${if (!row.unlocked) " (Kunci)" else ""}",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (row.unlocked) parseHexColor(row.def.colorHex) else StudioColors.PaperSoft
+                        color = if (row.unlocked) parseHexColor(row.def.bgHex) else StudioColors.Muted
                     )
                 }
             }
@@ -214,25 +239,42 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(StudioColors.WoodBar.copy(alpha = 0.90f))
-                    .border(1.5.dp, parseHexColor(row.def.colorHex), RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(StudioColors.GlassSurface)
+                    .border(1.2.dp, parseHexColor(row.def.colorHex), RoundedCornerShape(11.dp))
                     .padding(horizontal = 10.dp, vertical = 7.dp)
             ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Tier ${row.def.label} (${row.cleared}/${row.total})",
-                        fontFamily = AveriaDisplayFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = StudioColors.PaperCard
-                    )
-                    Text(
-                        if (row.unlocked) "TERBUKA" else "SELESAIKAN TIER SEBELUMNYA",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (row.unlocked) StudioColors.Honey else StudioColors.Coral
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Tier ${row.def.label} (${row.cleared}/${row.total})",
+                            fontFamily = AveriaDisplayFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = StudioColors.Ink
+                        )
+                        Text(
+                            if (row.unlocked) "TERBUKA" else "SELESAIKAN TIER SEBELUMNYA",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (row.unlocked) StudioColors.Leaf else StudioColors.Coral
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFF06131B))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth((row.cleared.toFloat() / max(1, row.total)).coerceIn(0f, 1f))
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(parseHexColor(row.def.colorHex))
+                        )
+                    }
                 }
             }
 
@@ -241,19 +283,24 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 val won = HabitatCatalog.isExpeditionWon(sp.id, st)
                 val spBmp = vm.getAssetBitmap("game/bettas/${sp.id}.png")
                 CraftCard(
-                    bgColor = if (row.unlocked) StudioColors.PaperCard else StudioColors.PaperSoft,
+                    bgColor = if (row.unlocked) StudioColors.GlassCard else StudioColors.GlassDeep,
+                    borderColor = if (won) StudioColors.Leaf.copy(alpha = 0.65f) else StudioColors.GlassBorder,
                     contentPadding = PaddingValues(10.dp)
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(StudioColors.JarWaterMid),
+                            modifier = Modifier
+                                .size(66.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterBot)))
+                                .border(1.dp, StudioColors.JarRim.copy(alpha = 0.7f), RoundedCornerShape(11.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (spBmp != null) {
                                 Image(
                                     bitmap = spBmp.asImageBitmap(),
                                     contentDescription = sp.name,
-                                    modifier = Modifier.fillMaxSize().padding(3.dp).alpha(if (row.unlocked) 1f else 0.55f),
+                                    modifier = Modifier.fillMaxSize().padding(4.dp).alpha(if (row.unlocked) 1f else 0.45f),
                                     contentScale = ContentScale.Fit,
                                     colorFilter = if (row.unlocked) null else grayFilter
                                 )
@@ -263,20 +310,21 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.Ink)
                                 if (won) {
-                                    Box(modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFFDCFCE7)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-                                        Text("TERTANGKAP", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF166534))
+                                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF14532D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                        Text("TERTANGKAP", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF86EFAC))
                                     }
                                 }
                             }
-                            Text("${sp.sci} · Asal: ${sp.origin}", fontSize = 10.sp, color = StudioColors.Muted)
-                            Text("${info.biome.label} · ${info.ph} · ${info.diff.diffLabel} · Serok ${info.diff.netDurability}x", fontSize = 10.sp, color = StudioColors.Sky, fontWeight = FontWeight.Bold)
-                            Text(info.note, fontSize = 10.sp, color = StudioColors.Ink)
+                            Text("${sp.sci} · ${sp.origin}", fontSize = 10.sp, color = StudioColors.Muted)
+                            Text("${info.biome.label} · ${info.ph} · ${info.diff.diffLabel} · ${info.diff.netDurability}x Serok", fontSize = 10.sp, color = StudioColors.Sky, fontWeight = FontWeight.Bold)
+                            Text(info.note, fontSize = 10.sp, color = StudioColors.Ink.copy(alpha = 0.9f))
                         }
                         CraftButton(
-                            if (row.unlocked) "Jelajah\n${info.diff.fee}K" else "Terkunci",
+                            if (row.unlocked) "Jelajah ${info.diff.fee}K" else "Kunci",
                             tone = if (row.unlocked) CraftTone.LEAF else CraftTone.PAPER,
                             enabled = row.unlocked,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp)
                         ) {
                             vm.launchExpedition(sp.id)
                         }
@@ -361,55 +409,12 @@ private data class PondSpot(
     var dashTimer: Float
 )
 
-private data class DitherMinnow(
-    var x: Float,
-    val y: Float,
-    var vx: Float,
-    val phase: Float,
-    val size: Float
-)
-
-private data class PondParticle(
-    var x: Float,
-    var y: Float,
-    var vx: Float,
-    var vy: Float,
-    val radius: Float,
-    val color: Color,
-    var life: Float,
-    val maxLife: Float
-)
-
-private data class PondRipple(
-    val x: Float,
-    val y: Float,
-    var life: Float,
-    val maxLife: Float
-)
-
-private data class PondFloatText(
-    val text: String,
-    val x: Float,
-    val y: Float,
-    val color: Color,
-    var life: Float = 0f,
-    val maxLife: Float = 1.15f
-)
-
-private data class ScoopAnim(
-    val x: Float,
-    val y: Float,
-    var t: Float,
-    val dur: Float,
-    var evaluated: Boolean = false
-)
-
-private data class CaughtPopAnim(
-    val startX: Float,
-    val startY: Float,
-    var t: Float = 0f,
-    val dur: Float = 0.68f
-)
+private data class DitherMinnow(var x: Float, val y: Float, var vx: Float, val phase: Float, val size: Float)
+private data class PondParticle(var x: Float, var y: Float, var vx: Float, var vy: Float, val radius: Float, val color: Color, var life: Float, val maxLife: Float)
+private data class PondRipple(val x: Float, val y: Float, var life: Float, val maxLife: Float)
+private data class PondFloatText(val text: String, val x: Float, val y: Float, val color: Color, var life: Float = 0f, val maxLife: Float = 1.15f)
+private data class ScoopAnim(val x: Float, val y: Float, var t: Float, val dur: Float, var evaluated: Boolean = false)
+private data class CaughtPopAnim(val startX: Float, val startY: Float, var t: Float = 0f, val dur: Float = 0.68f)
 
 @Composable
 private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
@@ -436,7 +441,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
 
     var phase by remember(speciesId) { mutableStateOf("TRAVEL") }
     var travelElapsed by remember(speciesId) { mutableFloatStateOf(0f) }
-    val travelDuration = 3.2f
+    val travelDuration = 2.8f
     var brokenElapsed by remember(speciesId) { mutableFloatStateOf(0f) }
     var netDurability by remember(speciesId) { mutableIntStateOf(info.diff.netDurability) }
     var bettasCaught by remember(speciesId) { mutableIntStateOf(0) }
@@ -445,7 +450,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
     var boatX by remember(speciesId) { mutableFloatStateOf(0.14f) }
     var aimX by remember(speciesId) { mutableFloatStateOf(0.52f) }
     var aimY by remember(speciesId) { mutableFloatStateOf(0.66f) }
-    var hintText by remember(speciesId) { mutableStateOf("Menuju ${info.biome.label} (${info.ph}) dengan perahu...") }
+    var hintText by remember(speciesId) { mutableStateOf("Menuju ${info.biome.label}...") }
     var elapsedSec by remember { mutableFloatStateOf(0f) }
 
     val waterTop = info.biome.waterlineRatio
@@ -478,9 +483,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
     }
     val ditherFish = remember(speciesId) {
         mutableStateListOf<DitherMinnow>().apply {
-            repeat(4) { i ->
-                add(DitherMinnow(0.15f + i * 0.22f, waterTop + 0.12f + i * 0.08f, if (i % 2 == 0) 0.065f else -0.055f, i * 1.3f, 8f + (i % 2) * 3f))
-            }
+            repeat(4) { i -> add(DitherMinnow(0.15f + i * 0.22f, waterTop + 0.12f + i * 0.08f, if (i % 2 == 0) 0.065f else -0.055f, i * 1.3f, 8f + (i % 2) * 3f)) }
         }
     }
     val particles = remember(speciesId) { mutableStateListOf<PondParticle>() }
@@ -495,7 +498,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             typeface = Typeface.DEFAULT_BOLD
             style = Paint.Style.STROKE
             strokeWidth = 6f
-            color = android.graphics.Color.rgb(25, 16, 10)
+            color = android.graphics.Color.rgb(8, 20, 28)
         }
     }
     val fillTextPaint = remember {
@@ -519,7 +522,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
         val sx = nx.coerceIn(0.09f, 0.91f)
         val sy = ny.coerceIn(waterTop + 0.04f, 0.87f)
         aimX = sx; aimY = sy
-        scoopAnim = ScoopAnim(sx, sy, 0f, 0.46f)
+        scoopAnim = ScoopAnim(sx, sy, 0f, 0.44f)
         ripples.add(PondRipple(sx, sy, 0f, 0.58f))
         vm.audio.playSfx("splash")
     }
@@ -588,7 +591,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             } else {
                 phase = "BROKEN"
                 brokenElapsed = 0f
-                hintText = "Jaring serok putus di tengah rawa!"
+                hintText = "Jaring serok putus!"
             }
         }
     }
@@ -604,22 +607,17 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             val pIt = particles.iterator()
             while (pIt.hasNext()) {
                 val p = pIt.next()
-                p.life += dt
-                p.x += p.vx * dt
-                p.y += p.vy * dt
-                p.vy += 0.14f * dt
+                p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.14f * dt
                 if (p.life >= p.maxLife) pIt.remove()
             }
             val rIt = ripples.iterator()
             while (rIt.hasNext()) {
-                val rp = rIt.next()
-                rp.life += dt
+                val rp = rIt.next(); rp.life += dt
                 if (rp.life >= rp.maxLife) rIt.remove()
             }
             val ftIt = floatTexts.iterator()
             while (ftIt.hasNext()) {
-                val ft = ftIt.next()
-                ft.life += dt
+                val ft = ftIt.next(); ft.life += dt
                 if (ft.life >= ft.maxLife) ftIt.remove()
             }
             caughtPop?.let { cp ->
@@ -635,7 +633,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     vm.expPhase = "POND"
                     vm.syncSceneBgm()
                     boatX = 0.50f
-                    hintText = "Seret / ketuk kolam untuk menyerok ${info.species.name}!"
+                    hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
                     vm.audio.playSfx("splash")
                 }
             } else if (phase == "POND") {
@@ -653,15 +651,12 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         if (sp.dashTimer <= 0f || (aimNear && sp.dashTimer < info.diff.dashInterval * 0.55f)) {
                             val spd = 0.16f * info.diff.targetSpeed
                             val ang = if (aimNear) atan2(sp.y - aimY, sp.x - aimX) + (Random.nextFloat() - 0.5f) * 0.7f else Random.nextFloat() * 6.28f
-                            sp.vx = cos(ang) * spd
-                            sp.vy = sin(ang) * spd * 0.55f
+                            sp.vx = cos(ang) * spd; sp.vy = sin(ang) * spd * 0.55f
                             sp.dashTimer = info.diff.dashInterval * (0.75f + Random.nextFloat() * 0.5f)
                             ripples.add(PondRipple(sp.x, sp.y, 0f, 0.45f))
                         }
                     }
-                    sp.x += sp.vx * dt
-                    sp.y += sp.vy * dt
-                    sp.phase += dt * 5.2f
+                    sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.phase += dt * 5.2f
                     if (sp.x < 0.08f || sp.x > 0.92f) sp.vx = -sp.vx
                     if (sp.y < wt || sp.y > wb) sp.vy = -sp.vy
                     sp.x = sp.x.coerceIn(0.08f, 0.92f)
@@ -669,7 +664,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 }
                 scoopAnim?.let { sc ->
                     sc.t += dt
-                    if (!sc.evaluated && sc.t >= sc.dur * 0.52f) {
+                    if (!sc.evaluated && sc.t >= sc.dur * 0.50f) {
                         sc.evaluated = true
                         evaluateScoop(sc.x, sc.y)
                     }
@@ -695,24 +690,29 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     detectTapGestures { offset ->
                         val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                         val ny = (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        if (phase == "TRAVEL" && travelElapsed > 0.45f) {
+                        if (phase == "TRAVEL" && travelElapsed > 0.35f) {
                             phase = "POND"
                             vm.expPhase = "POND"
                             vm.syncSceneBgm()
                             boatX = 0.50f
-                            hintText = "Seret / ketuk kolam untuk menyerok ${info.species.name}!"
+                            hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
                         } else if (phase == "POND") {
                             triggerSerok(nx, ny)
                         }
                     }
                 }
                 .pointerInput(speciesId, phase) {
-                    detectDragGestures { change, _ ->
-                        if (phase == "POND") {
-                            aimX = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.09f, 0.91f)
-                            aimY = (change.position.y / size.height.coerceAtLeast(1)).coerceIn(waterTop + 0.04f, 0.87f)
+                    detectDragGestures(
+                        onDrag = { change, _ ->
+                            if (phase == "POND") {
+                                aimX = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.09f, 0.91f)
+                                aimY = ((change.position.y / size.height.coerceAtLeast(1)) - 0.04f).coerceIn(waterTop + 0.04f, 0.87f)
+                            }
+                        },
+                        onDragEnd = {
+                            if (phase == "POND") triggerSerok(aimX, aimY)
                         }
-                    }
+                    )
                 }
         ) {
             val w = size.width
@@ -730,12 +730,8 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         strokePaint = strokeTextPaint, fillPaint = fillTextPaint
                     )
                 } else {
-                    renderPondCutaway(
-                        w = w, h = h, t = t, waterTop = waterTop, pal = pal, biomeId = info.biome.id,
-                        biomeBmp = biomeBmp
-                    )
+                    renderPondCutaway(w = w, h = h, t = t, waterTop = waterTop, pal = pal, biomeId = info.biome.id, biomeBmp = biomeBmp)
 
-                    // Dither minnows
                     for (df in ditherFish) {
                         val dx = df.x * w
                         val dy = df.y * h + sin(t * 4f + df.phase) * 3f
@@ -744,24 +740,21 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         drawCircle(Color(0x88F8FAFC), radius = 2f, center = Offset(dx + dir * df.size * 0.55f, dy))
                     }
 
-                    // Active spots
                     for (sp in spots) {
-                        drawPondCreature(
-                            sp = sp, w = w, h = h, t = t,
-                            silBmps = silBmps, silFlipped = silFlippedBmps, fxBubbles = fxBubbles
-                        )
+                        drawPondCreature(sp = sp, w = w, h = h, t = t, highlightPulse = netDurability <= 2, silBmps = silBmps, silFlipped = silFlippedBmps, fxBubbles = fxBubbles)
                     }
 
-                    // Aim Reticle
                     if (phase == "POND") {
                         val ax = w * aimX; val ay = h * aimY
+                        val hitR = w * info.diff.hitRadius * 0.5f
+                        drawCircle(color = Color(0x3022D3EE), radius = hitR, center = Offset(ax, ay))
                         drawCircle(
-                            color = Color(0xCCFDE047),
-                            radius = w * info.diff.hitRadius * 0.5f,
+                            color = Color(0xDDFDE047),
+                            radius = hitR,
                             center = Offset(ax, ay),
                             style = Stroke(width = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
                         )
-                        drawCircle(color = Color(0x88FDE047), radius = 5f, center = Offset(ax, ay))
+                        drawCircle(color = Color(0xBBFDE047), radius = 5f, center = Offset(ax, ay))
                     }
 
                     val wtPx = h * waterTop
@@ -770,19 +763,12 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     val boatCenterX = w * boatX
                     val boatTopY = wtPx - bh * 0.74f + sin(t * 2.6f) * 4f
 
-                    // Hull Ripple
                     if (fxRipple != null) {
                         val rw = bw * (0.95f + sin(t * 3.1f) * 0.06f)
                         val rh = bh * 0.28f
-                        drawImage(
-                            fxRipple.asImageBitmap(),
-                            dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.4f).roundToInt()),
-                            dstSize = IntSize(rw.roundToInt(), rh.roundToInt()),
-                            alpha = 0.55f
-                        )
+                        drawImage(fxRipple.asImageBitmap(), dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.4f).roundToInt()), dstSize = IntSize(rw.roundToInt(), rh.roundToInt()), alpha = 0.55f)
                     }
 
-                    // Bamboo Serok Hoop & Handle
                     scoopAnim?.let { sc ->
                         val scProg = (sc.t / sc.dur).coerceIn(0f, 1f)
                         val plunge = sin(scProg * PI.toFloat())
@@ -790,46 +776,20 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         val handY = boatTopY + bh * 0.36f
                         val netX = sc.x * w
                         val netY = wtPx + (sc.y * h - wtPx) * plunge
-                        drawLine(
-                            color = Color(0xFF925E28),
-                            start = Offset(handX, handY),
-                            end = Offset(netX, netY),
-                            strokeWidth = 7f,
-                            cap = StrokeCap.Round
-                        )
-                        drawOval(
-                            color = Color(0x99F8FAFC),
-                            topLeft = Offset(netX - 28f, netY - 14f),
-                            size = Size(56f, 28f)
-                        )
-                        drawOval(
-                            color = Color(0xFFD97706),
-                            topLeft = Offset(netX - 28f, netY - 14f),
-                            size = Size(56f, 28f),
-                            style = Stroke(width = 4.5f)
-                        )
+                        drawLine(color = Color(0xFF925E28), start = Offset(handX, handY), end = Offset(netX, netY), strokeWidth = 7f, cap = StrokeCap.Round)
+                        drawOval(color = Color(0x99F8FAFC), topLeft = Offset(netX - 28f, netY - 14f), size = Size(56f, 28f))
+                        drawOval(color = Color(0xFFD97706), topLeft = Offset(netX - 28f, netY - 14f), size = Size(56f, 28f), style = Stroke(width = 4.5f))
                         if (fxSplash != null && plunge > 0.25f) {
                             val spSize = (56f + plunge * 44f).roundToInt()
-                            drawImage(
-                                fxSplash.asImageBitmap(),
-                                dstOffset = IntOffset((netX - spSize * 0.5f).roundToInt(), (wtPx - spSize * 0.65f).roundToInt()),
-                                dstSize = IntSize(spSize, spSize),
-                                alpha = (1f - scProg).coerceIn(0.2f, 0.9f)
-                            )
+                            drawImage(fxSplash.asImageBitmap(), dstOffset = IntOffset((netX - spSize * 0.5f).roundToInt(), (wtPx - spSize * 0.65f).roundToInt()), dstSize = IntSize(spSize, spSize), alpha = (1f - scProg).coerceIn(0.2f, 0.9f))
                         }
                     }
 
-                    // Boat
                     val activeBoat = if (scoopAnim != null && boatNet != null) boatNet else boatIdle
                     if (activeBoat != null) {
-                        drawImage(
-                            activeBoat.asImageBitmap(),
-                            dstOffset = IntOffset((boatCenterX - bw * 0.5f).roundToInt(), boatTopY.roundToInt()),
-                            dstSize = IntSize(bw.roundToInt(), bh.roundToInt())
-                        )
+                        drawImage(activeBoat.asImageBitmap(), dstOffset = IntOffset((boatCenterX - bw * 0.5f).roundToInt(), boatTopY.roundToInt()), dstSize = IntSize(bw.roundToInt(), bh.roundToInt()))
                     }
 
-                    // Flying caught Betta to boat
                     caughtPop?.let { cp ->
                         val p = (cp.t / cp.dur).coerceIn(0f, 1f)
                         val arcY = -sin(p * PI.toFloat()) * h * 0.20f
@@ -842,7 +802,6 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         }
                     }
 
-                    // Ripples & Particles
                     for (rp in ripples) {
                         val rt = rp.life / rp.maxLife
                         drawCircle(Color.White.copy(alpha = (1f - rt) * 0.72f), radius = 10f + rt * 56f, center = Offset(w * rp.x, h * rp.y), style = Stroke(2.5f))
@@ -851,16 +810,11 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         val ptRatio = pt.life / pt.maxLife
                         drawCircle(pt.color.copy(alpha = 1f - ptRatio), radius = pt.radius, center = Offset(w * pt.x, h * pt.y))
                     }
-
-                    // Floating Stroked Texts
                     for (ft in floatTexts) {
                         val ratio = (ft.life / ft.maxLife).coerceIn(0f, 1f)
-                        val fx = w * ft.x
-                        val fy = h * ft.y - ratio * 48f
-                        drawStrokedCanvasText(ft.text, fx, fy, ft.color, 30f, 1f - ratio, strokeTextPaint, fillTextPaint)
+                        drawStrokedCanvasText(ft.text, w * ft.x, h * ft.y - ratio * 48f, ft.color, 30f, 1f - ratio, strokeTextPaint, fillTextPaint)
                     }
 
-                    // BROKEN dramatic overlay
                     if (phase == "BROKEN") {
                         drawRect(Color(0x667F1D1D))
                         drawStrokedCanvasText("JARING PUTUS!", w * 0.5f, h * 0.45f, Color(0xFFFCA5A5), 52f, 1f, strokeTextPaint, fillTextPaint)
@@ -869,22 +823,32 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             }
         }
 
-        // HUD Chips
+        // Top Floating Tactical HUD Bar
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
         ) {
-            CraftPill(bgColor = StudioColors.PaperCard) {
-                Text("${info.species.name} (${info.rarityDef.label})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(info.species.name, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.Ink)
+                Text("${info.rarityDef.label} · Target: $bettasCaught ekor", fontSize = 10.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
             }
-            CraftPill(bgColor = StudioColors.PaperCard) {
-                Text("Serok: $netDurability/${info.diff.netDurability} · Ikan $bettasCaught · Jentik $mosqCaught · Cacing $wormsCaught", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                val durRatio = (netDurability.toFloat() / max(1, info.diff.netDurability)).coerceIn(0f, 1f)
+                val barCol = when {
+                    netDurability <= 1 -> StudioColors.Coral
+                    netDurability <= 2 -> StudioColors.Honey
+                    else -> StudioColors.Leaf
+                }
+                Text("Serok $netDurability/${info.diff.netDurability} · Jentik $mosqCaught · Cacing $wormsCaught", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                Spacer(Modifier.height(3.dp))
+                Box(modifier = Modifier.widthIn(min = 120.dp).height(5.dp).clip(RoundedCornerShape(999.dp)).background(Color(0xFF06131B))) {
+                    Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(durRatio).clip(RoundedCornerShape(999.dp)).background(barCol))
+                }
             }
         }
 
-        // Bottom Controls
+        // Bottom Tactile Controls
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -893,22 +857,21 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CraftPill(bgColor = StudioColors.WoodDark.copy(alpha = 0.88f), borderColor = StudioColors.Honey) {
-                Text(hintText, color = StudioColors.PaperCard, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            CraftPill(bgColor = StudioColors.GlassDeep, borderColor = StudioColors.GlassBorderBright) {
+                Text(hintText, color = StudioColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (phase == "TRAVEL") {
-                    CraftButton("Lewati Perjalanan", tone = CraftTone.PAPER) {
+                    val pct = ((travelElapsed / travelDuration).coerceIn(0f, 1f) * 100).roundToInt()
+                    CraftButton("Lewati ($pct%)", tone = CraftTone.PAPER) {
                         phase = "POND"
                         vm.expPhase = "POND"
                         vm.syncSceneBgm()
                         boatX = 0.50f
-                        hintText = "Seret / ketuk kolam untuk menyerok ${info.species.name}!"
+                        hintText = "Ketuk siluet ikan bercahaya untuk menyerok ${info.species.name}!"
                     }
                 } else if (phase == "POND") {
-                    CraftButton("SEROK KOLAM", tone = CraftTone.LEAF, fontSize = 14.sp) {
-                        triggerSerok(aimX, aimY)
-                    }
+                    CraftButton("SEROK KOLAM", tone = CraftTone.LEAF, fontSize = 14.sp) { triggerSerok(aimX, aimY) }
                     if (bettasCaught > 0) {
                         CraftButton("Bawa Pulang ($bettasCaught)", tone = CraftTone.HONEY, fontSize = 14.sp) {
                             phase = "DONE"
@@ -920,29 +883,72 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             }
         }
 
-        // Result Overlay
+        // Polished Specimen Showcase Result Modal
         val res = vm.expResult
         val fail = vm.expFailReason
         if (res != null || fail != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xA60E1F29))
-                    .padding(20.dp),
+                    .background(Color(0xBC051118))
+                    .padding(18.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CraftCard(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
-                    Text(if (res != null) "Ekspedisi Berhasil!" else "Jaring Serok Putus!", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(res?.msg ?: fail ?: "", fontSize = 13.sp, color = StudioColors.Ink)
-                    Spacer(Modifier.height(12.dp))
+                CraftCard(
+                    modifier = Modifier.widthIn(max = 430.dp).fillMaxWidth(),
+                    bgColor = StudioColors.GlassDeep,
+                    borderColor = if (res != null) StudioColors.Honey else StudioColors.Coral,
+                    cornerRadius = 18.dp,
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    Text(
+                        if (res != null) "Ekspedisi Berhasil!" else "Jaring Serok Putus!",
+                        fontFamily = AveriaDisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 21.sp,
+                        color = if (res != null) StudioColors.Honey else StudioColors.Coral
+                    )
+                    Spacer(Modifier.height(10.dp))
+
+                    res?.caughtFish?.let { fish ->
+                        val eval = GradingEngine.evaluateFishGrade(fish)
+                        val rar = SpeciesCatalog.getRarityDef(fish.rarity)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(StudioColors.GlassSurface)
+                                .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(12.dp))
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterBot)))
+                            ) {
+                                speciesBmp?.let {
+                                    Image(bitmap = it.asImageBitmap(), contentDescription = fish.name, modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(fish.name, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = StudioColors.Ink)
+                                Text("Grade ${eval.grade} (${eval.score}) · ${rar.label}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.Sky)
+                                fish.disease?.let { dis ->
+                                    Text("Waspada Carrier: $dis — karantina di Soliter!", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Coral)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    Text(res?.msg ?: fail ?: "", fontSize = 12.5.sp, color = StudioColors.Ink)
+                    Spacer(Modifier.height(14.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CraftButton("Ke Peta Habitat", tone = CraftTone.SKY, modifier = Modifier.weight(1f)) {
-                            vm.openExpeditionMap()
-                        }
-                        CraftButton("Kembali ke Studio", tone = CraftTone.HONEY, modifier = Modifier.weight(1f)) {
-                            vm.enterGame()
-                        }
+                        CraftButton("Berburu Lagi", tone = CraftTone.WOOD, modifier = Modifier.weight(1f)) { vm.openExpeditionMap() }
+                        CraftButton("Ke Studio", tone = CraftTone.HONEY, modifier = Modifier.weight(1f)) { vm.enterGame() }
                     }
                 }
             }
@@ -971,8 +977,20 @@ private fun DrawScope.renderTravelStage(
     drawCircle(pal.sun.copy(alpha = 0.25f), radius = minOf(w, h) * 0.16f, center = sunC)
     drawCircle(pal.sun, radius = minOf(w, h) * 0.08f, center = sunC)
 
+    // Drifting Horizon Birds
+    for (b in 0..2) {
+        val bx = (w * (0.2f + b * 0.18f) + t * (28f + b * 8f)) % (w + 40f) - 20f
+        val by = h * (0.16f + b * 0.04f) + sin(t * 5f + b) * 4f
+        val flap = sin(t * 9f + b * 2f) * 5f
+        val wing = Path().apply {
+            moveTo(bx - 9f, by - flap)
+            quadraticTo(bx - 4f, by - 4f, bx, by)
+            quadraticTo(bx + 4f, by - 4f, bx + 9f, by - flap)
+        }
+        drawPath(wing, Color(0xAA1E293B), style = Stroke(width = 2.2f, cap = StrokeCap.Round))
+    }
+
     val riverY = h * 0.56f
-    // Parallax Hills Layer 1 & 2
     val hill1Path = Path().apply {
         moveTo(0f, riverY)
         var x = 0f
@@ -997,7 +1015,6 @@ private fun DrawScope.renderTravelStage(
     }
     drawPath(hill2Path, pal.hill2)
 
-    // Scrolling foliage & embankment
     val bermTop = riverY - 12f
     drawRect(pal.bankDark, topLeft = Offset(0f, bermTop), size = Size(w, 16f))
     val propSpacing = 140f
@@ -1009,7 +1026,6 @@ private fun DrawScope.renderTravelStage(
         px += propSpacing
     }
 
-    // River body & wave shimmer
     drawRect(Brush.verticalGradient(listOf(pal.riverTop, pal.riverBot), startY = riverY, endY = h), topLeft = Offset(0f, riverY), size = Size(w, h - riverY))
     for (i in 0..8) {
         val wy = riverY + (h - riverY) * (0.10f + i * 0.10f)
@@ -1017,14 +1033,12 @@ private fun DrawScope.renderTravelStage(
         drawLine(Color.White.copy(alpha = 0.22f), start = Offset(wx, wy), end = Offset(wx + 76f, wy), strokeWidth = 3f, cap = StrokeCap.Round)
     }
 
-    // Boat & Wake
     val bw = (w * 0.25f).coerceIn(135f, 235f)
     val bh = bw * 0.72f
     val bx = w * boatX
     val by = riverY + (h - riverY) * 0.28f - bh * 0.6f + sin(t * 4.5f) * 4.5f
     if (fxFoam != null) {
-        val fw = bw * 0.65f
-        val fh = fw * 0.45f
+        val fw = bw * 0.65f; val fh = fw * 0.45f
         drawImage(fxFoam.asImageBitmap(), dstOffset = IntOffset((bx - bw * 0.85f).roundToInt(), (by + bh * 0.62f).roundToInt()), dstSize = IntSize(fw.roundToInt(), fh.roundToInt()), alpha = 0.78f)
     }
     if (fxRipple != null) {
@@ -1037,15 +1051,14 @@ private fun DrawScope.renderTravelStage(
         }
     }
 
-    // Wooden arrival signboard sliding from right
-    if (progress > 0.42f) {
-        val signSlide = ((progress - 0.42f) / 0.25f).coerceIn(0f, 1f)
+    if (progress > 0.40f) {
+        val signSlide = ((progress - 0.40f) / 0.25f).coerceIn(0f, 1f)
         val sx = w - signSlide * minOf(w * 0.48f, 340f)
         val sy = riverY - 78f
         drawRect(pal.wood, topLeft = Offset(sx + 18f, sy + 42f), size = Size(12f, 44f))
-        drawRoundRect(Color(0xFF78350F), topLeft = Offset(sx, sy), size = Size(240f, 46f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f))
-        drawRoundRect(Color(0xFFFDE68A), topLeft = Offset(sx, sy), size = Size(240f, 46f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f), style = Stroke(2.5f))
-        drawStrokedCanvasText("$biomeLabel · $ph", sx + 120f, sy + 30f, Color(0xFFFEF3C7), 20f, 1f, strokePaint, fillPaint)
+        drawRoundRect(Color(0xEB0A202D), topLeft = Offset(sx, sy), size = Size(240f, 46f), cornerRadius = CornerRadius(12f, 12f))
+        drawRoundRect(StudioColors.Sky, topLeft = Offset(sx, sy), size = Size(240f, 46f), cornerRadius = CornerRadius(12f, 12f), style = Stroke(2.5f))
+        drawStrokedCanvasText("$biomeLabel · $ph", sx + 120f, sy + 30f, StudioColors.Ink, 20f, 1f, strokePaint, fillPaint)
     }
 }
 
@@ -1062,17 +1075,15 @@ private fun DrawScope.renderPondCutaway(
     drawRect(Brush.verticalGradient(listOf(pal.skyTop, pal.skyBot), startY = 0f, endY = wtPx))
     drawCircle(pal.sun.copy(alpha = 0.28f), radius = minOf(w, h) * 0.14f, center = Offset(w * 0.80f, wtPx * 0.35f))
 
-    // Hills silhouette above shoreline
     val hPath = Path().apply {
         moveTo(0f, wtPx)
         lineTo(0f, wtPx * 0.72f)
-        quadraticBezierTo(w * 0.25f, wtPx * 0.45f, w * 0.50f, wtPx * 0.72f)
-        quadraticBezierTo(w * 0.75f, wtPx * 0.48f, w, wtPx * 0.68f)
+        quadraticTo(w * 0.25f, wtPx * 0.45f, w * 0.50f, wtPx * 0.72f)
+        quadraticTo(w * 0.75f, wtPx * 0.48f, w, wtPx * 0.68f)
         lineTo(w, wtPx); close()
     }
     drawPath(hPath, pal.hill1)
 
-    // Back canopy bushes
     val bushCount = if (biomeId == "PADDY") 9 else 6
     for (i in 0 until bushCount) {
         val bx = w * (i.toFloat() / max(1, bushCount - 1))
@@ -1080,68 +1091,54 @@ private fun DrawScope.renderPondCutaway(
         drawCircle(pal.hill2.copy(alpha = 0.88f), radius = br, center = Offset(bx, wtPx - br * 0.2f))
     }
 
-    // Soft textured biome image blend
     if (biomeBmp != null) {
-        drawImage(biomeBmp.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.26f)
+        drawImage(biomeBmp.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.24f)
     }
 
-    // Cutaway Underwater Body
-    drawRect(
-        brush = Brush.verticalGradient(listOf(pal.waterTop, pal.waterBot), startY = wtPx, endY = h),
-        topLeft = Offset(0f, wtPx),
-        size = Size(w, h - wtPx)
-    )
+    drawRect(brush = Brush.verticalGradient(listOf(pal.waterTop, pal.waterBot), startY = wtPx, endY = h), topLeft = Offset(0f, wtPx), size = Size(w, h - wtPx))
 
-    // Diagonal Sunbeams underwater
     for (b in 0..2) {
         val bx = w * (0.24f + b * 0.24f) + sin(t * 0.6f + b) * 14f
         val beam = Path().apply {
-            moveTo(bx - 28f, wtPx)
-            lineTo(bx + 28f, wtPx)
-            lineTo(bx + 110f, h * 0.90f)
-            lineTo(bx + 20f, h * 0.90f)
-            close()
+            moveTo(bx - 28f, wtPx); lineTo(bx + 28f, wtPx)
+            lineTo(bx + 110f, h * 0.90f); lineTo(bx + 20f, h * 0.90f); close()
         }
         drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.Transparent), startY = wtPx, endY = h * 0.90f))
     }
 
-    // Riverbed Mud & Curves
     val bedY = h * 0.88f
     val bedPath = Path().apply {
         moveTo(0f, bedY + 10f)
-        quadraticBezierTo(w * 0.30f, bedY - 18f, w * 0.55f, bedY + 4f)
-        quadraticBezierTo(w * 0.80f, bedY - 14f, w, bedY + 6f)
+        quadraticTo(w * 0.30f, bedY - 18f, w * 0.55f, bedY + 4f)
+        quadraticTo(w * 0.80f, bedY - 14f, w, bedY + 6f)
         lineTo(w, h); lineTo(0f, h); close()
     }
     drawPath(bedPath, Brush.verticalGradient(listOf(pal.mudTop, pal.mudBot), startY = bedY - 18f, endY = h))
 
-    // Submerged swaying reeds
     for (i in 0..7) {
         val rx = w * (0.10f + i * 0.115f)
         val sway = sin(t * 1.8f + i * 0.9f) * 14f
         val reedPath = Path().apply {
             moveTo(rx, bedY + 6f)
-            quadraticBezierTo(rx + sway * 0.5f, bedY - 48f, rx + sway, bedY - 92f - (i % 3) * 22f)
+            quadraticTo(rx + sway * 0.5f, bedY - 48f, rx + sway, bedY - 92f - (i % 3) * 22f)
         }
         drawPath(reedPath, pal.reed.copy(alpha = 0.72f), style = Stroke(width = 7f, cap = StrokeCap.Round))
     }
 
-    // Left & Right Curved Cutaway Banks
     val leftBank = Path().apply {
         moveTo(0f, wtPx - 24f)
-        quadraticBezierTo(w * 0.09f, wtPx + 20f, w * 0.055f, h * 0.88f)
+        quadraticTo(w * 0.09f, wtPx + 20f, w * 0.055f, h * 0.88f)
         lineTo(0f, h); close()
     }
     drawPath(leftBank, pal.earthDark)
 
     val rightBank = Path().apply {
         moveTo(w, wtPx - 24f)
-        quadraticBezierTo(w * 0.91f, wtPx + 20f, w * 0.945f, h * 0.88f)
+        quadraticTo(w * 0.91f, wtPx + 20f, w * 0.945f, h * 0.88f)
         lineTo(w, h); close()
     }
     drawPath(rightBank, pal.earthDark)
 
-    // Floating Lily Pads + Lotus at Water Surface
     for (lxRatio in listOf(0.16f, 0.82f)) {
         val lx = w * lxRatio
         drawOval(Color(0xFF228B4E), topLeft = Offset(lx - 26f, wtPx - 6f), size = Size(52f, 12f))
@@ -1155,6 +1152,7 @@ private fun DrawScope.drawPondCreature(
     w: Float,
     h: Float,
     t: Float,
+    highlightPulse: Boolean,
     silBmps: List<Bitmap?>,
     silFlipped: List<Bitmap?>,
     fxBubbles: Bitmap?
@@ -1163,12 +1161,16 @@ private fun DrawScope.drawPondCreature(
     val py = h * sp.y
     when (sp.kind) {
         "BETTA" -> {
-            val bobY = py + sin(sp.phase) * 3f
-            drawCircle(Color(0x4DFDE047), radius = 26f + sin(t * 4f + sp.phase) * 3f, center = Offset(px, bobY), style = Stroke(2f))
+            val bobY = py + sin(sp.phase) * 3.5f
+            val sonarR = 27f + sin(t * 4.5f + sp.phase) * (if (highlightPulse) 6f else 3f)
+            drawCircle(Color(if (highlightPulse) 0x88FDE047 else 0x55FDE047), radius = sonarR, center = Offset(px, bobY), style = Stroke(if (highlightPulse) 3f else 2f))
             val bmp = if (sp.vx < 0f) silFlipped[sp.silIdx] ?: silBmps[sp.silIdx] else silBmps[sp.silIdx]
+            val tiltDeg = (atan2(sp.vy, max(0.04f, abs(sp.vx))) * 22f) * (if (sp.vx >= 0f) 1f else -1f)
             if (bmp != null) {
-                val sw = 82; val sh = 58
-                drawImage(bmp.asImageBitmap(), dstOffset = IntOffset((px - sw / 2).roundToInt(), (bobY - sh / 2).roundToInt()), dstSize = IntSize(sw, sh))
+                val sw = 84; val sh = 60
+                rotate(degrees = tiltDeg, pivot = Offset(px, bobY)) {
+                    drawImage(bmp.asImageBitmap(), dstOffset = IntOffset((px - sw / 2).roundToInt(), (bobY - sh / 2).roundToInt()), dstSize = IntSize(sw, sh))
+                }
             } else {
                 drawCircle(Color(0xFF0F2C38), radius = 18f, center = Offset(px, bobY))
             }
@@ -1180,17 +1182,17 @@ private fun DrawScope.drawPondCreature(
             val wag = sin(sp.phase * 2.2f) * 6f
             val path = Path().apply {
                 moveTo(px - 6f, py - 8f)
-                quadraticBezierTo(px + wag, py, px + 5f, py + 9f)
+                quadraticTo(px + wag, py, px + 5f, py + 9f)
             }
             drawPath(path, Color(0xFF93C5FD), style = Stroke(width = 5f, cap = StrokeCap.Round))
-            drawCircle(Color(0xFFDBEAFE), radius = 3.5f, center = Offset(px - 6f, py - 8f))
+            drawCircle(Color(0xFFDBEAFE), radius = 3.8f, center = Offset(px - 6f, py - 8f))
         }
         "WORMS" -> {
             for (k in -1..1) {
                 val wag = sin(sp.phase * 1.8f + k * 1.5f) * 6f
                 val path = Path().apply {
                     moveTo(px - 10f, py + k * 3f)
-                    quadraticBezierTo(px, py + k * 3f + wag, px + 10f, py + k * 3f - wag * 0.5f)
+                    quadraticTo(px, py + k * 3f + wag, px + 10f, py + k * 3f - wag * 0.5f)
                 }
                 drawPath(path, Color(0xFFFCA5A5), style = Stroke(width = 4f, cap = StrokeCap.Round))
             }
@@ -1200,8 +1202,8 @@ private fun DrawScope.drawPondCreature(
             val wag2 = cos(sp.phase * 2.5f) * 7f
             val body = Path().apply {
                 moveTo(px - 18f, py + wag1 * 0.4f)
-                quadraticBezierTo(px - 6f, py - wag1, px + 6f, py + wag2)
-                quadraticBezierTo(px + 14f, py - wag2 * 0.4f, px + 18f, py)
+                quadraticTo(px - 6f, py - wag1, px + 6f, py + wag2)
+                quadraticTo(px + 14f, py - wag2 * 0.4f, px + 18f, py)
             }
             drawPath(body, Color(0xFF1F2937), style = Stroke(width = 10f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(body, Color(0xFFDC2626), style = Stroke(width = 3.5f, cap = StrokeCap.Round))
