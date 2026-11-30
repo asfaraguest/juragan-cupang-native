@@ -91,8 +91,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // Modal filters
     var shopTab by mutableStateOf("FISH")
+    var shopAvailFilter by mutableStateOf("ALL")
     var shopGroupFilter by mutableStateOf("ALL")
     var shopRarityFilter by mutableStateOf("ALL")
+    var lastBoughtFishId by mutableStateOf<String?>(null)
     var encyFilter by mutableStateOf("ALL")
     var expTierFilter by mutableStateOf("ALL")
     var activeMissionChapter by mutableStateOf("CH1")
@@ -465,6 +467,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openModal(modal: ActiveModal, fishId: String? = null) {
         if (fishId != null) appraisalFishId = fishId
+        if (modal == ActiveModal.SHOP) lastBoughtFishId = null
         activePopover = ActivePopover.NONE
         activeModal = modal
         syncSceneBgm()
@@ -473,6 +476,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeModal() {
         activeModal = ActiveModal.NONE
+        lastBoughtFishId = null
         syncSceneBgm()
         notifyUiChanged()
     }
@@ -533,6 +537,68 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (res.ok && sfxOnOk != null) audio.playSfx(sfxOnOk)
         showToast(res.msg)
         requestSave()
+        notifyUiChanged()
+    }
+
+    fun buyAndTreatFish(fish: FishEntity, medId: String) {
+        val stock = sim.state.medStock[medId] ?: 0
+        if (stock <= 0) {
+            val buyRes = sim.buyMedicine(medId)
+            if (!buyRes.ok) {
+                audio.playSfx("click")
+                showToast(buyRes.msg)
+                notifyUiChanged()
+                return
+            }
+        }
+        val treatRes = sim.treatFish(fish, medId)
+        audio.playSfx(if (treatRes.ok) "fanfare" else "click")
+        showToast(treatRes.msg)
+        requestSave()
+        notifyUiChanged()
+    }
+
+    fun buyAndFeedFish(fish: FishEntity, foodType: String) {
+        val stock = sim.state.foodStock[foodType] ?: 0
+        if (stock <= 0) {
+            val buyRes = sim.buyFood(foodType, 5)
+            if (!buyRes.ok) {
+                audio.playSfx("click")
+                showToast(buyRes.msg)
+                notifyUiChanged()
+                return
+            }
+        }
+        val feedRes = sim.feedDirect(fish, foodType)
+        audio.playSfx(if (feedRes.ok) "splash" else "click")
+        showToast(feedRes.msg)
+        requestSave()
+        notifyUiChanged()
+    }
+
+    fun buySpeciesFromShop(speciesId: String) {
+        val res = sim.buySpecies(speciesId)
+        if (res.ok) {
+            audio.playSfx("coin")
+            lastBoughtFishId = res.fish?.id
+        } else {
+            audio.playSfx("click")
+        }
+        showToast(res.msg)
+        requestSave()
+        notifyUiChanged()
+    }
+
+    fun inspectFishAndSwitchTank(fish: FishEntity) {
+        activeModal = ActiveModal.NONE
+        activePopover = ActivePopover.NONE
+        lastBoughtFishId = null
+        sim.state.activeTankId = fish.tankId
+        sim.state.selectedFishId = fish.id
+        inspVisible = true
+        inspTab = "care"
+        audio.playSfx("click")
+        syncSceneBgm()
         notifyUiChanged()
     }
 
