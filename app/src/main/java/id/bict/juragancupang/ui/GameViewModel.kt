@@ -388,6 +388,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         sim.notifyTankTap(sim.state.activeTankId, nx, ny)
+        renderer.enqueueFxEvents(listOf(id.bict.juragancupang.domain.model.FxEvent("TAP_RIPPLE", sim.state.activeTankId, nx, ny, 0.55f)))
         audio.playSfx("splash")
         notifyUiChanged()
     }

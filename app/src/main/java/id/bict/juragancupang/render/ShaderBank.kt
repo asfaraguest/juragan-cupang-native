@@ -89,27 +89,28 @@ void main() {
                   + sin(phase * 1.9) * uTailBeat * 0.036 * pow(safeTail, 1.50);
     float headRecoil = -sin(-uCycle) * waveAmp * 0.12 * smoothstep(0.22, 0.55, aUv.x);
 
-    // 5. Silk fin ripples & pectoral scull
+    // 5. Silk fin ripples & pectoral scull (secondary trailing edge feathering for liquid hover feel)
     float radialDist = length(vec2(0.36 - aUv.x, aUv.y - 0.49));
     float rayTheta = atan(aUv.y - 0.49, max(0.02, 0.36 - aUv.x));
-    float caudalRipple = sin(radialDist * 14.5 - uCycle * 1.50 + sin(rayTheta * 3.0) * 1.2)
-                       * (0.022 + uRuffle * 0.034) * tailZone * finSoftness;
-    float dorsalRipple = sin((0.68 - aUv.x) * 13.5 + (aUv.y - 0.54) * 8.5 - uCycle * 1.35)
-                       * (0.018 + uRuffle * 0.028) * dorsalZone * finSoftness;
-    float analRipple = sin((0.72 - aUv.x) * 12.5 + (0.45 - aUv.y) * 8.5 - uCycle * 1.35 + 1.1)
-                     * (0.018 + uRuffle * 0.028) * analZone * finSoftness;
+    float caudalRipple = (sin(radialDist * 14.5 - uCycle * 1.48 + sin(rayTheta * 3.0) * 1.2)
+                       + 0.42 * sin(radialDist * 8.5 - uCycle * 1.05 + rayTheta * 2.0))
+                       * (0.024 + uRuffle * 0.036) * tailZone * finSoftness;
+    float dorsalRipple = sin((0.68 - aUv.x) * 13.5 + (aUv.y - 0.54) * 8.5 - uCycle * 1.32)
+                       * (0.020 + uRuffle * 0.030) * dorsalZone * finSoftness;
+    float analRipple = sin((0.72 - aUv.x) * 12.5 + (0.45 - aUv.y) * 8.5 - uCycle * 1.32 + 1.1)
+                     * (0.020 + uRuffle * 0.030) * analZone * finSoftness;
 
     float pecDx = (aUv.x - 0.65) / 0.11;
     float pecDy = (aUv.y - 0.42) / 0.11;
     float pecZone = max(0.0, 1.0 - (pecDx * pecDx + pecDy * pecDy))
                   * smoothstep(0.08, 0.28, aDepth) * (1.0 - smoothstep(0.74, 0.96, aDepth));
-    float pecScull = sin(uScullPhase + (0.72 - aUv.x) * 9.5) * 0.032 * pecZone;
+    float pecScull = sin(uScullPhase + (0.72 - aUv.x) * 9.5) * 0.034 * pecZone;
 
     p.y -= uPitchLag * (0.18 * pow(safeTail, 1.25) + 0.08 * finSoftness * tailT);
     p.y += thrustS * 0.48 + headRecoil * 0.35 + caudalRipple * 0.62 + dorsalRipple * 0.68 - analRipple * 0.68 + pecScull * 0.72;
     p.x -= (abs(caudalRipple) * 0.22 * tailZone + abs(dorsalRipple) * 0.20 * dorsalZone + abs(analRipple) * 0.20 * analZone + abs(pecScull) * 0.65 * pecZone);
 
-    // 6. C-1 Continuous turnaround
+    // 6. C-1 Continuous turnaround with volumetric girth preservation through 90 deg cross
     float flipSign = uFlipX >= 0.0 ? 1.0 : -1.0;
     float turnSin = sqrt(max(0.0, 1.0 - clamp(uFlipX * uFlipX, 0.0, 1.0)));
     float headPull = smoothstep(0.14, 0.56, aPosition.x);
@@ -118,6 +119,8 @@ void main() {
     p.x = p.x * uFlipX + uTurnCurl * turnSin * (0.20 * tailWhip - 0.15 * headPull);
     p.y += sin(spineT * 3.14159) * turnSin * 0.032;
 
+    float zSideSign = aPosition.z >= 0.0 ? 1.0 : -1.0;
+    p.z += zSideSign * bodyCore * 0.14 * turnSin;
     p.z += thrustS * 1.15 + caudalRipple + dorsalRipple + analRipple + pecScull;
     p.z += (headPull * 0.16 - tailWhip * 0.22) * turnSin
          + uTurnCurl * (1.0 - turnSin) * (0.04 * headPull - 0.10 * tailWhip);

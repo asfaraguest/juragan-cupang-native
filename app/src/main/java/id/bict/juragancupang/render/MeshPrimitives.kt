@@ -415,4 +415,209 @@ object MeshPrimitives {
         }
         return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
     }
+
+    /** Vallisneria spiralis: twisted ribbon blade with V-midrib and surface-bending tip. */
+    fun createVallisBladeMesh(
+        width: Float,
+        height: Float,
+        archDepth: Float = 0.32f,
+        twistTurns: Float = 0.55f,
+        waveSign: Float = 1f,
+        seed: Int = 0
+    ): GpuMesh {
+        val segX = 3
+        val segY = 14
+        val cols = segX + 1
+        val rows = segY + 1
+        val pos = FloatArray(cols * rows * 3)
+        val uvs = FloatArray(cols * rows * 2)
+        val idx = IntArray(segX * segY * 6)
+
+        for (iy in 0 until rows) {
+            val v = iy.toFloat() / segY
+            val y = v * height
+            val archZ = v * v * archDepth * waveSign
+            val bendX = sin(v * PI.toFloat() * 1.45f + seed * 0.9f) * 0.045f * v
+            val twist = v * twistTurns * PI.toFloat() * (if (seed % 2 == 0) 1f else -1f)
+            val cosT = cos(twist)
+            val sinT = sin(twist)
+            for (ix in 0 until cols) {
+                val u = ix.toFloat() / segX
+                val localX = (u - 0.5f) * width
+                val localZ = -kotlin.math.abs(u - 0.5f) * 0.032f
+                val rx = localX * cosT - localZ * sinT + bendX
+                val rz = localX * sinT + localZ * cosT + archZ
+                val vi = iy * cols + ix
+                pos[vi * 3] = rx; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = rz
+                uvs[vi * 2] = u; uvs[vi * 2 + 1] = v
+            }
+        }
+        var k = 0
+        for (iy in 0 until segY) {
+            for (ix in 0 until segX) {
+                val a = iy * cols + ix
+                val b = a + 1; val c = a + cols; val d = c + 1
+                idx[k++] = a; idx[k++] = b; idx[k++] = c
+                idx[k++] = b; idx[k++] = d; idx[k++] = c
+            }
+        }
+        return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
+    }
+
+    /** Echinodorus / Anubias / Lotus broad ribbed leaf with cupped midrib and natural margin ruffle. */
+    fun createBotanicalLeafMesh(
+        width: Float,
+        height: Float,
+        archDepth: Float = 0.28f,
+        cupDepth: Float = 0.055f,
+        ruffleAmp: Float = 0.022f,
+        waveSign: Float = 1f,
+        seed: Int = 0
+    ): GpuMesh {
+        val segX = 4
+        val segY = 12
+        val cols = segX + 1
+        val rows = segY + 1
+        val pos = FloatArray(cols * rows * 3)
+        val uvs = FloatArray(cols * rows * 2)
+        val idx = IntArray(segX * segY * 6)
+
+        for (iy in 0 until rows) {
+            val v = iy.toFloat() / segY
+            val yBase = v * height
+            val archZ = v * v * archDepth * waveSign
+            for (ix in 0 until cols) {
+                val u = ix.toFloat() / segX
+                val edgeFrac = kotlin.math.abs(u - 0.5f) * 2f
+                val x = (u - 0.5f) * width + sin(v * PI.toFloat() * 1.2f + seed) * 0.02f * v
+                val ruffle = sin(v * 15f + seed * 1.3f + u * 3f) * edgeFrac * ruffleAmp
+                val z = archZ + edgeFrac * cupDepth * sin(v * PI.toFloat()) + ruffle
+                val vi = iy * cols + ix
+                pos[vi * 3] = x; pos[vi * 3 + 1] = yBase - (v * v * archDepth * 0.18f); pos[vi * 3 + 2] = z
+                uvs[vi * 2] = u; uvs[vi * 2 + 1] = v
+            }
+        }
+        var k = 0
+        for (iy in 0 until segY) {
+            for (ix in 0 until segX) {
+                val a = iy * cols + ix
+                val b = a + 1; val c = a + cols; val d = c + 1
+                idx[k++] = a; idx[k++] = b; idx[k++] = c
+                idx[k++] = b; idx[k++] = d; idx[k++] = c
+            }
+        }
+        return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
+    }
+
+    /** Red Tiger Lotus cordate notched pad curving softly in 3D, UV-mapped onto central burgundy veins. */
+    fun createLotusPadMesh(radius: Float = 0.24f, segs: Int = 22): GpuMesh {
+        val rings = 3
+        val verts = 1 + rings * (segs + 1)
+        val pos = FloatArray(verts * 3)
+        val uvs = FloatArray(verts * 2)
+        val idx = IntArray(segs * 3 + (rings - 1) * segs * 6)
+
+        pos[0] = 0f; pos[1] = -0.012f; pos[2] = 0f
+        uvs[0] = 0.50f; uvs[1] = 0.42f
+
+        val startAng = 0.24f
+        val sweepAng = (PI * 2.0).toFloat() - 0.48f
+        for (r in 1..rings) {
+            val rf = r.toFloat() / rings
+            for (s in 0..segs) {
+                val u = s.toFloat() / segs
+                val theta = startAng + u * sweepAng
+                val radJitter = 0.94f + 0.06f * sin(theta * 5f)
+                val rad = radius * rf * radJitter
+                val x = cos(theta) * rad
+                val z = sin(theta) * rad
+                val y = (rf * rf) * 0.028f + sin(theta * 9f) * 0.011f * rf
+                val vi = 1 + (r - 1) * (segs + 1) + s
+                pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = z
+                uvs[vi * 2] = 0.50f + cos(theta) * 0.14f * rf
+                uvs[vi * 2 + 1] = 0.52f + sin(theta) * 0.22f * rf
+            }
+        }
+        var k = 0
+        for (s in 0 until segs) {
+            idx[k++] = 0; idx[k++] = 1 + s; idx[k++] = 2 + s
+        }
+        for (r in 1 until rings) {
+            val row0 = 1 + (r - 1) * (segs + 1)
+            val row1 = 1 + r * (segs + 1)
+            for (s in 0 until segs) {
+                val a = row0 + s; val b = a + 1; val c = row1 + s; val d = c + 1
+                idx[k++] = a; idx[k++] = c; idx[k++] = b
+                idx[k++] = b; idx[k++] = c; idx[k++] = d
+            }
+        }
+        return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
+    }
+
+    /** Organic domed foreground moss/Monte Carlo pillow cushion hugging the substrate. */
+    fun createCarpetCushionMesh(width: Float = 0.72f, depth: Float = 0.44f, height: Float = 0.16f): GpuMesh {
+        val segX = 8; val segY = 6
+        val cols = segX + 1; val rows = segY + 1
+        val pos = FloatArray(cols * rows * 3)
+        val uvs = FloatArray(cols * rows * 2)
+        val idx = IntArray(segX * segY * 6)
+        for (iy in 0 until rows) {
+            val v = iy.toFloat() / segY
+            for (ix in 0 until cols) {
+                val u = ix.toFloat() / segX
+                val x = (u - 0.5f) * width
+                val z = (v - 0.5f) * depth
+                val dome = sin(u * PI.toFloat()) * sin(v * PI.toFloat())
+                val microBump = 1f + 0.22f * sin(u * 14f) * cos(v * 11f)
+                val y = dome * height * microBump
+                val vi = iy * cols + ix
+                pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = z
+                uvs[vi * 2] = 0.15f + u * 0.70f
+                uvs[vi * 2 + 1] = 0.12f + v * 0.65f
+            }
+        }
+        var k = 0
+        for (iy in 0 until segY) {
+            for (ix in 0 until segX) {
+                val a = iy * cols + ix
+                val b = a + 1; val c = a + cols; val d = c + 1
+                idx[k++] = a; idx[k++] = c; idx[k++] = b
+                idx[k++] = b; idx[k++] = c; idx[k++] = d
+            }
+        }
+        return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
+    }
+
+    /** Cupped spoon-shaped floating Water Lettuce (Pistia) leaf curving upward. */
+    fun createPistiaLeafMesh(width: Float = 0.15f, length: Float = 0.20f): GpuMesh {
+        val segX = 4; val segY = 6
+        val cols = segX + 1; val rows = segY + 1
+        val pos = FloatArray(cols * rows * 3)
+        val uvs = FloatArray(cols * rows * 2)
+        val idx = IntArray(segX * segY * 6)
+        for (iy in 0 until rows) {
+            val v = iy.toFloat() / segY
+            val flareW = sin(v * PI.toFloat() * 0.85f).coerceAtLeast(0.22f)
+            for (ix in 0 until cols) {
+                val u = ix.toFloat() / segX
+                val edgeFrac = kotlin.math.abs(u - 0.5f) * 2f
+                val x = (u - 0.5f) * width * flareW
+                val z = v * length
+                val y = v * v * 0.085f + edgeFrac * 0.022f * sin(v * PI.toFloat())
+                val vi = iy * cols + ix
+                pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = z
+                uvs[vi * 2] = u; uvs[vi * 2 + 1] = v
+            }
+        }
+        var k = 0
+        for (iy in 0 until segY) {
+            for (ix in 0 until segX) {
+                val a = iy * cols + ix
+                val b = a + 1; val c = a + cols; val d = c + 1
+                idx[k++] = a; idx[k++] = c; idx[k++] = b
+                idx[k++] = b; idx[k++] = c; idx[k++] = d
+            }
+        }
+        return GpuMesh(pos, uvs, computeNormals(pos, idx), idx)
+    }
 }

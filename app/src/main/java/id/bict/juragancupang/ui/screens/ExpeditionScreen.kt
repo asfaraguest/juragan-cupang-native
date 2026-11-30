@@ -246,7 +246,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF173D4D)),
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(StudioColors.JarWaterMid),
                             contentAlignment = Alignment.Center
                         ) {
                             if (spBmp != null) {

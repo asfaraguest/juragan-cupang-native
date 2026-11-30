@@ -99,7 +99,10 @@ data class RenderFrameSnapshot(
 )
 
 private data class FishVisualState(
+    var smoothX: Float = Float.NaN,
+    var smoothY: Float = Float.NaN,
     var smoothZ: Float = 0f,
+    var renderCycle: Float = Float.NaN,
     var lockedFacing: Int = 1,
     var turnAngle: Float = 0f,
     var turnDirSign: Float = 1f,
@@ -196,6 +199,11 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private lateinit var nestUpperPlane: GpuMesh
     private lateinit var ketapangPlane: GpuMesh
     private lateinit var carpetPlane: GpuMesh
+    private lateinit var carpetCushionMesh: GpuMesh
+    private lateinit var lotusPadMesh: GpuMesh
+    private lateinit var lotusStems: List<GpuMesh>
+    private lateinit var pistiaLeafMesh: GpuMesh
+    private lateinit var anubiasLeafMesh: GpuMesh
     private lateinit var plantBlades: List<GpuMesh>
     private lateinit var ownedVallisBlades: List<GpuMesh>
     private val fishParentMatrix = FloatArray(16)
@@ -217,7 +225,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var startTimeNs = System.nanoTime()
     private var lastFrameNs = startTimeNs
 
-    private data class PlantBladeMeta(val meshIdx: Int, val baseRotZ: Float, val rotY: Float, val phaseOff: Float)
+    private data class PlantBladeMeta(val meshIdx: Int, val baseRotX: Float, val baseRotZ: Float, val rotY: Float, val phaseOff: Float)
     private data class PlantClusterMeta(val kind: String, val baseX: Float, val y: Float, val z: Float, val blades: List<PlantBladeMeta>)
     private lateinit var plantClusters: List<PlantClusterMeta>
 
@@ -312,28 +320,43 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         nestMainPlane = MeshPrimitives.createPlane(1.32f, 0.66f)
         nestUpperPlane = MeshPrimitives.createPlane(1.05f, 0.52f)
         ketapangPlane = MeshPrimitives.createKetapangPlane(0.86f, 0.40f)
-        carpetPlane = MeshPrimitives.createPlane(0.88f, 0.44f, 3, 2, pivotBottom = true)
-        ownedVallisBlades = (0 until 3).map { b ->
-            MeshPrimitives.createPlane(0.22f, 1.45f + b * 0.25f, 2, 7, pivotBottom = true, archDepth = 0.16f, waveSign = if (b % 2 == 0) 1f else -0.8f, bladeSeed = b + 11)
+        carpetPlane = MeshPrimitives.createPlane(0.68f, 0.34f, 4, 3, pivotBottom = true, archDepth = 0.10f)
+        carpetCushionMesh = MeshPrimitives.createCarpetCushionMesh(0.84f, 0.52f, 0.17f)
+        lotusPadMesh = MeshPrimitives.createLotusPadMesh(0.24f, 22)
+        lotusStems = listOf(
+            MeshPrimitives.createTaperedBranch(listOf(Vec3(0f, 0f, 0f), Vec3(-0.08f, 0.42f, 0.06f), Vec3(-0.14f, 0.88f, 0.16f)), 0.017f, 0.008f, 12, 6),
+            MeshPrimitives.createTaperedBranch(listOf(Vec3(0f, 0f, 0f), Vec3(0.06f, 0.52f, -0.04f), Vec3(0.12f, 1.12f, 0.08f)), 0.016f, 0.008f, 12, 6),
+            MeshPrimitives.createTaperedBranch(listOf(Vec3(0f, 0f, 0f), Vec3(0.02f, 0.32f, 0.12f), Vec3(0.04f, 0.62f, 0.24f)), 0.016f, 0.009f, 10, 6)
+        )
+        pistiaLeafMesh = MeshPrimitives.createPistiaLeafMesh(0.15f, 0.21f)
+        anubiasLeafMesh = MeshPrimitives.createBotanicalLeafMesh(0.28f, 0.46f, archDepth = 0.18f, cupDepth = 0.045f, ruffleAmp = 0.012f, seed = 5)
+        ownedVallisBlades = (0 until 4).map { b ->
+            MeshPrimitives.createVallisBladeMesh(0.21f, 1.55f + b * 0.24f, archDepth = 0.28f, twistTurns = 0.55f, waveSign = if (b % 2 == 0) 1f else -0.8f, seed = b + 11)
         }
 
         val builtBlades = mutableListOf<GpuMesh>()
-        data class ClusterCfg(val px: Float, val pz: Float, val kind: String, val count: Int, val w: Float, val minH: Float, val maxH: Float, val spread: Float, val arch: Float)
+        data class ClusterCfg(val px: Float, val pz: Float, val kind: String, val count: Int, val w: Float, val minH: Float, val maxH: Float, val spreadZ: Float, val tiltOutX: Float, val arch: Float)
         val clusterSpecs = listOf(
-            ClusterCfg(-2.6f, -1.55f, "VALLIS", 6, 0.30f, 1.35f, 2.25f, 0.38f, 0.26f),
-            ClusterCfg(-2.2f, -1.18f, "SWORD", 6, 0.40f, 0.92f, 1.62f, 0.56f, 0.24f),
-            ClusterCfg(-1.8f, -1.02f, "LOTUS", 5, 0.36f, 0.72f, 1.28f, 0.58f, 0.20f),
-            ClusterCfg(1.8f, -1.05f, "LOTUS", 5, 0.36f, 0.72f, 1.28f, 0.58f, 0.20f),
-            ClusterCfg(2.2f, -1.22f, "SWORD", 6, 0.40f, 0.92f, 1.62f, 0.56f, 0.24f),
-            ClusterCfg(2.6f, -1.58f, "VALLIS", 6, 0.30f, 1.35f, 2.25f, 0.38f, 0.26f)
+            ClusterCfg(-2.6f, -1.55f, "VALLIS", 7, 0.24f, 1.45f, 2.38f, 0.26f, 0.12f, 0.34f),
+            ClusterCfg(-2.2f, -1.18f, "SWORD", 7, 0.38f, 0.88f, 1.56f, 0.30f, 0.42f, 0.28f),
+            ClusterCfg(-1.8f, -1.02f, "LOTUS", 5, 0.32f, 0.58f, 0.96f, 0.36f, 0.52f, 0.22f),
+            ClusterCfg(1.8f, -1.05f, "LOTUS", 5, 0.32f, 0.58f, 0.96f, 0.36f, 0.52f, 0.22f),
+            ClusterCfg(2.2f, -1.22f, "SWORD", 7, 0.38f, 0.88f, 1.56f, 0.30f, 0.42f, 0.28f),
+            ClusterCfg(2.6f, -1.58f, "VALLIS", 7, 0.24f, 1.45f, 2.38f, 0.26f, 0.12f, 0.34f)
         )
         plantClusters = clusterSpecs.map { cfg ->
             val metas = (0 until cfg.count).map { b ->
                 val bh = cfg.minH + ((b * 0.618f) % 1f) * (cfg.maxH - cfg.minH)
-                val mesh = MeshPrimitives.createPlane(cfg.w, bh, 2, 9, pivotBottom = true, archDepth = cfg.arch, waveSign = if (b % 2 == 0) 1f else -0.7f, bladeSeed = b)
+                val mesh = when (cfg.kind) {
+                    "VALLIS" -> MeshPrimitives.createVallisBladeMesh(cfg.w, bh, archDepth = cfg.arch, twistTurns = 0.62f, waveSign = if (b % 2 == 0) 1f else -0.8f, seed = b)
+                    "LOTUS" -> MeshPrimitives.createBotanicalLeafMesh(cfg.w, bh, archDepth = cfg.arch, cupDepth = 0.05f, ruffleAmp = 0.025f, waveSign = if (b % 2 == 0) 1f else -0.7f, seed = b)
+                    else -> MeshPrimitives.createBotanicalLeafMesh(cfg.w, bh, archDepth = cfg.arch, cupDepth = 0.055f, ruffleAmp = 0.024f, waveSign = if (b % 2 == 0) 1f else -0.75f, seed = b)
+                }
                 builtBlades.add(mesh)
+                val radialYaw = if (cfg.kind == "VALLIS") (b - cfg.count * 0.5f) * 0.45f else b * 2.39996f
+                val outerTilt = cfg.tiltOutX * (0.45f + (b.toFloat() / cfg.count) * 0.55f)
                 val frac = if (cfg.count > 1) (b.toFloat() / (cfg.count - 1) - 0.5f) * 2f else 0f
-                PlantBladeMeta(builtBlades.lastIndex, frac * cfg.spread, (b - cfg.count * 0.5f) * 0.48f, b * 0.85f)
+                PlantBladeMeta(builtBlades.lastIndex, outerTilt, frac * cfg.spreadZ, radialYaw, b * 0.85f)
             }
             PlantClusterMeta(cfg.kind, cfg.px, -1.48f, cfg.pz, metas)
         }
@@ -548,30 +571,30 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         if (!isKiosk) {
             val rockTex = texIds["game/env/rock_3d.png"]
-            val rx = worldSpanX * (if (isPortrait) 0.54f else 0.44f)
-            val rScaleMult = if (isPortrait) 0.78f else 1.0f
+            val rx = worldSpanX * (if (isPortrait) 0.58f else 0.46f)
+            val rScaleMult = if (isPortrait) 0.72f else 1.0f
             val rockPos = listOf(
-                floatArrayOf(-rx, -1.40f, -1.04f, 0.94f * rScaleMult, 0.52f * rScaleMult, 0.68f * rScaleMult),
-                floatArrayOf(rx, -1.40f, -0.92f, 1.02f * rScaleMult, 0.48f * rScaleMult, 0.72f * rScaleMult),
-                floatArrayOf(-rx * 0.16f, -1.48f, -1.62f, 0.62f * rScaleMult, 0.34f * rScaleMult, 0.48f * rScaleMult)
+                floatArrayOf(-rx, -1.42f, -1.08f, 0.94f * rScaleMult, 0.48f * rScaleMult, 0.66f * rScaleMult),
+                floatArrayOf(rx, -1.42f, -0.96f, 1.00f * rScaleMult, 0.46f * rScaleMult, 0.70f * rScaleMult),
+                floatArrayOf(-rx * 0.25f, -1.50f, -1.72f, 0.58f * rScaleMult, 0.30f * rScaleMult, 0.46f * rScaleMult)
             )
             for (r in rockPos) {
                 drawLitProp(craggyRockMesh, rockTex, r[0], r[1], r[2], 10f, r[0] * 40f, 7f, r[3], r[4], r[5], 0.96f, 0.93f, 0.90f, 1f, uvRepX = 1.6f, uvRepY = 1.4f)
-                drawLitProp(mossTuftMesh, rockTex, r[0] + 0.16f * r[3], r[1] + 0.30f * r[4], r[2] + 0.22f * r[5], 0f, 0f, 0f, 1.3f * rScaleMult, 0.42f * rScaleMult, 0.95f * rScaleMult, 0.29f, 0.49f, 0.24f, 1f)
+                drawLitProp(mossTuftMesh, rockTex, r[0] + 0.14f * r[3], r[1] + 0.28f * r[4], r[2] + 0.20f * r[5], 0f, 0f, 0f, 1.25f * rScaleMult, 0.40f * rScaleMult, 0.90f * rScaleMult, 0.29f, 0.49f, 0.24f, 1f)
             }
 
-            // Driftwood
+            // Driftwood raised slightly & cleanly visible as the hardscape centerpiece
             val woodTex = texIds["game/env/wood_3d.png"]
             for (br in driftwoodBranches) {
-                drawLitProp(br, woodTex, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 1f, uvRepY = 3f, uvRot = (PI / 2).toFloat())
+                drawLitProp(br, woodTex, 0f, 0.08f, 0.16f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 1f, uvRepY = 3f, uvRot = (PI / 2).toFloat())
             }
-            for ((mx, my, mz) in listOf(floatArrayOf(-0.24f, -1.02f, -1.24f), floatArrayOf(0.22f, -0.82f, -1.20f))) {
+            for ((mx, my, mz) in listOf(floatArrayOf(-0.24f, -0.94f, -1.08f), floatArrayOf(0.22f, -0.74f, -1.04f))) {
                 drawLitProp(mossTuftMesh, rockTex, mx, my, mz, 0f, 0f, 0f, 0.98f, 0.58f, 0.80f, 0.29f, 0.49f, 0.24f, 1f)
             }
 
-            // Plants (pushed toward flanks on portrait to keep center swim window airy)
-            val px = worldSpanX * (if (isPortrait) 0.56f else 0.45f)
-            val pOffsets = if (isPortrait) floatArrayOf(-px * 1.05f, -px * 0.78f, -px * 0.50f, px * 0.50f, px * 0.78f, px * 1.05f)
+            // Botanical Aquatic Plant Clusters (Twisted Vallisneria, Radial Rosette Sword, Stemmed Red Tiger Lotus + Pads)
+            val px = worldSpanX * (if (isPortrait) 0.58f else 0.46f)
+            val pOffsets = if (isPortrait) floatArrayOf(-px * 1.06f, -px * 0.78f, -px * 0.48f, px * 0.48f, px * 0.78f, px * 1.06f)
             else floatArrayOf(-px * 1.08f, -px * 0.92f, -px * 0.72f, px * 0.72f, px * 0.92f, px * 1.08f)
 
             for ((ci, cl) in plantClusters.withIndex()) {
@@ -580,22 +603,64 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     "LOTUS" -> texIds["game/env/leaf_lotus.png"]
                     else -> texIds["game/env/leaf_sword.png"]
                 }
-                val grpRotZ = sin(elapsed * 1.1f + ci * 0.95f) * 2.8f
+                val grpSwayZ = sin(elapsed * 1.05f + ci * 0.95f) * 2.5f
                 val pScale = if (isPortrait) 0.86f else 1.0f
+                // Basal plant crown moss mound
+                drawLitProp(mossTuftMesh, rockTex, pOffsets[ci], cl.y + 0.02f, cl.z, 0f, 0f, 0f, 0.9f * pScale, 0.34f, 0.85f * pScale, 0.20f, 0.42f, 0.20f, 1f)
+
                 for (bm in cl.blades) {
-                    val bRotZ = (bm.baseRotZ + sin(elapsed * 1.5f + bm.phaseOff + ci) * 0.045f) * 57.3f + grpRotZ
-                    drawLitProp(plantBlades[bm.meshIdx], leafTex, pOffsets[ci], cl.y, cl.z, 0f, bm.rotY * 57.3f, bRotZ, pScale, pScale, pScale, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
+                    val bladeSway = sin(elapsed * 1.45f + bm.phaseOff + ci) * 0.042f * 57.3f
+                    drawLitProp(
+                        plantBlades[bm.meshIdx], leafTex,
+                        pOffsets[ci], cl.y, cl.z,
+                        bm.baseRotX * 57.3f, bm.rotY * 57.3f, bm.baseRotZ * 57.3f + bladeSway + grpSwayZ,
+                        pScale, pScale, pScale,
+                        1f, 1f, 1f, 1f,
+                        alphaTest = 0.14f
+                    )
+                }
+
+                // True Botanical Stemmed Floating/Submerged Red Tiger Lotus Lily Pads!
+                if (cl.kind == "LOTUS") {
+                    val stemAnchors = listOf(
+                        Triple(lotusStems[0], -0.14f * pScale, 0.88f * pScale),
+                        Triple(lotusStems[1], 0.12f * pScale, 1.12f * pScale),
+                        Triple(lotusStems[2], 0.04f * pScale, 0.62f * pScale)
+                    )
+                    val zEnds = listOf(0.16f * pScale, 0.08f * pScale, 0.24f * pScale)
+                    for (si in stemAnchors.indices) {
+                        val (stemMesh, dx, dy) = stemAnchors[si]
+                        val sway = sin(elapsed * 1.25f + si * 1.7f + ci) * 2.6f
+                        drawLitProp(
+                            stemMesh, null,
+                            pOffsets[ci], cl.y, cl.z,
+                            0f, si * 28f, sway,
+                            pScale, pScale, pScale,
+                            0.48f, 0.16f, 0.19f, 1f
+                        )
+                        drawLitProp(
+                            lotusPadMesh, leafTex,
+                            pOffsets[ci] + dx, cl.y + dy, cl.z + zEnds[si],
+                            -8f + si * 5f, si * 82f + ci * 35f, sway,
+                            pScale * (0.95f - si * 0.1f), pScale, pScale * (0.95f - si * 0.1f),
+                            0.96f, 0.72f, 0.74f, 1f
+                        )
+                    }
                 }
             }
 
-            // Carpet
+            // 3D Domed Monte Carlo Carpet Cushions hugging the sand bed (with tufted top foliage)
             val carpetTex = texIds["game/env/plant_carpet.png"]
-            val carpetX = floatArrayOf(-rx * 0.78f, rx * 0.78f, 0.04f)
-            val carpetZ = floatArrayOf(-0.26f, -0.22f, -0.92f)
-            val carpetS = if (isPortrait) 0.80f else 1.0f
+            val carpetX = floatArrayOf(-rx * 0.76f, rx * 0.76f, 0.04f)
+            val carpetZ = floatArrayOf(-0.28f, -0.24f, -0.94f)
+            val carpetS = if (isPortrait) 0.82f else 1.0f
             for (i in 0..2) {
-                val sway = sin(elapsed * 1.3f + i * 1.2f) * 1.4f
-                drawLitProp(carpetPlane, carpetTex, carpetX[i], -1.52f, carpetZ[i], -10f, if (i == 1) -12f else 10f, sway, carpetS, carpetS, carpetS, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
+                val sway = sin(elapsed * 1.3f + i * 1.2f) * 1.1f
+                drawLitProp(carpetCushionMesh, carpetTex, carpetX[i], -1.54f, carpetZ[i], 0f, if (i == 1) -20f else 18f, sway, carpetS, carpetS, carpetS, 0.94f, 1f, 0.90f, 1f, alphaTest = 0.08f)
+                // Low crossed micro-tufts sprouting from cushion top (oblique, not upright stickers!)
+                for (tIdx in 0..1) {
+                    drawLitProp(carpetPlane, carpetTex, carpetX[i] + (tIdx - 0.5f) * 0.14f, -1.46f, carpetZ[i] + (tIdx - 0.5f) * 0.08f, -52f, tIdx * 65f + i * 24f, sway, carpetS * 0.65f, carpetS * 0.52f, carpetS * 0.65f, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
+                }
             }
 
             // Ketapang leaves
@@ -617,50 +682,53 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // Owned Shop Plants in display/breeding
             if (snap.tankId == "display_tank" || snap.tankId == "breeding_tank") {
                 if ("plant_javamoss" in snap.ownedPlants) {
-                    for ((mx, my, mz) in listOf(floatArrayOf(-1.75f, -1.17f, -0.82f), floatArrayOf(1.75f, -1.19f, -0.65f), floatArrayOf(-0.38f, -1.29f, -1.42f))) {
-                        drawLitProp(mossTuftMesh, null, mx, my, mz, 0f, 0f, 0f, 1.5f, 0.85f, 1.3f, 0.18f, 0.52f, 0.25f, 1f)
+                    val mossCarpetTex = texIds["game/env/plant_carpet.png"]
+                    for ((mx, my, mz) in listOf(floatArrayOf(-rx * 0.86f, -1.24f, -0.92f), floatArrayOf(rx * 0.86f, -1.24f, -0.82f), floatArrayOf(-0.22f, -0.92f, -1.06f))) {
+                        drawLitProp(carpetCushionMesh, mossCarpetTex, mx, my, mz, 8f, mx * 30f, 0f, 0.65f, 0.85f, 0.65f, 0.55f, 0.82f, 0.50f, 1f, alphaTest = 0.08f)
                     }
                 }
                 if ("plant_anubias" in snap.ownedPlants) {
                     val anuTex = texIds["game/env/leaf_sword.png"]
-                    for ((ci, anchor) in listOf(floatArrayOf(-0.65f, -0.78f, -1.22f), floatArrayOf(0.18f, -0.98f, -1.24f)).withIndex()) {
-                        for (j in 0 until 5) {
-                            val angleY = (j.toFloat() / 5f) * 360f + ci * 28f
+                    for ((ci, anchor) in listOf(floatArrayOf(-0.42f, -0.86f, -1.05f), floatArrayOf(0.24f, -0.78f, -1.02f)).withIndex()) {
+                        // Creeping rhizome crown
+                        drawLitProp(mossTuftMesh, null, anchor[0], anchor[1], anchor[2], 0f, 0f, 0f, 0.52f, 0.25f, 0.42f, 0.16f, 0.36f, 0.18f, 1f)
+                        for (j in 0 until 6) {
+                            val angleY = (j.toFloat() / 6f) * 360f + ci * 28f
                             drawLitProp(
-                                carpetPlane, anuTex,
+                                anubiasLeafMesh, anuTex,
                                 anchor[0], anchor[1], anchor[2],
-                                -48f, angleY, 8f,
-                                0.34f, 0.48f, 0.34f,
-                                0.26f, 0.58f, 0.28f, 1f,
+                                56f + (j % 2) * 12f, angleY, 0f,
+                                0.58f, 0.55f, 0.58f,
+                                0.38f, 0.72f, 0.38f, 1f,
                                 alphaTest = 0.14f
                             )
                         }
                     }
                 }
                 if ("plant_pistia" in snap.ownedPlants) {
-                    val lotusTex = texIds["game/env/leaf_lotus.png"]
-                    for ((pi, pxi) in listOf(-1.25f, -0.45f, 0.25f, 1.15f).withIndex()) {
-                        val py = 1.36f + sin(elapsed * 1.4f + pi * 1.2f) * 0.015f
-                        for (l in 0 until 4) {
-                            val ly = (l.toFloat() / 4f) * 360f + pi * 35f
+                    val pistiaPos = if (isPortrait) listOf(-0.85f, -0.25f, 0.35f, 0.85f) else listOf(-1.25f, -0.45f, 0.25f, 1.15f)
+                    for ((pi, pxi) in pistiaPos.withIndex()) {
+                        val py = 1.38f + sin(elapsed * 1.4f + pi * 1.2f) * 0.015f
+                        for (l in 0 until 6) {
+                            val ly = (l.toFloat() / 6f) * 360f + pi * 35f
+                            val tierScale = if (l % 2 == 0) 0.95f else 0.72f
                             drawLitProp(
-                                carpetPlane, lotusTex,
+                                pistiaLeafMesh, null,
                                 pxi, py, -0.25f,
-                                -72f, ly, 0f,
-                                0.24f, 0.32f, 0.24f,
-                                0.46f, 0.82f, 0.36f, 1f,
-                                alphaTest = 0.14f
+                                if (l % 2 == 0) -14f else -28f, ly, 0f,
+                                tierScale, tierScale, tierScale,
+                                0.48f, 0.80f, 0.34f, 1f
                             )
                         }
-                        // Dangling white-tan roots under floating Water Lettuce
-                        for (rIdx in -1..1) {
-                            val rLen = 0.22f + ((pi + rIdx + 2) % 3) * 0.07f
+                        // Feathery dangling pale roots below each Water Lettuce rosette
+                        for (rIdx in -2..2) {
+                            val rLen = 0.18f + ((pi + rIdx + 4) % 3) * 0.08f
                             drawLitProp(
                                 boxMesh, null,
-                                pxi + rIdx * 0.045f, py - rLen * 0.52f, -0.25f + (rIdx % 2) * 0.02f,
-                                0f, 0f, sin(elapsed * 1.6f + rIdx + pi) * 4f,
-                                0.008f, rLen, 0.008f,
-                                0.84f, 0.80f, 0.66f, 0.88f
+                                pxi + rIdx * 0.025f, py - rLen * 0.54f, -0.25f + (rIdx % 2) * 0.02f,
+                                0f, 0f, sin(elapsed * 1.6f + rIdx + pi) * 5f,
+                                0.006f, rLen, 0.006f,
+                                0.84f, 0.80f, 0.66f, 0.86f
                             )
                         }
                     }
@@ -670,11 +738,11 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     val valCols = if (isPortrait) listOf(-1.05f, -0.78f, 0.78f, 1.05f) else listOf(-1.45f, -1.25f, 1.25f, 1.45f)
                     for ((vi, vx) in valCols.withIndex()) {
                         for (b in ownedVallisBlades.indices) {
-                            val swayZ = ((b - 1) * 7f) + sin(elapsed * 1.35f + vi * 0.9f + b) * 4.5f
+                            val swayZ = ((b - 1.5f) * 6f) + sin(elapsed * 1.35f + vi * 0.9f + b) * 4.2f
                             drawLitProp(
                                 ownedVallisBlades[b], valTex,
-                                vx + (b - 1) * 0.04f, -1.46f, -1.15f + (b - 1) * 0.04f,
-                                0f, (b - 1) * 18f, swayZ,
+                                vx + (b - 1.5f) * 0.04f, -1.46f, -1.15f + (b - 1.5f) * 0.04f,
+                                6f, b * 42f, swayZ,
                                 1f, 1f, 1f,
                                 0.92f, 1.0f, 0.90f, 1f,
                                 alphaTest = 0.14f
@@ -723,13 +791,30 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES30.glEnable(GLES30.GL_BLEND)
         for ((idx, f) in sortedFishes.withIndex()) {
             val vs = fishVisStates.getOrPut(f.id) { FishVisualState(smoothZ = (f.z - 0.5f) * 1.2f) }
-            val wx = (f.x - 0.5f) * worldSpanX
-            val wy = (f.y - 0.5f) * worldSpanY
+            val rawWx = (f.x - 0.5f) * worldSpanX
+            val rawWy = (f.y - 0.5f) * worldSpanY
             val rawDepthZ = (f.z - 0.5f) * (if (nFish <= 1) 0.90f else 1.45f)
             val targetZ = rawDepthZ.coerceIn(-0.72f, 0.72f)
-            val zAlpha = 1.0f - exp(-6.5f * frameDt)
+            val xyAlpha = 1.0f - exp(-20.0f * frameDt)
+            val zAlpha = 1.0f - exp(-8.0f * frameDt)
+            if (vs.smoothX.isNaN()) vs.smoothX = rawWx else vs.smoothX += (rawWx - vs.smoothX) * xyAlpha
+            if (vs.smoothY.isNaN()) vs.smoothY = rawWy else vs.smoothY += (rawWy - vs.smoothY) * xyAlpha
             vs.smoothZ += (targetZ - vs.smoothZ) * zAlpha
+            val wx = vs.smoothX
+            val wy = vs.smoothY
             val wz = vs.smoothZ
+
+            // Vsync-continuous swim cycle interpolation so fin ripples never hitch on coroutine frame jitter
+            val swimEffForCycle = min(1f, f.forwardSpeed / 0.12f)
+            val cycleRate = 3.8f + swimEffForCycle * 6.8f + (if (f.isFlaring) 2.2f else 0f)
+            if (vs.renderCycle.isNaN()) {
+                vs.renderCycle = f.swimCycle
+            } else {
+                vs.renderCycle += frameDt * cycleRate
+                val drift = f.swimCycle - vs.renderCycle
+                if (abs(drift) > 1.8f) vs.renderCycle = f.swimCycle
+                else vs.renderCycle += drift * min(1f, 6.0f * frameDt)
+            }
 
             val sp = SpeciesCatalog.getSpecies(f.speciesId)
             val portraitFactor = if (isPortrait) 0.74f else 0.92f
@@ -782,7 +867,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val turnProgress = sin(vs.turnAngle)
             val targetTurnRotY = flipSign * (sin(f.yaw) * 0.24f - 0.10f) + turnProgress * vs.turnDirSign * 0.22f
             vs.smoothTurnRotY += (targetTurnRotY - vs.smoothTurnRotY) * (1f - exp(-11.0f * frameDt))
-            val rotY = vs.smoothTurnRotY.coerceIn(-0.34f, 0.34f) + sin(f.swimCycle * 0.85f) * (0.042f * swimEff)
+            val rotY = vs.smoothTurnRotY.coerceIn(-0.34f, 0.34f) + sin(vs.renderCycle * 0.85f) * (0.042f * swimEff)
 
             val isBreathPitch = f.aiState in setOf("SURFACING", "GULP_AIR", "NEST_WEAVE")
             val targetPitch = if (isBreathPitch) 0.50f else f.pitch
@@ -840,7 +925,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uTurnCurl"), vs.smoothTurnCurl)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uDepthTint"), max(0f, -wz * 0.14f))
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uTime"), elapsed)
-                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uCycle"), f.swimCycle)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uCycle"), vs.renderCycle)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uAmp"), vs.smoothAmp)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uRuffle"), getTailRuffle(f.tail))
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uIrid"), sp.irid)
@@ -991,6 +1076,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
             "TAIL_SHOCK" -> {
                 fxParticles.add(FxParticle("RIPPLE", wx - dir * 0.36f, wy, wz + 0.02f, 0f, 0f, maxLife = 0.55f, baseOpacity = 0.42f, rotY = 90f))
+            }
+            "TAP_RIPPLE" -> {
+                fxParticles.add(FxParticle("RIPPLE", wx, wy, 0.35f, 0f, 0f, maxLife = 0.70f, baseOpacity = 0.62f, rotY = 0.01f))
+                repeat(3) {
+                    fxParticles.add(FxParticle("BUBBLE", wx + (Random.nextFloat() - 0.5f) * 0.16f, wy, 0.30f, (Random.nextFloat() - 0.5f) * 0.12f, 0.35f + Random.nextFloat() * 0.25f, maxLife = 0.90f, baseOpacity = 0.70f))
+                }
             }
             "SPAWN_EGGS", "PACKING_DONE" -> {
                 val col = if (ev.type == "PACKING_DONE") floatArrayOf(0.97f, 0.81f, 0.28f) else floatArrayOf(1f, 0.97f, 0.86f)

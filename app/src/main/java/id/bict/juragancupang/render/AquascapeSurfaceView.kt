@@ -31,12 +31,15 @@ class AquascapeGLView(
         val ny = (1f - event.y / h).coerceIn(0f, 1f)
         onPointerParallax(nx * 2f - 1f, ny * 2f - 1f)
 
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            val hitId = renderer.pickFishAt(nx, ny)
-            onTapNormalized(nx, ny, hitId)
-            return true
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val hitId = renderer.pickFishAt(nx, ny)
+                onTapNormalized(nx, ny, hitId)
+                true
+            }
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> true
+            else -> super.onTouchEvent(event)
         }
-        return super.onTouchEvent(event)
     }
 }
 

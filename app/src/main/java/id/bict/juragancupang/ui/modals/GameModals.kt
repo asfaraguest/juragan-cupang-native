@@ -64,6 +64,7 @@ import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftPill
 import id.bict.juragancupang.ui.theme.CraftTone
 import id.bict.juragancupang.ui.theme.StudioColors
+import id.bict.juragancupang.ui.theme.WoodPlankBar
 import id.bict.juragancupang.ui.theme.parseHexColor
 import kotlin.math.roundToInt
 
@@ -79,13 +80,19 @@ fun PauseOverlay(vm: GameViewModel) {
         contentAlignment = Alignment.Center
     ) {
         CraftCard(
-            modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth(),
-            bgColor = StudioColors.PaperCard,
+            modifier = Modifier.widthIn(max = 390.dp).fillMaxWidth(),
+            bgColor = StudioColors.Paper,
             cornerRadius = 18.dp,
-            contentPadding = PaddingValues(18.dp)
+            elevationLip = 4.dp,
+            contentPadding = PaddingValues(14.dp)
         ) {
-            Text("PERMAINAN DIJEDA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.Muted)
-            Text("Studio Berhenti Sejenak", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = StudioColors.Ink)
+            WoodPlankBar(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                Text("STUDIO BERHENTI SEJENAK", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFFFFF6E5))
+                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(StudioColors.Honey).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                    Text("JEDA", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Ink)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
@@ -165,17 +172,26 @@ fun ModalContainer(vm: GameViewModel) {
                 .fillMaxWidth()
                 .heightIn(max = 650.dp)
                 .clickable(enabled = false, onClick = {}),
-            bgColor = StudioColors.PaperCard,
+            bgColor = StudioColors.Paper,
             cornerRadius = 16.dp,
-            contentPadding = PaddingValues(14.dp)
+            elevationLip = 4.dp,
+            contentPadding = PaddingValues(12.dp)
         ) {
-            Row(
+            WoodPlankBar(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
             ) {
-                Text(title, fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                CraftButton("Tutup", tone = CraftTone.PAPER, fontSize = 12.sp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+                Text(
+                    title,
+                    fontFamily = AveriaDisplayFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.5.sp,
+                    color = Color(0xFFFFF6E5),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                )
+                CraftButton("Tutup", tone = CraftTone.PAPER, fontSize = 11.5.sp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
                     vm.audio.playSfx("click")
                     vm.closeModal()
                 }
@@ -395,7 +411,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 modifier = Modifier
                                     .size(58.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF173D4D)),
+                                    .background(StudioColors.JarWaterMid),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (bmp != null) {
@@ -590,7 +606,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                 CraftCard(bgColor = if (found) Color(0xFFFEF3C7) else StudioColors.Paper, contentPadding = PaddingValues(9.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF173D4D)),
+                            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid),
                             contentAlignment = Alignment.Center
                         ) {
                             if (mutatedBmp != null) {
@@ -643,7 +659,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                 val rarDef = SpeciesCatalog.getRarityDef(sp.rarity)
                 CraftCard(bgColor = if (unlocked) StudioColors.Paper else StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF173D4D))) {
+                        Box(modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
                             if (bmp != null) {
                                 Image(
                                     bitmap = bmp.asImageBitmap(),
@@ -859,7 +875,7 @@ private fun QuickPairModalBody(vm: GameViewModel) {
             val bmp = vm.getFishBitmap(f)
             CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF173D4D))) {
+                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
                         if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -891,7 +907,7 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
             for ((parent, bmp, role) in listOf(Triple(male, mBmp, "Jantan"), Triple(female, fBmp, "Betina"))) {
                 CraftCard(modifier = Modifier.weight(1f), bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF173D4D))) {
+                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(7.dp)).background(StudioColors.JarWaterMid)) {
                             if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = parent.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -942,7 +958,7 @@ private fun StockEtalaseModalBody(vm: GameViewModel) {
             val bmp = vm.getFishBitmap(f)
             CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF173D4D))) {
+                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
                         if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                     }
                     Column(modifier = Modifier.weight(1f)) {

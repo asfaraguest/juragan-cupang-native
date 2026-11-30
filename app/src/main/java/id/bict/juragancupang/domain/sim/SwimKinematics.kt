@@ -146,12 +146,13 @@ object SwimKinematics {
 
         val cosP = cos(f.pitch)
         val tvx = cos(f.yaw) * cosP * f.forwardSpeed
-        val hoverBob = sin(f.ageSeconds * 1.9f + f.swimCycle * 0.25f) * (if (cfg.isHover) 0.011f else 0.005f)
+        val hoverBob = sin(f.ageSeconds * 1.9f + f.swimCycle * 0.25f) * (if (cfg.isHover) 0.013f else 0.006f)
+        val hoverSwayX = cos(f.ageSeconds * 1.15f + f.swimCycle * 0.18f) * (if (cfg.isHover) 0.008f else 0f)
         val tvy = sin(f.pitch) * f.forwardSpeed + hoverBob
         val tvz = -sin(f.yaw) * cosP * f.forwardSpeed * 0.72f
 
         val velAlign = min(1f, 14.0f * stepDt)
-        f.vx += (tvx - f.vx) * velAlign
+        f.vx += ((tvx + hoverSwayX) - f.vx) * velAlign
         f.vy += (tvy - f.vy) * velAlign
         f.vz += (tvz - f.vz) * velAlign
 
