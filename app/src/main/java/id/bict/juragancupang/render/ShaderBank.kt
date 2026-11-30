@@ -387,7 +387,9 @@ in vec2 vUv;
 out vec4 fragColor;
 void main() {
     vec4 tex = uUseTex > 0.5 ? texture(uMap, vUv) : vec4(1.0);
-    fragColor = vec4(tex.rgb * uColor.rgb, tex.a * uColor.a);
+    float alpha = tex.a * uColor.a;
+    if (alpha < 0.01) discard;
+    fragColor = vec4(tex.rgb * uColor.rgb, alpha);
 }
 """
 

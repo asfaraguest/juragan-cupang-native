@@ -373,9 +373,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         baseCamZ = if (isPortrait) 6.5f else 5.2f
         val vH = 2f * tan(Math.toRadians(42.0 * 0.5)).toFloat() * baseCamZ
         val vW = vH * aspect
-        val edgeMargin = if (isPortrait) 1.05f else 1.32f
-        worldSpanX = ((vW - edgeMargin) / 0.84f).coerceIn(0.88f, 5.6f)
-        worldSpanY = (vH * 0.62f).coerceIn(2.05f, 2.75f)
+        val edgeMargin = if (isPortrait) 0.58f else 1.25f
+        worldSpanX = ((vW - edgeMargin) / 0.84f).coerceIn(1.30f, 5.6f)
+        worldSpanY = (vH * 0.58f).coerceIn(2.05f, 2.75f)
         GlMatrix.perspectiveM(projMatrix, 0, 42f, aspect, 0.1f, 40f)
     }
 
@@ -548,15 +548,16 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         if (!isKiosk) {
             val rockTex = texIds["game/env/rock_3d.png"]
-            val rx = worldSpanX * (if (isPortrait) 0.36f else 0.42f)
+            val rx = worldSpanX * (if (isPortrait) 0.54f else 0.44f)
+            val rScaleMult = if (isPortrait) 0.78f else 1.0f
             val rockPos = listOf(
-                floatArrayOf(-rx, -1.36f, -0.92f, 0.98f, 0.58f, 0.72f),
-                floatArrayOf(rx, -1.38f, -0.74f, 1.08f, 0.54f, 0.78f),
-                floatArrayOf(-rx * 0.18f, -1.44f, -1.48f, 0.68f, 0.38f, 0.52f)
+                floatArrayOf(-rx, -1.40f, -1.04f, 0.94f * rScaleMult, 0.52f * rScaleMult, 0.68f * rScaleMult),
+                floatArrayOf(rx, -1.40f, -0.92f, 1.02f * rScaleMult, 0.48f * rScaleMult, 0.72f * rScaleMult),
+                floatArrayOf(-rx * 0.16f, -1.48f, -1.62f, 0.62f * rScaleMult, 0.34f * rScaleMult, 0.48f * rScaleMult)
             )
             for (r in rockPos) {
                 drawLitProp(craggyRockMesh, rockTex, r[0], r[1], r[2], 10f, r[0] * 40f, 7f, r[3], r[4], r[5], 0.96f, 0.93f, 0.90f, 1f, uvRepX = 1.6f, uvRepY = 1.4f)
-                drawLitProp(mossTuftMesh, rockTex, r[0] + 0.16f * r[3], r[1] + 0.30f * r[4], r[2] + 0.22f * r[5], 0f, 0f, 0f, 1.3f, 0.42f, 0.95f, 0.29f, 0.49f, 0.24f, 1f)
+                drawLitProp(mossTuftMesh, rockTex, r[0] + 0.16f * r[3], r[1] + 0.30f * r[4], r[2] + 0.22f * r[5], 0f, 0f, 0f, 1.3f * rScaleMult, 0.42f * rScaleMult, 0.95f * rScaleMult, 0.29f, 0.49f, 0.24f, 1f)
             }
 
             // Driftwood
@@ -568,9 +569,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 drawLitProp(mossTuftMesh, rockTex, mx, my, mz, 0f, 0f, 0f, 0.98f, 0.58f, 0.80f, 0.29f, 0.49f, 0.24f, 1f)
             }
 
-            // Plants
-            val px = worldSpanX * 0.44f
-            val pOffsets = if (isPortrait) floatArrayOf(-px * 0.96f, -px * 0.72f, -px * 0.46f, px * 0.46f, px * 0.72f, px * 0.96f)
+            // Plants (pushed toward flanks on portrait to keep center swim window airy)
+            val px = worldSpanX * (if (isPortrait) 0.56f else 0.45f)
+            val pOffsets = if (isPortrait) floatArrayOf(-px * 1.05f, -px * 0.78f, -px * 0.50f, px * 0.50f, px * 0.78f, px * 1.05f)
             else floatArrayOf(-px * 1.08f, -px * 0.92f, -px * 0.72f, px * 0.72f, px * 0.92f, px * 1.08f)
 
             for ((ci, cl) in plantClusters.withIndex()) {
@@ -580,19 +581,21 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     else -> texIds["game/env/leaf_sword.png"]
                 }
                 val grpRotZ = sin(elapsed * 1.1f + ci * 0.95f) * 2.8f
+                val pScale = if (isPortrait) 0.86f else 1.0f
                 for (bm in cl.blades) {
                     val bRotZ = (bm.baseRotZ + sin(elapsed * 1.5f + bm.phaseOff + ci) * 0.045f) * 57.3f + grpRotZ
-                    drawLitProp(plantBlades[bm.meshIdx], leafTex, pOffsets[ci], cl.y, cl.z, 0f, bm.rotY * 57.3f, bRotZ, 1f, 1f, 1f, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
+                    drawLitProp(plantBlades[bm.meshIdx], leafTex, pOffsets[ci], cl.y, cl.z, 0f, bm.rotY * 57.3f, bRotZ, pScale, pScale, pScale, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
                 }
             }
 
             // Carpet
             val carpetTex = texIds["game/env/plant_carpet.png"]
-            val carpetX = floatArrayOf(-rx * 0.72f, rx * 0.72f, 0.08f)
-            val carpetZ = floatArrayOf(-0.22f, -0.18f, -0.76f)
+            val carpetX = floatArrayOf(-rx * 0.78f, rx * 0.78f, 0.04f)
+            val carpetZ = floatArrayOf(-0.26f, -0.22f, -0.92f)
+            val carpetS = if (isPortrait) 0.80f else 1.0f
             for (i in 0..2) {
                 val sway = sin(elapsed * 1.3f + i * 1.2f) * 1.4f
-                drawLitProp(carpetPlane, carpetTex, carpetX[i], -1.52f, carpetZ[i], -10f, if (i == 1) -12f else 10f, sway, 1f, 1f, 1f, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
+                drawLitProp(carpetPlane, carpetTex, carpetX[i], -1.52f, carpetZ[i], -10f, if (i == 1) -12f else 10f, sway, carpetS, carpetS, carpetS, 1f, 1f, 1f, 1f, alphaTest = 0.14f)
             }
 
             // Ketapang leaves
@@ -693,14 +696,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         }
 
-        // Mirror (4-sided wooden frame + backplate)
+        // Mirror (parked cleanly at right edge of swim zone so fish never slice through it)
+        val mirrorX = worldSpanX * 0.56f + (if (isPortrait) 0.14f else 0.20f)
         if (snap.showMirror) {
-            val mx = worldSpanX * 0.48f
-            drawLitProp(boxMesh, null, mx + 0.03f, 0f, 0.06f, 0f, 0f, 0f, 0.03f, 1.66f, 0.98f, 0.36f, 0.22f, 0.12f, 1f)
-            drawLitProp(boxMesh, null, mx, 0.81f, 0.06f, 0f, 0f, 0f, 0.07f, 0.08f, 1.0f, 0.36f, 0.22f, 0.12f, 1f)
-            drawLitProp(boxMesh, null, mx, -0.81f, 0.06f, 0f, 0f, 0f, 0.07f, 0.08f, 1.0f, 0.36f, 0.22f, 0.12f, 1f)
-            drawLitProp(boxMesh, null, mx, 0f, 0.54f, 0f, 0f, 0f, 0.07f, 1.66f, 0.06f, 0.36f, 0.22f, 0.12f, 1f)
-            drawLitProp(boxMesh, null, mx, 0f, -0.42f, 0f, 0f, 0f, 0.07f, 1.66f, 0.06f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mirrorX + 0.025f, 0f, 0.05f, 0f, -12f, 0f, 0.028f, 1.42f, 0.88f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mirrorX, 0.69f, 0.05f, 0f, -12f, 0f, 0.06f, 0.07f, 0.90f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mirrorX, -0.69f, 0.05f, 0f, -12f, 0f, 0.06f, 0.07f, 0.90f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mirrorX - 0.08f, 0f, 0.47f, 0f, -12f, 0f, 0.06f, 1.42f, 0.055f, 0.36f, 0.22f, 0.12f, 1f)
+            drawLitProp(boxMesh, null, mirrorX + 0.08f, 0f, -0.37f, 0f, -12f, 0f, 0.06f, 1.42f, 0.055f, 0.36f, 0.22f, 0.12f, 1f)
         }
 
         // Pellets
@@ -712,11 +715,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             )
         }
 
-        // 3. Z-Sorted Fishes & Shadows
+        // 3. Z-Sorted Fishes & Shadows (Enable alpha blending so shadows, halos, fin edges, and gill-beards never render opaque black boxes!)
         val sortedFishes = snap.fishes.sortedWith(compareBy<RenderFishSnapshot> { it.z }.thenBy { it.id })
         val nFish = sortedFishes.size
         val crowdScale = if (nFish > 5) max(0.62f, 1.0f - (nFish - 5) * 0.05f) else 1.0f
 
+        GLES30.glEnable(GLES30.GL_BLEND)
         for ((idx, f) in sortedFishes.withIndex()) {
             val vs = fishVisStates.getOrPut(f.id) { FishVisualState(smoothZ = (f.z - 0.5f) * 1.2f) }
             val wx = (f.x - 0.5f) * worldSpanX
@@ -740,7 +744,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
             vs.lastWx = wx; vs.lastWy = wy; vs.lastWz = wz; vs.lastScale = scale
 
-            // Seabed shadow
+            // Seabed shadow (blended, no depth write)
+            GLES30.glDepthMask(false)
             val hNorm = ((wy + 1.45f) / 2.8f).coerceIn(0f, 1f)
             drawUnlit(
                 shadowCircle, 0,
@@ -750,12 +755,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 additive = false
             )
 
-            // Golden Selection Halo
+            // Golden Selection Halo (additive blend behind fish, no depth write)
             val isSelected = snap.selectedFishId != null && f.id == snap.selectedFishId
             if (isSelected) {
                 val hScale = scale * (0.96f + sin(elapsed * 2.8f) * 0.05f)
-                drawUnlit(haloPlane, haloTexId, wx, wy, wz - 0.02f, 0f, 0f, 0f, hScale, hScale, 1f, 1f, 1f, 1f, 0.78f, additive = true)
+                drawUnlit(haloPlane, haloTexId, wx, wy, wz - 0.04f, 0f, 0f, 0f, hScale, hScale, 1f, 1f, 1f, 1f, 0.76f, additive = true)
             }
+            GLES30.glDepthMask(true)
+            GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
             // C1 turnaround & kinematics smoothing
             val cosYaw = cos(f.yaw)
@@ -858,6 +865,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 // Twin gill-beard flaps parented to fish chin/opercle with (-0.042, -0.062, 0) hinge offset
                 val turnVis = ((abs(vs.visualFlipX) - 0.25f) / 0.75f).coerceAtLeast(0f)
                 if (vs.smoothGillFlare > 0.08f && turnVis > 0.1f) {
+                    GLES30.glDepthMask(false)
                     val pulse = 0.86f + 0.16f * sin(elapsed * 8.2f + idx)
                     val flareS = (0.58f + 0.58f * vs.smoothGillFlare) * pulse * turnVis
                     val rxDeg = (0.20f + 0.24f * vs.smoothGillFlare) * 57.3f
@@ -874,6 +882,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         GlMatrix.translateM(childMatrix, 0, -0.042f, -0.062f, 0f)
                         drawUnlitMatrix(beardPlane, beardTexId, childMatrix, 1f, 1f, 1f, 0.94f, additive = false)
                     }
+                    GLES30.glDepthMask(true)
                 }
             }
         }
@@ -886,7 +895,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         drawUnlit(surfaceLineMesh, 0, 0f, 1.48f, -0.5f, 0f, 0f, 0f, 1f, 1f, 1f, 0.87f, 0.98f, 1.0f, 0.42f, false)
 
         if (snap.showMirror) {
-            drawUnlit(boxMesh, 0, worldSpanX * 0.48f, 0f, 0.06f, 0f, 0f, 0f, 0.045f, 1.56f, 0.92f, 0.73f, 0.91f, 0.97f, 0.78f, false)
+            drawUnlit(boxMesh, 0, mirrorX, 0f, 0.05f, 0f, -12f, 0f, 0.04f, 1.32f, 0.82f, 0.73f, 0.91f, 0.97f, 0.74f, false)
         }
         if (snap.tankId == "breeding_tank") {
             if (snap.breedingStrategy != "MOUTHBROODER" && snap.nestSize > 8f) {

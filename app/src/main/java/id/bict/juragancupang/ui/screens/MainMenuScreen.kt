@@ -81,17 +81,21 @@ fun MainMenuScreen(vm: GameViewModel) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(StudioColors.TankDeep)
-                        .border(2.dp, StudioColors.WoodDark, RoundedCornerShape(14.dp)),
+                        .size(84.dp, 70.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                listOf(Color(0x5512B2D4), Color(0x220C2A3E), Color.Transparent)
+                            )
+                        )
+                        .padding(2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (mascotBmp != null) {
                         Image(
                             bitmap = mascotBmp.asImageBitmap(),
                             contentDescription = "Mascot Crowntail Abyssal Alien",
-                            modifier = Modifier.fillMaxSize().padding(4.dp),
+                            modifier = Modifier.fillMaxSize().padding(2.dp),
                             contentScale = ContentScale.Fit
                         )
                     }
@@ -99,14 +103,14 @@ fun MainMenuScreen(vm: GameViewModel) {
                 Column(modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(StudioColors.WoodBar)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(StudioColors.WoodMid)
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
                         Text(
                             "STUDIO BUDIDAYA CUPANG 3D",
-                            color = StudioColors.Honey,
-                            fontSize = 10.sp,
+                            color = Color(0xFFFFF6E5),
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
