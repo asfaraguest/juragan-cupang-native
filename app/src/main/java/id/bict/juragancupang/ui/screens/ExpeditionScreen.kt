@@ -106,7 +106,7 @@ fun ExpeditionScreen(vm: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF06151E), Color(0xFF0B2432))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF120C08), Color(0xFF1D140E), Color(0xFF0A202B))))
             .safeDrawingPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -185,8 +185,8 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
     ) {
         // 3-Step Onboarding Strip
         CraftCard(
-            bgColor = Color(0xEB0E3044),
-            borderColor = StudioColors.GlassBorderBright,
+            bgColor = StudioColors.CabinetMid,
+            borderColor = StudioColors.Brass,
             cornerRadius = 14.dp,
             contentPadding = PaddingValues(11.dp)
         ) {
@@ -209,7 +209,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 val lbl = "${row.def.label} ${row.cleared}/${row.total}${if (!row.unlocked) " (Kunci)" else ""}"
                 CraftButton(
                     lbl,
-                    tone = if (vm.expTierFilter == row.tier) CraftTone.HONEY else if (row.unlocked) CraftTone.PAPER else CraftTone.WOOD,
+                    tone = if (vm.expTierFilter == row.tier) CraftTone.HONEY else CraftTone.WOOD,
                     fontSize = 11.sp,
                     minHeight = 38.dp
                 ) {
@@ -225,7 +225,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(11.dp))
-                    .background(StudioColors.GlassSurface)
+                    .background(StudioColors.CabinetBot)
                     .border(1.2.dp, parseHexColor(row.def.colorHex), RoundedCornerShape(11.dp))
                     .padding(horizontal = 10.dp, vertical = 7.dp)
             ) {
@@ -268,8 +268,8 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 val won = HabitatCatalog.isExpeditionWon(sp.id, st)
                 val spBmp = vm.getAssetImageBitmap("game/bettas/${sp.id}.png")
                 CraftCard(
-                    bgColor = if (row.unlocked) StudioColors.GlassCard else StudioColors.GlassDeep,
-                    borderColor = if (won) StudioColors.Leaf.copy(alpha = 0.65f) else StudioColors.GlassBorder,
+                    bgColor = if (row.unlocked) StudioColors.CabinetMid else StudioColors.CabinetBot,
+                    borderColor = if (won) StudioColors.Leaf.copy(alpha = 0.75f) else StudioColors.BrassSoft,
                     contentPadding = PaddingValues(10.dp)
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +306,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                         }
                         CraftButton(
                             if (row.unlocked) "Jelajah ${info.diff.fee}K" else "Kunci",
-                            tone = if (row.unlocked) CraftTone.LEAF else CraftTone.PAPER,
+                            tone = if (row.unlocked) CraftTone.LEAF else CraftTone.WOOD,
                             enabled = row.unlocked,
                             fontSize = 11.sp,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp)
@@ -869,13 +869,13 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CraftPill(bgColor = StudioColors.GlassDeep, borderColor = StudioColors.GlassBorderBright) {
+            CraftPill(bgColor = StudioColors.HudPill, borderColor = StudioColors.BrassSoft) {
                 Text(hintText, color = StudioColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (phase == "TRAVEL") {
                     val pct = ((travelElapsed / travelDuration).coerceIn(0f, 1f) * 100).roundToInt()
-                    CraftButton("Lewati ($pct%)", tone = CraftTone.PAPER) {
+                    CraftButton("Lewati ($pct%)", tone = CraftTone.WOOD) {
                         phase = "POND"
                         vm.expPhase = "POND"
                         vm.syncSceneBgm()
@@ -908,7 +908,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             ) {
                 CraftCard(
                     modifier = Modifier.widthIn(max = 430.dp).fillMaxWidth(),
-                    bgColor = StudioColors.GlassDeep,
+                    bgColor = StudioColors.CabinetMid,
                     borderColor = if (res != null) StudioColors.Honey else StudioColors.Coral,
                     cornerRadius = 18.dp,
                     contentPadding = PaddingValues(16.dp)
@@ -929,8 +929,8 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(StudioColors.GlassSurface)
-                                .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(12.dp))
+                                .background(StudioColors.CabinetBot)
+                                .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(12.dp))
                                 .padding(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically

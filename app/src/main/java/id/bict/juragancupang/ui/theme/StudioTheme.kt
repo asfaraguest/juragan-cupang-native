@@ -73,13 +73,13 @@ object StudioColors {
     val Brass = Color(0xFFC99648)
     val BrassSoft = Color(0x66C99648)
 
-    // 3. Daylight Aquarist Storefront & Specimen Logbook (Modals)
-    val CatalogBg = Color(0xFFF2F6F5)
-    val CatalogSoft = Color(0xFFE2ECEA)
-    val CatalogCard = Color(0xFFFFFFFF)
-    val CatalogBorder = Color(0xFFCADAD7)
-    val CatalogInk = Color(0xFF152934)
-    val CatalogMuted = Color(0xFF56707C)
+    // 3. Harmonized Teak & Brass Aquarist Storefront & Specimen Logbook (Modals & Inspector)
+    val CatalogBg = Color(0xFF281911)
+    val CatalogSoft = Color(0xFF1D110B)
+    val CatalogCard = Color(0xFF362217)
+    val CatalogBorder = Color(0x80C99648)
+    val CatalogInk = Color(0xFFFFF5E4)
+    val CatalogMuted = Color(0xFFD2BEA3)
     // Rich deep-lagoon aqua backdrop for fish specimen thumbnails so iridescent & red/blue fins pop cleanly
     val JarLightTop = Color(0xFF1A6B82)
     val JarLightMid = Color(0xFF114B5E)
@@ -132,7 +132,7 @@ enum class CraftTone(
     CORAL(Color(0xFFF6657A), Color(0xFFD62745), Color(0xFF96152B), Color(0xFF6E0D1F), Color(0xFFFFFFFF)),
     WOOD(Color(0xFF4B3222), Color(0xFF332016), Color(0xFF1B100A), StudioColors.Brass, Color(0xFFFFF5E4)),
     PAPER(Color(0xFF1C3A48), Color(0xFF122833), Color(0xFF09171E), Color(0x5885C7D9), Color(0xFFF1F8FA)),
-    CATALOG(Color(0xFFFFFFFF), Color(0xFFE9F0EF), Color(0xFFBDCDCA), Color(0xFFB5C7C4), StudioColors.CatalogInk)
+    CATALOG(Color(0xFF472F21), Color(0xFF311F15), Color(0xFF1B100A), StudioColors.BrassSoft, Color(0xFFFFF5E4))
 }
 
 @Composable

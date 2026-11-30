@@ -522,6 +522,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val kioskSlots = if (isKiosk) max(3, kioskSorted.size.coerceAtMost(6)) else 0
         val kioskSpan = if (isKiosk) (worldSpanX * (if (isPortrait) 0.90f else 0.84f)).coerceAtMost(4.8f) else 0f
         val kioskSlotW = if (kioskSlots > 0) kioskSpan / kioskSlots else 1f
+        val kioskJarH = if (isKiosk) (kioskSlotW * 1.18f).coerceIn(0.95f, 1.48f) else 1.2f
+        val kioskJarY = 0.28f
         val kioskSlotCenters = HashMap<String, Float>(kioskSorted.size)
         for ((si, kf) in kioskSorted.withIndex()) {
             val slotIdx = si % kioskSlots.coerceAtLeast(1)
@@ -540,12 +542,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             (parallaxCurrentX * 0.55f + idleX) * parallaxStrength
         }
         val targetCamY = if (focusedKioskX != null) {
-            0.05f + parallaxCurrentY * 0.10f
+            (kioskJarY - 0.10f) + parallaxCurrentY * 0.08f
+        } else if (isKiosk) {
+            0.14f + (parallaxCurrentY * 0.20f + idleY * 0.5f) * parallaxStrength
         } else {
             0.22f + (parallaxCurrentY * 0.30f + idleY) * parallaxStrength
         }
         val targetCamZ = if (focusedKioskX != null) {
-            baseCamZ * (if (isPortrait) 0.54f else 0.56f)
+            baseCamZ * (if (isPortrait) 0.58f else 0.60f)
         } else {
             baseCamZ
         }
@@ -561,11 +565,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val camY = kioskCamY
         val camZ = kioskCamZ
         val lookX = if (focusedKioskX != null) camX * 0.88f else camX * 0.35f
+        val lookY = if (isKiosk) kioskJarY - 0.12f else 0.02f + camY * 0.25f
 
         GlMatrix.setLookAtM(
             viewMatrix, 0,
             camX, camY, camZ,
-            lookX, 0.02f + camY * 0.25f, 0f,
+            lookX, lookY, 0f,
             0f, 1f, 0f
         )
         GlMatrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
@@ -598,9 +603,11 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         }
 
-        // Sand seabed
-        val sandTex = texIds["game/env/sand_3d.png"]
-        drawLitProp(sandBedMesh, sandTex, 0f, -1.52f, -0.5f, -90f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 6f, uvRepY = 2f)
+        // Sand seabed (omitted in Kios so floating middle-zone showcase shelf stays clean)
+        if (!isKiosk) {
+            val sandTex = texIds["game/env/sand_3d.png"]
+            drawLitProp(sandBedMesh, sandTex, 0f, -1.52f, -0.5f, -90f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 6f, uvRepY = 2f)
+        }
 
         // Dancing caustics
         if (!isKiosk) {
@@ -846,12 +853,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val vs = fishVisStates.getOrPut(f.id) { FishVisualState(smoothZ = (f.z - 0.5f) * 1.2f) }
             val slotCenter = if (isKiosk) kioskSlotCenters[f.id] else null
             val rawWx = if (slotCenter != null) {
-                slotCenter + ((f.x - 0.5f) * kioskSlotW * 0.44f)
+                slotCenter + ((f.x - 0.5f) * kioskSlotW * 0.42f)
             } else {
                 (f.x - 0.5f) * worldSpanX
             }
             val rawWy = if (isKiosk) {
-                ((f.y - 0.5f) * worldSpanY * 0.58f) + 0.04f
+                kioskJarY + ((f.y - 0.5f) * kioskJarH * 0.50f)
             } else {
                 (f.y - 0.5f) * worldSpanY
             }
@@ -896,12 +903,13 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
             vs.lastWx = wx; vs.lastWy = wy; vs.lastWz = wz; vs.lastScale = scale
 
-            // Seabed shadow (blended, no depth write)
+            // Seabed / shelf shadow (blended, no depth write)
             GLES30.glDepthMask(false)
-            val hNorm = ((wy + 1.45f) / 2.8f).coerceIn(0f, 1f)
+            val shadowY = if (isKiosk) kioskJarY - kioskJarH * 0.5f + 0.02f else -1.46f
+            val hNorm = if (isKiosk) ((wy - shadowY) / kioskJarH).coerceIn(0f, 1f) else ((wy + 1.45f) / 2.8f).coerceIn(0f, 1f)
             drawUnlit(
                 shadowCircle, 0,
-                wx, -1.46f, wz.coerceIn(-1.6f, 0.4f), -90f, 0f, 0f,
+                wx, shadowY, wz.coerceIn(-1.6f, 0.4f), -90f, 0f, 0f,
                 scale * (1.05f - hNorm * 0.3f), scale * 0.42f, 1f,
                 0.05f, 0.14f, 0.18f, 0.22f * (1.0f - hNorm * 0.55f),
                 additive = false
@@ -1098,30 +1106,32 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         if (isKiosk && kioskSlots > 0) {
             val leftEdge = -kioskSpan * 0.5f
-            val jarH = 2.48f
-            val jarY = 0.02f
-            // Teak & brass showcase base plinth + top brass rail
-            drawUnlit(boxMesh, 0, 0f, -1.26f, -0.18f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.12f, 1.15f, 0.28f, 0.19f, 0.13f, 0.94f, false)
-            drawUnlit(boxMesh, 0, 0f, -1.19f, 0.40f, 0f, 0f, 0f, kioskSpan + 0.20f, 0.03f, 0.04f, 0.83f, 0.61f, 0.21f, 0.95f, false)
-            drawUnlit(boxMesh, 0, 0f, 1.28f, 0.36f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.045f, 0.06f, 0.83f, 0.61f, 0.21f, 0.88f, false)
+            val jarH = kioskJarH
+            val jarY = kioskJarY
+            val botY = jarY - jarH * 0.5f
+            val topY = jarY + jarH * 0.5f
+            // Teak & brass showcase base plinth + top brass rail centered in middle zone
+            drawUnlit(boxMesh, 0, 0f, botY - 0.06f, -0.18f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.11f, 1.10f, 0.28f, 0.19f, 0.13f, 0.96f, false)
+            drawUnlit(boxMesh, 0, 0f, botY + 0.005f, 0.38f, 0f, 0f, 0f, kioskSpan + 0.20f, 0.028f, 0.04f, 0.83f, 0.61f, 0.21f, 0.95f, false)
+            drawUnlit(boxMesh, 0, 0f, topY + 0.02f, 0.34f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.04f, 0.055f, 0.83f, 0.61f, 0.21f, 0.88f, false)
 
             // Individual compartment backdrop glow for focused fish
             for ((si, kf) in kioskSorted.withIndex()) {
                 val cx = kioskSlotCenters[kf.id] ?: continue
                 val isFocused = kf.id == snap.selectedFishId
-                val bgAlpha = if (isFocused) 0.34f else 0.14f
+                val bgAlpha = if (isFocused) 0.36f else 0.16f
                 val bgR = if (isFocused) 0.24f else 0.10f
                 val bgG = if (isFocused) 0.64f else 0.30f
                 val bgB = if (isFocused) 0.78f else 0.42f
-                drawUnlit(boxMesh, 0, cx, jarY, -0.68f, 0f, 0f, 0f, kioskSlotW * 0.90f, jarH * 0.92f, 0.03f, bgR, bgG, bgB, bgAlpha, false)
+                drawUnlit(boxMesh, 0, cx, jarY, -0.66f, 0f, 0f, 0f, kioskSlotW * 0.90f, jarH * 0.94f, 0.03f, bgR, bgG, bgB, bgAlpha, false)
             }
 
             // Frosted glass compartment dividers + brass corner clips
             for (i in 0..kioskSlots) {
                 val dx = leftEdge + i * kioskSlotW
-                drawUnlit(boxMesh, 0, dx, jarY, -0.18f, 0f, 0f, 0f, 0.026f, jarH, 1.08f, 0.85f, 0.97f, 1.0f, 0.28f, false)
-                drawUnlit(boxMesh, 0, dx, jarY, 0.36f, 0f, 0f, 0f, 0.030f, jarH, 0.025f, 0.95f, 0.99f, 1.0f, 0.62f, false)
-                drawUnlit(boxMesh, 0, dx, 1.26f, 0.36f, 0f, 0f, 0f, 0.055f, 0.06f, 0.07f, 0.83f, 0.61f, 0.21f, 0.92f, false)
+                drawUnlit(boxMesh, 0, dx, jarY, -0.18f, 0f, 0f, 0f, 0.024f, jarH, 1.04f, 0.85f, 0.97f, 1.0f, 0.28f, false)
+                drawUnlit(boxMesh, 0, dx, jarY, 0.34f, 0f, 0f, 0f, 0.028f, jarH, 0.024f, 0.95f, 0.99f, 1.0f, 0.62f, false)
+                drawUnlit(boxMesh, 0, dx, topY + 0.01f, 0.34f, 0f, 0f, 0f, 0.050f, 0.055f, 0.065f, 0.83f, 0.61f, 0.21f, 0.92f, false)
             }
         }
 

@@ -1337,12 +1337,12 @@ private fun KiosVnOverlay(
             .fillMaxWidth()
             .alpha(if (isDeparting) 0.78f else 1f)
     ) {
-        // Layer 0 (Bawah): Visual Novel Character Stage behind the dialog card
+        // Layer 0 (Bawah): Bottom-Anchored Visual Novel Character Stage behind the dialog card
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = 148.dp)
-                .size(width = 146.dp, height = 166.dp)
+                .padding(start = 4.dp, bottom = 96.dp)
+                .size(width = 215.dp, height = 248.dp)
                 .zIndex(0f)
                 .graphicsLayer {
                     translationX = reactionX.value
@@ -1355,7 +1355,7 @@ private fun KiosVnOverlay(
         ) {
             Box(
                 modifier = Modifier
-                    .size(134.dp)
+                    .size(185.dp)
                     .align(Alignment.Center)
                     .background(Brush.radialGradient(listOf(auraColor, Color.Transparent)), CircleShape)
             )
@@ -1397,9 +1397,9 @@ private fun KiosVnOverlay(
             borderColor = StudioColors.Brass,
             cornerRadius = 16.dp,
             elevationLip = 3.5.dp,
-            contentPadding = PaddingValues(10.dp)
+            contentPadding = PaddingValues(9.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 // Nameplate & Mood + Patience Hearts
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1434,23 +1434,23 @@ private fun KiosVnOverlay(
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (cust.trustLevel > 0) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDBEAFE)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Langganan Lv.${cust.trustLevel}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
+                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF16324A)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Text("Langganan Lv.${cust.trustLevel}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF93C5FD))
                         }
                     }
                     if (cust.trendMatch) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCFCE7)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Tren Pasar!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF14532D))
+                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF143A26)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Text("Tren Pasar!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF86EFAC))
                         }
                     }
                     if (cust.isPreferred) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFEF3C7)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Incaran Pas!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF78350F))
+                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF452E0D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Text("Incaran Pas!", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
                         }
                     }
                     if (cust.disease != null) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFE4E6)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                            Text("Waspada Sakit", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF881337))
+                        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF4A1822)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Text("Waspada Sakit", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4BE))
                         }
                     }
                 }
