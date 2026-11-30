@@ -1019,7 +1019,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CraftPill(bgColor = StudioColors.HudPill, borderColor = StudioColors.BrassSoft) {
+            CraftPill(bgColor = Color(0xE8281911), borderColor = StudioColors.BrassSoft) {
                 Text(hintText, color = StudioColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

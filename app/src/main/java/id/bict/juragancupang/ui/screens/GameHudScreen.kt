@@ -166,8 +166,8 @@ fun GameHudScreen(vm: GameViewModel) {
                             .widthIn(max = 600.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xD90A222E))
-                            .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(12.dp))
+                            .background(Color(0xEA2D1C13))
+                            .border(1.dp, StudioColors.Brass, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -456,8 +456,8 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(StudioColors.HudPill)
-                        .border(1.dp, StudioColors.HudPillBorder, RoundedCornerShape(12.dp))
+                        .background(Color(0xE024160F))
+                        .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(12.dp))
                         .padding(horizontal = 9.dp, vertical = 7.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -470,8 +470,8 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(if (catActive) StudioColors.Honey else Color(0xFF14313E))
-                                .border(1.dp, if (catActive) Color(0xFFFFE5A0) else StudioColors.HudPillBorder, RoundedCornerShape(999.dp))
+                                .background(if (catActive) StudioColors.Honey else StudioColors.CabinetBot)
+                                .border(1.dp, if (catActive) Color(0xFFFFE5A0) else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
                                 .clickable {
                                     if (st.labCatalystStock <= 0) vm.showToast("Stok Katalis habis — beli di Toko!")
                                     else {
@@ -496,7 +496,7 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                             vm.openModal(ActiveModal.QUICK_PAIR)
                         }
                         if (adults.size == 2) {
-                            CraftButton("Prediksi F1", tone = CraftTone.PAPER, fontSize = 11.sp, minHeight = 36.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) {
+                            CraftButton("Prediksi F1", tone = CraftTone.WOOD, fontSize = 11.sp, minHeight = 36.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) {
                                 vm.openModal(ActiveModal.BREEDING_PREDICT)
                             }
                             if (tank.breedingPhase == "SEPARATED_CHIMNEY" || tank.breedingPhase == "READY_TO_RELEASE") {
@@ -532,8 +532,8 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(StudioColors.HudPill)
-                        .border(1.dp, StudioColors.HudPillBorder, RoundedCornerShape(12.dp))
+                        .background(Color(0xE024160F))
+                        .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(12.dp))
                         .padding(horizontal = 9.dp, vertical = 7.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -583,8 +583,8 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                                 Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(if (isActive) StudioColors.Honey else Color(0xFF15313D))
-                                        .border(1.dp, if (isActive) StudioColors.WoodDark else StudioColors.HudPillBorder, RoundedCornerShape(999.dp))
+                                        .background(if (isActive) StudioColors.Honey else StudioColors.CabinetBot)
+                                        .border(1.dp, if (isActive) StudioColors.WoodDark else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
                                         .clickable {
                                             vm.audio.playSfx("click")
                                             vm.activeCustomerId = c.id
@@ -610,8 +610,8 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
             val activeFish = fishesInTank.find { it.id == st.selectedFishId } ?: fishesInTank.first()
             val sickAny = fishesInTank.any { it.disease != null }
             CraftPill(
-                bgColor = StudioColors.HudPill,
-                borderColor = if (sickAny) StudioColors.Coral else StudioColors.HudPillBorder,
+                bgColor = Color(0xE024160F),
+                borderColor = if (sickAny) StudioColors.Coral else StudioColors.BrassSoft,
                 minHeight = 36.dp,
                 modifier = Modifier.clickable { vm.selectFish(activeFish.id, openInspector = true) }
             ) {

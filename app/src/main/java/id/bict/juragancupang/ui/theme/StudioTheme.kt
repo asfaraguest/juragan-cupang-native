@@ -170,7 +170,7 @@ fun JuraganCupangTheme(content: @Composable () -> Unit) {
 fun CraftButton(
     text: String,
     modifier: Modifier = Modifier,
-    tone: CraftTone = CraftTone.PAPER,
+    tone: CraftTone = CraftTone.WOOD,
     enabled: Boolean = true,
     fontSize: TextUnit = 12.5.sp,
     minHeight: Dp = 42.dp,
@@ -255,8 +255,8 @@ fun CraftButton(
 @Composable
 fun CraftCard(
     modifier: Modifier = Modifier,
-    bgColor: Color = StudioColors.GlassCard,
-    borderColor: Color = StudioColors.GlassBorder,
+    bgColor: Color = StudioColors.CabinetMid,
+    borderColor: Color = StudioColors.BrassSoft,
     cornerRadius: Dp = 14.dp,
     elevationLip: Dp = 2.dp,
     contentPadding: PaddingValues = PaddingValues(12.dp),

@@ -111,8 +111,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                     ) {
                         vm.toastMsg?.let { msg ->
                             CraftCard(
-                                bgColor = Color(0xF50A2332),
-                                borderColor = StudioColors.Sky.copy(alpha = 0.85f),
+                                bgColor = Color(0xF5281911),
+                                borderColor = StudioColors.Brass,
                                 cornerRadius = 999.dp,
                                 elevationLip = 2.dp,
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
