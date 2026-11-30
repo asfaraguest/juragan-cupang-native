@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -58,113 +59,110 @@ fun MainMenuScreen(vm: GameViewModel) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0x99041018), Color.Transparent, Color.Transparent, Color(0xBB041018))
+                    listOf(Color(0x88041018), Color.Transparent, Color.Transparent, Color(0xAA0A0604))
                 )
             )
             .safeDrawingPadding()
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        // 1. Top Floating Hero Title Crest (keeps central 3D Betta swimming showcase wide open)
+        // 1. Clean Game Title Crest (keeps center 3D aquarium open & uncluttered)
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .padding(top = 6.dp),
+                .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(58.dp)
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0x5522D3EE), Color(0xCC0A2230))))
-                    .border(1.5.dp, StudioColors.GlassBorderBright, CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0x6622BCE0), Color(0xCC122833))))
+                    .border(1.5.dp, StudioColors.Brass, CircleShape)
                     .padding(6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (mascotBmp != null) {
                     Image(
                         bitmap = mascotBmp,
-                        contentDescription = "Betta Studio 3D Mascot",
+                        contentDescription = "Betta Studio 3D",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xCC0C2E3F))
-                        .border(1.dp, StudioColors.Sky.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 9.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        "SIMULASI AKUARIUM 3D · 50 SPESIES",
-                        color = StudioColors.Sky,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp
-                    )
-                }
                 Text(
                     "Betta Studio 3D",
                     style = TextStyle(
                         fontFamily = AveriaDisplayFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp,
+                        fontSize = 31.sp,
                         color = StudioColors.Ink,
-                        shadow = Shadow(Color(0xCC030D14), offset = androidx.compose.ui.geometry.Offset(0f, 3f), blurRadius = 8f)
+                        shadow = Shadow(Color(0xD9030D14), offset = Offset(0f, 3f), blurRadius = 8f)
                     )
                 )
                 Text(
-                    "Budidaya Genetika · Aquascape · Kontes IBCA",
-                    fontSize = 11.5.sp,
-                    color = StudioColors.Muted,
-                    fontWeight = FontWeight.Medium
+                    "Aquarium Simulator · Genetika · Kontes IBCA",
+                    fontSize = 12.sp,
+                    color = Color(0xFFEBD9BC),
+                    fontWeight = FontWeight.SemiBold,
+                    style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1.5f), blurRadius = 4f))
                 )
             }
         }
 
-        // 2. Bottom Glass Launch Console
+        // 2. Grounded Teak & Brass Aquarium Stand Console
         CraftCard(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .widthIn(max = 440.dp)
+                .widthIn(max = 430.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
-                    translationX = -vm.parallaxX * 6f
-                    translationY = vm.parallaxY * 4f
+                    translationX = -vm.parallaxX * 5f
+                    translationY = vm.parallaxY * 3f
                 },
-            bgColor = StudioColors.GlassDeep,
-            borderColor = StudioColors.GlassBorderBright,
-            cornerRadius = 20.dp,
-            elevationLip = 3.dp,
+            bgColor = StudioColors.CabinetMid,
+            borderColor = StudioColors.Brass,
+            cornerRadius = 18.dp,
+            elevationLip = 3.5.dp,
             contentPadding = PaddingValues(14.dp)
         ) {
-            // Live Telemetry Strip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(StudioColors.GlassSurface)
-                    .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(StudioColors.CabinetBot)
+                    .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 11.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StudioIcons.Trophy(StudioColors.Honey, 16.dp)
-                    Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                    StudioIcons.Trophy(StudioColors.Honey, 15.dp)
+                    Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFF4E0))
                 }
-                Text(
-                    "${if (st.betaUnlimitedCoins) "∞" else st.coins} Koin · ${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = StudioColors.Sky,
-                    style = TextStyle(fontFeatureSettings = "tnum")
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StudioIcons.Coin(StudioColors.Honey, 14.dp)
+                        Text(
+                            if (st.betaUnlimitedCoins) "∞" else "${st.coins}K",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = StudioColors.Honey,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+                    Text(
+                        "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFFD6C4A9),
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
             }
 
             Spacer(Modifier.height(10.dp))
@@ -174,9 +172,9 @@ fun MainMenuScreen(vm: GameViewModel) {
                 tone = CraftTone.HONEY,
                 fontSize = 15.sp,
                 minHeight = 48.dp,
-                contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                leading = { StudioIcons.Play(Color(0xFF1F1205), 18.dp) },
+                leading = { StudioIcons.Play(Color(0xFF261603), 18.dp) },
                 onClick = {
                     vm.audio.playSfx("click")
                     vm.enterGame()
@@ -193,7 +191,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                     text = "Koleksi (${st.unlockedSpecies.size})",
                     tone = CraftTone.WOOD,
                     fontSize = 12.sp,
-                    modifier = Modifier.weight(1.1f),
+                    modifier = Modifier.weight(1.15f),
                     leading = { StudioIcons.Fish(StudioColors.Sky, 15.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
@@ -202,7 +200,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 )
                 CraftButton(
                     text = "Baru",
-                    tone = CraftTone.PAPER,
+                    tone = CraftTone.WOOD,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(0.75f),
                     onClick = {
@@ -212,7 +210,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 )
                 CraftButton(
                     text = "Atur",
-                    tone = CraftTone.PAPER,
+                    tone = CraftTone.WOOD,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(0.75f),
                     onClick = {
@@ -221,14 +219,6 @@ fun MainMenuScreen(vm: GameViewModel) {
                     }
                 )
             }
-
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "v1.0.8 Native · Sentuh air untuk berinteraksi",
-                fontSize = 10.sp,
-                color = StudioColors.Muted,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
         }
     }
 }

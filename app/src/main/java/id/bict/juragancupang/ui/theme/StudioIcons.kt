@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -14,15 +15,96 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Crisp hand-tuned Compose Canvas vector icon kit for native game HUD & navigation. */
+/** Handcrafted Compose Canvas vector icon kit for Betta Studio 3D. */
 object StudioIcons {
+
+    @Composable
+    fun Coin(color: Color = StudioColors.Honey, size: Dp = 17.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val r = this.size.minDimension * 0.45f
+            val c = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
+            drawCircle(Color(0xFF9A6008), radius = r, center = Offset(c.x, c.y + r * 0.12f))
+            drawCircle(color, radius = r, center = c)
+            drawCircle(Color(0xFFFFEEAA), radius = r * 0.72f, center = c, style = Stroke(width = r * 0.14f))
+            drawLine(
+                Color(0xFFFFF7D1),
+                start = Offset(c.x - r * 0.18f, c.y - r * 0.25f),
+                end = Offset(c.x + r * 0.18f, c.y + r * 0.25f),
+                strokeWidth = r * 0.16f,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+
+    @Composable
+    fun Eye(color: Color = StudioColors.Ink, size: Dp = 16.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val p = Path().apply {
+                moveTo(w * 0.10f, h * 0.50f)
+                cubicTo(w * 0.30f, h * 0.20f, w * 0.70f, h * 0.20f, w * 0.90f, h * 0.50f)
+                cubicTo(w * 0.70f, h * 0.80f, w * 0.30f, h * 0.80f, w * 0.10f, h * 0.50f)
+                close()
+            }
+            drawPath(p, color, style = Stroke(width = w * 0.11f, join = StrokeJoin.Round))
+            drawCircle(color, radius = w * 0.14f, center = Offset(w * 0.50f, h * 0.50f))
+        }
+    }
+
+    @Composable
+    fun Jar(color: Color = StudioColors.Ink, size: Dp = 15.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * 0.24f, h * 0.24f),
+                size = Size(w * 0.52f, h * 0.62f),
+                cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+                style = Stroke(width = w * 0.11f)
+            )
+            drawLine(color, Offset(w * 0.28f, h * 0.16f), Offset(w * 0.72f, h * 0.16f), strokeWidth = w * 0.12f, cap = StrokeCap.Round)
+            drawLine(color.copy(alpha = 0.6f), Offset(w * 0.30f, h * 0.44f), Offset(w * 0.70f, h * 0.44f), strokeWidth = w * 0.08f)
+        }
+    }
+
+    @Composable
+    fun Tank(color: Color = StudioColors.Ink, size: Dp = 15.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * 0.12f, h * 0.24f),
+                size = Size(w * 0.76f, h * 0.54f),
+                cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
+                style = Stroke(width = w * 0.11f)
+            )
+            drawLine(color.copy(alpha = 0.65f), Offset(w * 0.16f, h * 0.40f), Offset(w * 0.84f, h * 0.40f), strokeWidth = w * 0.08f)
+            drawCircle(color, radius = w * 0.07f, center = Offset(w * 0.56f, h * 0.58f))
+        }
+    }
+
+    @Composable
+    fun Heart(color: Color = StudioColors.Ink, size: Dp = 15.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val p = Path().apply {
+                moveTo(w * 0.50f, h * 0.82f)
+                cubicTo(w * 0.14f, h * 0.58f, w * 0.14f, h * 0.22f, w * 0.34f, h * 0.22f)
+                cubicTo(w * 0.44f, h * 0.22f, w * 0.50f, h * 0.32f, w * 0.50f, h * 0.36f)
+                cubicTo(w * 0.50f, h * 0.32f, w * 0.56f, h * 0.22f, w * 0.66f, h * 0.22f)
+                cubicTo(w * 0.86f, h * 0.22f, w * 0.86f, h * 0.58f, w * 0.50f, h * 0.82f)
+                close()
+            }
+            drawPath(p, color)
+        }
+    }
 
     @Composable
     fun Pause(color: Color = StudioColors.Ink, size: Dp = 16.dp) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
-            drawRoundRect(color, Offset(w * 0.22f, h * 0.18f), Size(w * 0.20f, h * 0.64f))
-            drawRoundRect(color, Offset(w * 0.58f, h * 0.18f), Size(w * 0.20f, h * 0.64f))
+            drawRoundRect(color, Offset(w * 0.22f, h * 0.18f), Size(w * 0.20f, h * 0.64f), CornerRadius(w * 0.06f, w * 0.06f))
+            drawRoundRect(color, Offset(w * 0.58f, h * 0.18f), Size(w * 0.20f, h * 0.64f), CornerRadius(w * 0.06f, w * 0.06f))
         }
     }
 
@@ -70,12 +152,12 @@ object StudioIcons {
     fun Shop(color: Color = StudioColors.WoodDark, size: Dp = 18.dp) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
-            drawRect(color, Offset(w * 0.18f, h * 0.42f), Size(w * 0.64f, h * 0.44f), style = Stroke(width = w * 0.10f))
+            drawRect(color, Offset(w * 0.18f, h * 0.44f), Size(w * 0.64f, h * 0.42f), style = Stroke(width = w * 0.10f))
             val awning = Path().apply {
-                moveTo(w * 0.12f, h * 0.42f)
+                moveTo(w * 0.12f, h * 0.44f)
                 lineTo(w * 0.24f, h * 0.16f)
                 lineTo(w * 0.76f, h * 0.16f)
-                lineTo(w * 0.88f, h * 0.42f)
+                lineTo(w * 0.88f, h * 0.44f)
                 close()
             }
             drawPath(awning, color)
@@ -103,10 +185,11 @@ object StudioIcons {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val s = w * 0.28f
-            drawRect(color, Offset(w * 0.17f, h * 0.17f), Size(s, s))
-            drawRect(color, Offset(w * 0.55f, h * 0.17f), Size(s, s))
-            drawRect(color, Offset(w * 0.17f, h * 0.55f), Size(s, s))
-            drawRect(color, Offset(w * 0.55f, h * 0.55f), Size(s, s))
+            val r = CornerRadius(w * 0.06f, w * 0.06f)
+            drawRoundRect(color, Offset(w * 0.17f, h * 0.17f), Size(s, s), r)
+            drawRoundRect(color, Offset(w * 0.55f, h * 0.17f), Size(s, s), r)
+            drawRoundRect(color, Offset(w * 0.17f, h * 0.55f), Size(s, s), r)
+            drawRoundRect(color, Offset(w * 0.55f, h * 0.55f), Size(s, s), r)
         }
     }
 
@@ -155,7 +238,7 @@ object StudioIcons {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val sw = w * 0.15f
-            drawLine(color, Offset(w * 0.22f, h * 0.22f), Offset(w * 0.78f, h * 0.78f), strokeWidth = sw, cap = StrokeCap.Round, )
+            drawLine(color, Offset(w * 0.22f, h * 0.22f), Offset(w * 0.78f, h * 0.78f), strokeWidth = sw, cap = StrokeCap.Round)
             drawLine(color, Offset(w * 0.78f, h * 0.22f), Offset(w * 0.22f, h * 0.78f), strokeWidth = sw, cap = StrokeCap.Round)
         }
     }

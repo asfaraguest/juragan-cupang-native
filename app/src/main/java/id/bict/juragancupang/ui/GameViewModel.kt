@@ -81,6 +81,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var activePopover by mutableStateOf(ActivePopover.NONE)
     var inspVisible by mutableStateOf(false)
     var inspTab by mutableStateOf("care")
+    var hudHidden by mutableStateOf(false)
     var toastMsg by mutableStateOf<String?>(null)
         private set
     var superuserUnlocked by mutableStateOf(false)
@@ -370,6 +371,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screenMode = ScreenMode.PLAYING
         activeModal = ActiveModal.NONE
         activePopover = ActivePopover.NONE
+        hudHidden = false
         syncSceneBgm()
         notifyUiChanged()
     }
@@ -380,6 +382,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         activeModal = ActiveModal.NONE
         activePopover = ActivePopover.NONE
         inspVisible = false
+        hudHidden = false
         syncSceneBgm()
         notifyUiChanged()
     }
@@ -693,6 +696,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             return true
         }
         if (screenMode == ScreenMode.PLAYING) {
+            if (hudHidden) {
+                hudHidden = false
+                return true
+            }
             if (inspVisible) {
                 inspVisible = false
                 return true
