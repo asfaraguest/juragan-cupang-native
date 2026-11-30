@@ -1206,78 +1206,39 @@ private fun DrawScope.renderPondCutaway(
     biomeBmp: ImageBitmap?
 ) {
     val wtPx = h * waterTop
+    if (biomeBmp != null) {
+        // Aspect-fill (crop) HD biome illustration at full clarity, aligned to waterline
+        val bw = biomeBmp.width.toFloat().coerceAtLeast(1f)
+        val bh = biomeBmp.height.toFloat().coerceAtLeast(1f)
+        val scale = max(w / bw, h / bh)
+        val dstW = (bw * scale).roundToInt()
+        val dstH = (bh * scale).roundToInt()
+        val offX = ((w - dstW) * 0.5f).roundToInt()
+        val offY = (wtPx - dstH * waterTop).roundToInt().coerceIn((h - dstH).roundToInt().coerceAtMost(0), 0)
+        drawImage(biomeBmp, dstOffset = IntOffset(offX, offY), dstSize = IntSize(dstW, dstH), alpha = 1.0f)
+
+        // Subtle animated underwater sunbeams (keeps HD art crisp without washing it out)
+        for (b in 0..2) {
+            val bx = w * (0.24f + b * 0.25f) + sin(t * 0.6f + b) * 14f
+            val beam = Path().apply {
+                moveTo(bx - 24f, wtPx); lineTo(bx + 24f, wtPx)
+                lineTo(bx + 92f, h * 0.90f); lineTo(bx + 18f, h * 0.90f); close()
+            }
+            drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent), startY = wtPx, endY = h * 0.90f))
+        }
+        // Soft bottom contrast vignette for tactile controls
+        drawRect(
+            brush = Brush.verticalGradient(listOf(Color.Transparent, Color(0x8806121A)), startY = h * 0.78f, endY = h),
+            topLeft = Offset(0f, h * 0.78f),
+            size = Size(w, h * 0.22f)
+        )
+        drawLine(Color(0x77E0F7FA), start = Offset(0f, wtPx), end = Offset(w, wtPx), strokeWidth = 2.5f)
+        return
+    }
+
     drawRect(Brush.verticalGradient(listOf(pal.skyTop, pal.skyBot), startY = 0f, endY = wtPx))
     drawCircle(pal.sun.copy(alpha = 0.28f), radius = minOf(w, h) * 0.14f, center = Offset(w * 0.80f, wtPx * 0.35f))
-
-    val hPath = Path().apply {
-        moveTo(0f, wtPx)
-        lineTo(0f, wtPx * 0.72f)
-        quadraticTo(w * 0.25f, wtPx * 0.45f, w * 0.50f, wtPx * 0.72f)
-        quadraticTo(w * 0.75f, wtPx * 0.48f, w, wtPx * 0.68f)
-        lineTo(w, wtPx); close()
-    }
-    drawPath(hPath, pal.hill1)
-
-    val bushCount = if (biomeId == "PADDY") 9 else 6
-    for (i in 0 until bushCount) {
-        val bx = w * (i.toFloat() / max(1, bushCount - 1))
-        val br = if (biomeId == "PADDY") 46f else 74f
-        drawCircle(pal.hill2.copy(alpha = 0.88f), radius = br, center = Offset(bx, wtPx - br * 0.2f))
-    }
-
-    if (biomeBmp != null) {
-        drawImage(biomeBmp, dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.24f)
-    }
-
     drawRect(brush = Brush.verticalGradient(listOf(pal.waterTop, pal.waterBot), startY = wtPx, endY = h), topLeft = Offset(0f, wtPx), size = Size(w, h - wtPx))
-
-    for (b in 0..2) {
-        val bx = w * (0.24f + b * 0.24f) + sin(t * 0.6f + b) * 14f
-        val beam = Path().apply {
-            moveTo(bx - 28f, wtPx); lineTo(bx + 28f, wtPx)
-            lineTo(bx + 110f, h * 0.90f); lineTo(bx + 20f, h * 0.90f); close()
-        }
-        drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.Transparent), startY = wtPx, endY = h * 0.90f))
-    }
-
-    val bedY = h * 0.88f
-    val bedPath = Path().apply {
-        moveTo(0f, bedY + 10f)
-        quadraticTo(w * 0.30f, bedY - 18f, w * 0.55f, bedY + 4f)
-        quadraticTo(w * 0.80f, bedY - 14f, w, bedY + 6f)
-        lineTo(w, h); lineTo(0f, h); close()
-    }
-    drawPath(bedPath, Brush.verticalGradient(listOf(pal.mudTop, pal.mudBot), startY = bedY - 18f, endY = h))
-
-    for (i in 0..7) {
-        val rx = w * (0.10f + i * 0.115f)
-        val sway = sin(t * 1.8f + i * 0.9f) * 14f
-        val reedPath = Path().apply {
-            moveTo(rx, bedY + 6f)
-            quadraticTo(rx + sway * 0.5f, bedY - 48f, rx + sway, bedY - 92f - (i % 3) * 22f)
-        }
-        drawPath(reedPath, pal.reed.copy(alpha = 0.72f), style = Stroke(width = 7f, cap = StrokeCap.Round))
-    }
-
-    val leftBank = Path().apply {
-        moveTo(0f, wtPx - 24f)
-        quadraticTo(w * 0.09f, wtPx + 20f, w * 0.055f, h * 0.88f)
-        lineTo(0f, h); close()
-    }
-    drawPath(leftBank, pal.earthDark)
-
-    val rightBank = Path().apply {
-        moveTo(w, wtPx - 24f)
-        quadraticTo(w * 0.91f, wtPx + 20f, w * 0.945f, h * 0.88f)
-        lineTo(w, h); close()
-    }
-    drawPath(rightBank, pal.earthDark)
-
-    for (lxRatio in listOf(0.16f, 0.82f)) {
-        val lx = w * lxRatio
-        drawOval(Color(0xFF228B4E), topLeft = Offset(lx - 26f, wtPx - 6f), size = Size(52f, 12f))
-    }
-    drawCircle(Color(0xFFF472B6), radius = 8f, center = Offset(w * 0.82f, wtPx - 8f))
     drawLine(Color(0x99E0F7FA), start = Offset(0f, wtPx), end = Offset(w, wtPx), strokeWidth = 3f)
 }
 
