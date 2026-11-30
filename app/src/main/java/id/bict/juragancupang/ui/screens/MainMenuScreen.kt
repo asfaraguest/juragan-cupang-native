@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -49,7 +48,7 @@ import id.bict.juragancupang.ui.theme.StudioIcons
 fun MainMenuScreen(vm: GameViewModel) {
     val _tick = vm.uiTick
     val st = vm.state
-    val mascotBmp = remember { vm.getAssetBitmap("game/ui/mascot_crowntail_abyssal_alien.png") }
+    val mascotBmp = remember { vm.getAssetImageBitmap("game/ui/mascot_crowntail_abyssal_alien.png") }
 
     val lvl = GameSimulation.getJuraganLevel(st)
     val hasProgress = st.xp > 0 || st.fishes.size > 4 || st.tutorialDone
@@ -86,7 +85,7 @@ fun MainMenuScreen(vm: GameViewModel) {
             ) {
                 if (mascotBmp != null) {
                     Image(
-                        bitmap = mascotBmp.asImageBitmap(),
+                        bitmap = mascotBmp,
                         contentDescription = "Betta Studio 3D Mascot",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
@@ -174,6 +173,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
                 tone = CraftTone.HONEY,
                 fontSize = 15.sp,
+                minHeight = 48.dp,
                 contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
                 modifier = Modifier.fillMaxWidth(),
                 leading = { StudioIcons.Play(Color(0xFF1F1205), 18.dp) },

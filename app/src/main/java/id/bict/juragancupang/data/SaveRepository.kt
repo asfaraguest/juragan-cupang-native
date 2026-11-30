@@ -35,9 +35,15 @@ class SaveRepository(private val saveDir: File) {
 
     fun save(state: GameState) {
         try {
-            if (!saveDir.exists()) saveDir.mkdirs()
             state.lastSavedAt = System.currentTimeMillis()
-            val serialized = json.encodeToString(state)
+            writeSerialized(json.encodeToString(state))
+        } catch (_: Exception) {
+        }
+    }
+
+    fun writeSerialized(serialized: String) {
+        try {
+            if (!saveDir.exists()) saveDir.mkdirs()
             tmpFile.writeText(serialized, Charsets.UTF_8)
             if (saveFile.exists()) {
                 saveFile.copyTo(bakFile, overwrite = true)

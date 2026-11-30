@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import id.bict.juragancupang.audio.AudioEngine
@@ -27,9 +29,13 @@ import id.bict.juragancupang.render.RenderFishSnapshot
 import id.bict.juragancupang.render.RenderFrameSnapshot
 import id.bict.juragancupang.render.SpriteMutator
 import id.bict.juragancupang.render.TankGLRenderer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -66,6 +72,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // Reactive UI State
     var uiTick by mutableIntStateOf(0)
+        private set
+    var hudTick by mutableIntStateOf(0)
         private set
     var screenMode by mutableStateOf(ScreenMode.MENU)
         private set
@@ -106,6 +114,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var hudAccum = 0f
     private var toastClearAtMs = 0L
 
+    private val imageBitmapCache = ConcurrentHashMap<String, ImageBitmap>()
+    private val saveSignal = Channel<Unit>(Channel.CONFLATED)
+
     init {
         val loaded = saveRepo.load() ?: GameSimulation.createNewState()
         sim = GameSimulation(loaded)
@@ -123,7 +134,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             x = 0.58f, y = 0.52f, z = 0.36f,
             customSpritePath = "game/ui/mascot_crowntail_abyssal_alien.png",
             customDepthPath = "game/ui/mascot_crowntail_abyssal_alien_depth.png",
-            customBodyScale = 1.32f
+            customBodyScale = 1.02f
         ).apply {
             tail = "CROWNTAIL"
             pri = "OBSIDIAN_AURORA"
@@ -134,13 +145,46 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         syncSceneBgm()
+        startBackgroundSaveWorker()
         startFrameLoop()
+    }
+
+    private fun startBackgroundSaveWorker() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val jsonFmt = kotlinx.serialization.json.Json {
+                ignoreUnknownKeys = true
+                encodeDefaults = true
+                prettyPrint = false
+            }
+            for (sig in saveSignal) {
+                // Serialize on Default/Main-safe snapshot, then write on IO without stalling UI clicks
+                val encoded = withContext(Dispatchers.Main) {
+                    sim.state.lastSavedAt = System.currentTimeMillis()
+                    runCatching { jsonFmt.encodeToString(kotlinx.serialization.serializer<GameState>(), sim.state) }.getOrNull()
+                }
+                if (encoded != null) {
+                    withContext(Dispatchers.IO) {
+                        saveRepo.writeSerialized(encoded)
+                    }
+                }
+                delay(250L)
+            }
+        }
+    }
+
+    fun requestSave() {
+        saveSignal.trySend(Unit)
     }
 
     val state: GameState get() = sim.state
 
     fun notifyUiChanged() {
         uiTick++
+        hudTick++
+    }
+
+    fun notifyHudTick() {
+        hudTick++
     }
 
     fun showToast(msg: String) {
@@ -246,11 +290,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                                 if (activeCustomerId == null || (sim.state.shopCustomers.none { it.id == activeCustomerId } && departingNpcs.none { it.cust.id == activeCustomerId })) {
                                     activeCustomerId = sim.state.shopCustomers.firstOrNull()?.id
                                 }
-                                notifyUiChanged()
+                                // Refresh lightweight live HUD/timers without forcing heavy static modals to recompose
+                                notifyHudTick()
                             }
                             if (saveAccum >= 1.5f) {
                                 saveAccum = 0f
-                                saveRepo.save(sim.state)
+                                requestSave()
                             }
                         }
                     }
@@ -328,7 +373,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun showMenu() {
-        saveRepo.save(sim.state)
+        requestSave()
         screenMode = ScreenMode.MENU
         activeModal = ActiveModal.NONE
         activePopover = ActivePopover.NONE
@@ -359,7 +404,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         sim.resetState(fresh)
         audio.enabled = fresh.soundEnabled
         audio.setMusicEnabledState(fresh.musicEnabled)
-        saveRepo.save(fresh)
+        requestSave()
         activeCustomerId = null
         inspVisible = false
         activeModal = ActiveModal.NONE
@@ -466,7 +511,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val spId = expSpeciesId ?: return
         val res = sim.completeHabitatExpedition(spId, loot)
         expResult = res
-        saveRepo.save(sim.state)
+        requestSave()
         audio.playSfx("fanfare")
         notifyUiChanged()
     }
@@ -479,7 +524,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }.joinToString(", ")
         expFailReason = "Jaring serok putus sebelum menangkap target Wild Betta!" +
             if (foodNote.isNotEmpty()) " Pakan terbawa pulang: $foodNote." else ""
-        saveRepo.save(sim.state)
+        requestSave()
         notifyUiChanged()
     }
 
@@ -487,7 +532,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val res = action()
         if (res.ok && sfxOnOk != null) audio.playSfx(sfxOnOk)
         showToast(res.msg)
-        saveRepo.save(sim.state)
+        requestSave()
         notifyUiChanged()
     }
 
@@ -544,7 +589,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         showToast(res.msg)
-        saveRepo.save(sim.state)
+        requestSave()
         notifyUiChanged()
     }
 
@@ -554,7 +599,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             audio.playSfx(if (report.win) "fanfare" else "coin")
         }
         showToast(report.msg)
-        saveRepo.save(sim.state)
+        requestSave()
         notifyUiChanged()
         return report
     }
@@ -595,8 +640,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun getFishBitmap(fish: FishEntity?): Bitmap? =
         SpriteMutator.resolveFishBitmap(getApplication<Application>().assets, fish)
 
+    fun getFishImageBitmap(fish: FishEntity?): ImageBitmap? {
+        val sig = SpriteMutator.getMutantSignature(fish)
+        imageBitmapCache[sig]?.let { return it }
+        val bmp = getFishBitmap(fish) ?: return null
+        return bmp.asImageBitmap().also { imageBitmapCache[sig] = it }
+    }
+
     fun getAssetBitmap(path: String): Bitmap? =
         SpriteMutator.loadAssetBitmap(getApplication<Application>().assets, path)
+
+    fun getAssetImageBitmap(path: String): ImageBitmap? {
+        imageBitmapCache[path]?.let { return it }
+        val bmp = getAssetBitmap(path) ?: return null
+        return bmp.asImageBitmap().also { imageBitmapCache[path] = it }
+    }
 
     override fun onCleared() {
         saveRepo.save(sim.state)

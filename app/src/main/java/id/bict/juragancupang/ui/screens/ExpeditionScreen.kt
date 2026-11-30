@@ -282,7 +282,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
             for (sp in row.list) {
                 val info = HabitatCatalog.getHabitatInfo(sp.id)
                 val won = HabitatCatalog.isExpeditionWon(sp.id, st)
-                val spBmp = vm.getAssetBitmap("game/bettas/${sp.id}.png")
+                val spBmp = vm.getAssetImageBitmap("game/bettas/${sp.id}.png")
                 CraftCard(
                     bgColor = if (row.unlocked) StudioColors.GlassCard else StudioColors.GlassDeep,
                     borderColor = if (won) StudioColors.Leaf.copy(alpha = 0.65f) else StudioColors.GlassBorder,
@@ -299,7 +299,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                         ) {
                             if (spBmp != null) {
                                 Image(
-                                    bitmap = spBmp.asImageBitmap(),
+                                    bitmap = spBmp,
                                     contentDescription = sp.name,
                                     modifier = Modifier.fillMaxSize().padding(4.dp).alpha(if (row.unlocked) 1f else 0.45f),
                                     contentScale = ContentScale.Fit,

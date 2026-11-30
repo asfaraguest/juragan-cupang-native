@@ -268,8 +268,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             if (t <= 0f) continue
             val hx = ox + dx * t
             val hy = oy + dy * t
-            val halfW = 1.24f * vs.lastScale * 0.40f
-            val halfH = 0.93f * vs.lastScale * 0.34f
+            val halfW = max(0.28f, 1.24f * vs.lastScale * 0.45f)
+            val halfH = max(0.24f, 0.93f * vs.lastScale * 0.40f)
             if (abs(hx - vs.lastWx) <= halfW && abs(hy - vs.lastWy) <= halfH) {
                 return f.id
             }
@@ -829,14 +829,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
 
             val sp = SpeciesCatalog.getSpecies(f.speciesId)
-            val portraitFactor = if (isPortrait) 0.74f else 0.92f
+            val portraitFactor = if (isPortrait) 0.50f else 0.68f
             val depthScale = 1.0f + wz * 0.14f
             val stageFactor = when (f.stage) {
-                "FRY" -> 0.44f
-                "JUVENILE" -> portraitFactor * 0.76f
+                "FRY" -> 0.28f
+                "JUVENILE" -> portraitFactor * 0.72f
                 else -> portraitFactor
             }
-            val baseBodyScale = f.customBodyScale ?: max(0.75f, sp.bodyScale)
+            val baseBodyScale = f.customBodyScale ?: max(0.72f, sp.bodyScale)
             val scale = stageFactor * baseBodyScale * crowdScale * depthScale
 
             vs.lastWx = wx; vs.lastWy = wy; vs.lastWz = wz; vs.lastScale = scale
@@ -847,7 +847,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             drawUnlit(
                 shadowCircle, 0,
                 wx, -1.46f, wz.coerceIn(-1.6f, 0.4f), -90f, 0f, 0f,
-                scale * (1.1f - hNorm * 0.3f), scale * 0.45f, 1f,
+                scale * (1.05f - hNorm * 0.3f), scale * 0.42f, 1f,
                 0.05f, 0.14f, 0.18f, 0.22f * (1.0f - hNorm * 0.55f),
                 additive = false
             )
@@ -855,8 +855,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // Golden Selection Halo (additive blend behind fish, no depth write)
             val isSelected = snap.selectedFishId != null && f.id == snap.selectedFishId
             if (isSelected) {
-                val hScale = scale * (0.96f + sin(elapsed * 2.8f) * 0.05f)
-                drawUnlit(haloPlane, haloTexId, wx, wy, wz - 0.04f, 0f, 0f, 0f, hScale, hScale, 1f, 1f, 1f, 1f, 0.76f, additive = true)
+                val hScale = scale * (0.86f + sin(elapsed * 2.8f) * 0.04f)
+                drawUnlit(haloPlane, haloTexId, wx, wy, wz - 0.04f, 0f, 0f, 0f, hScale, hScale, 1f, 0.72f, 0.72f, 0.72f, 0.72f, additive = true)
             }
             GLES30.glDepthMask(true)
             GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)

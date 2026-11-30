@@ -2,6 +2,7 @@ package id.bict.juragancupang.ui.theme
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -148,14 +150,15 @@ fun CraftButton(
     tone: CraftTone = CraftTone.PAPER,
     enabled: Boolean = true,
     fontSize: TextUnit = 12.5.sp,
+    minHeight: Dp = 38.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
     leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val lipHeight by animateDpAsState(targetValue = if (pressed && enabled) 1.dp else 2.5.dp, label = "btnLip")
-    val scale by animateFloatAsState(targetValue = if (pressed && enabled) 0.97f else 1f, label = "btnScale")
+    val lipHeight by animateDpAsState(targetValue = if (pressed && enabled) 1.dp else 3.dp, animationSpec = tween(durationMillis = 45), label = "btnLip")
+    val scale by animateFloatAsState(targetValue = if (pressed && enabled) 0.96f else 1f, animationSpec = tween(durationMillis = 45), label = "btnScale")
 
     val bgTop = if (enabled) tone.bgTop else Color(0xFF1B303D)
     val bgBot = if (enabled) tone.bgBottom else Color(0xFF13242E)
@@ -174,6 +177,7 @@ fun CraftButton(
     ) {
         Box(
             modifier = Modifier
+                .defaultMinSize(minHeight = minHeight)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
                 .drawBehind {
@@ -302,7 +306,7 @@ fun StatBar(
     barColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val pct by animateFloatAsState(targetValue = (value / maxVal).coerceIn(0f, 1f), label = "statPct")
+    val pct by animateFloatAsState(targetValue = (value / maxVal).coerceIn(0f, 1f), animationSpec = tween(durationMillis = 110), label = "statPct")
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),

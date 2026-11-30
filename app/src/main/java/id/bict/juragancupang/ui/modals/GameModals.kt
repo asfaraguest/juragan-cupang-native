@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,8 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -113,28 +115,28 @@ fun PauseOverlay(vm: GameViewModel) {
                 )
             }
             Spacer(Modifier.height(12.dp))
-            CraftButton("Lanjutkan Permainan", tone = CraftTone.LEAF, fontSize = 14.sp, modifier = Modifier.fillMaxWidth()) {
+            CraftButton("Lanjutkan Permainan", tone = CraftTone.LEAF, fontSize = 14.sp, minHeight = 46.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.audio.playSfx("click")
                 vm.resumeGame()
             }
             Spacer(Modifier.height(8.dp))
-            CraftButton("Simpan Progres Sekarang", tone = CraftTone.SKY, modifier = Modifier.fillMaxWidth()) {
+            CraftButton("Simpan Progres Sekarang", tone = CraftTone.SKY, minHeight = 44.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.audio.playSfx("coin")
-                vm.saveRepo.save(st)
+                vm.requestSave()
                 vm.showToast("Progres studio berhasil disimpan!")
                 vm.resumeGame()
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CraftButton("Pengaturan", tone = CraftTone.WOOD, modifier = Modifier.weight(1f)) {
+                CraftButton("Pengaturan", tone = CraftTone.WOOD, minHeight = 44.dp, modifier = Modifier.weight(1f)) {
                     vm.openModal(ActiveModal.SETTINGS)
                 }
-                CraftButton("Panduan", tone = CraftTone.PAPER, modifier = Modifier.weight(1f)) {
+                CraftButton("Panduan", tone = CraftTone.PAPER, minHeight = 44.dp, modifier = Modifier.weight(1f)) {
                     vm.openModal(ActiveModal.GUIDE)
                 }
             }
             Spacer(Modifier.height(8.dp))
-            CraftButton("Simpan & Ke Menu Utama", tone = CraftTone.CORAL, modifier = Modifier.fillMaxWidth()) {
+            CraftButton("Simpan & Ke Menu Utama", tone = CraftTone.CORAL, minHeight = 44.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.audio.playSfx("click")
                 vm.showMenu()
             }
@@ -144,7 +146,6 @@ fun PauseOverlay(vm: GameViewModel) {
 
 @Composable
 fun ModalContainer(vm: GameViewModel) {
-    val _tick = vm.uiTick
     if (vm.activeModal == ActiveModal.NONE) return
 
     val title = when (vm.activeModal) {
@@ -207,7 +208,7 @@ fun ModalContainer(vm: GameViewModel) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Box(modifier = Modifier.weight(1f, fill = false)) {
                 when (vm.activeModal) {
                     ActiveModal.SHOP -> ShopModalBody(vm)
                     ActiveModal.MISSIONS -> MissionsModalBody(vm)
@@ -248,18 +249,40 @@ private fun ModalProgressBar(progress: Float, barColor: Color = StudioColors.Lea
 
 @Composable
 private fun ShopModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val st = vm.state
     val grayFilter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val normalizedTab = when (vm.shopTab) {
+        "FOOD", "CARE" -> "MEDS"
+        else -> vm.shopTab
+    }
+
+    val filteredSpecies = remember(vm.shopGroupFilter, vm.shopRarityFilter, normalizedTab) {
+        if (normalizedTab != "FISH") emptyList()
+        else SpeciesCatalog.SPECIES_LIST.filter { sp ->
+            val grpOk = vm.shopGroupFilter == "ALL" || sp.group == vm.shopGroupFilter
+            val rIdx = SpeciesCatalog.RARITY_ORDER.indexOf(sp.rarity)
+            val rarOk = when (vm.shopRarityFilter) {
+                "RARE_PLUS" -> rIdx >= 2
+                "EPIC_PLUS" -> rIdx >= 3
+                "LEGENDARY" -> sp.rarity == "LEGENDARY"
+                "ALL" -> true
+                else -> sp.rarity == vm.shopRarityFilter
+            }
+            grpOk && rarOk
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val totalFood = st.foodStock.values.sum()
         if (st.coins < 25 && totalFood <= 0) {
-            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +45K)", tone = CraftTone.HONEY, modifier = Modifier.fillMaxWidth()) {
+            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +45K)", tone = CraftTone.HONEY, minHeight = 42.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.runAndToast({ vm.sim.claimEmergencyAid() }, "coin")
             }
         }
 
-        // Quick Pakan & Katalis Bar (always accessible at top of Toko like HTML)
+        // Quick Pakan & Katalis Bar (always accessible at top of Toko)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -269,24 +292,28 @@ private fun ShopModalBody(vm: GameViewModel) {
                 .padding(8.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Stok Cepat Pakan & Bio-Lab", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Stok Cepat Pakan & Bio-Lab", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                    Text(
+                        if (st.betaUnlimitedCoins) "Koin: ∞" else "Koin: ${st.coins}K",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = StudioColors.Honey,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (spec in GameSimulation.FOOD_SPECS.values) {
                         val qty = st.foodStock[spec.id] ?: 0
-                        CraftButton("${spec.label} ($qty) · +5/${spec.cost}K", tone = CraftTone.LEAF, fontSize = 10.sp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
+                        CraftButton("${spec.label} ($qty) · +5/${spec.cost}K", tone = CraftTone.LEAF, fontSize = 10.sp, minHeight = 36.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
                             vm.runAndToast({ vm.sim.buyFood(spec.id, 5) }, "coin")
                         }
                     }
-                    CraftButton("Katalis (${st.labCatalystStock}) · 180K", tone = CraftTone.HONEY, fontSize = 10.sp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
+                    CraftButton("Katalis (${st.labCatalystStock}) · 180K", tone = CraftTone.HONEY, fontSize = 10.sp, minHeight = 36.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
                         vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
                     }
                 }
             }
-        }
-
-        val normalizedTab = when (vm.shopTab) {
-            "FOOD", "CARE" -> "MEDS"
-            else -> vm.shopTab
         }
 
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -296,161 +323,175 @@ private fun ShopModalBody(vm: GameViewModel) {
                 "ITEMS" to "Rak & Alat",
                 "PLANTS" to "Tanaman Air"
             )) {
-                CraftButton(lbl, tone = if (normalizedTab == id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 11.sp) {
+                CraftButton(lbl, tone = if (normalizedTab == id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 11.sp, minHeight = 38.dp) {
                     vm.shopTab = id
                 }
             }
         }
 
-        when (normalizedTab) {
-            "MEDS" -> {
-                Text("Obat Karantina & Pakan Tambahan", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                for (med in ShopCatalog.MEDICINE_ITEMS) {
-                    val stock = st.medStock[med.id] ?: 0
-                    CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${med.name} (Stok: $stock)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text(med.desc, fontSize = 11.sp, color = StudioColors.Muted)
-                            }
-                            CraftButton("Beli ${med.price}K", tone = CraftTone.SKY, fontSize = 11.sp) {
-                                vm.runAndToast({ vm.sim.buyMedicine(med.id) }, "coin")
-                            }
-                        }
-                    }
-                }
-                for (spec in GameSimulation.FOOD_SPECS.values) {
-                    val stock = st.foodStock[spec.id] ?: 0
-                    CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${spec.label} (+5 porsi · Stok: $stock)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("Kenyang +${spec.hungerGain.toInt()} · Sehat +${spec.heal.toInt()} · Warna +${spec.colorBoost.toInt()}", fontSize = 11.sp, color = StudioColors.Muted)
-                            }
-                            CraftButton("${spec.cost}K", tone = CraftTone.LEAF, fontSize = 11.sp) {
-                                vm.runAndToast({ vm.sim.buyFood(spec.id, 5) }, "coin")
-                            }
-                        }
-                    }
-                }
-                CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Katalis Bio-Lab (Stok: ${st.labCatalystStock})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Melipatgandakan peluang mutasi nyata & 6 varian fiksi saat breeding.", fontSize = 11.sp, color = StudioColors.Muted)
-                        }
-                        CraftButton("180K", tone = CraftTone.HONEY, fontSize = 11.sp) {
-                            vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
-                        }
+        if (normalizedTab == "FISH") {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (g in SpeciesCatalog.SPECIES_GROUPS) {
+                    CraftButton(g.label, tone = if (vm.shopGroupFilter == g.id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                        vm.shopGroupFilter = g.id
                     }
                 }
             }
-            "ITEMS" -> {
-                for (item in ShopCatalog.SOLITER_ITEMS) {
-                    val isExpand = item.id == "soliter_rack_expand"
-                    val owned = if (isExpand) st.soliterLevel >= item.maxQty else item.id in st.ownedItems
-                    val countNote = if (isExpand) " (Lv.${st.soliterLevel}/${item.maxQty})" else ""
-                    CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${item.name}$countNote", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("${item.desc} · [${item.effectLabel}]", fontSize = 11.sp, color = StudioColors.Muted)
-                            }
-                            CraftButton(if (owned) "Maks/Terpasang" else "${item.price}K", tone = if (owned) CraftTone.PAPER else CraftTone.HONEY, enabled = !owned, fontSize = 11.sp) {
-                                vm.runAndToast({ vm.sim.buySoliterItem(item.id) }, "coin")
-                            }
-                        }
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for ((rf, lbl) in listOf("ALL" to "Semua Rarity", "RARE_PLUS" to "Rare+", "EPIC_PLUS" to "Epic+", "LEGENDARY" to "Legendary")) {
+                    CraftButton(lbl, tone = if (vm.shopRarityFilter == rf) CraftTone.SKY else CraftTone.PAPER, fontSize = 10.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                        vm.shopRarityFilter = rf
                     }
                 }
             }
-            "PLANTS" -> {
-                for (plant in ShopCatalog.AQUATIC_PLANTS) {
-                    val owned = plant.id in st.ownedPlants
-                    CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${plant.name} (${plant.sci})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("${plant.desc} · [${plant.effectLabel}]", fontSize = 11.sp, color = StudioColors.Muted)
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when (normalizedTab) {
+                "MEDS" -> {
+                    item {
+                        Text("Obat Karantina & Pakan Tambahan", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    items(ShopCatalog.MEDICINE_ITEMS, key = { it.id }) { med ->
+                        val stock = st.medStock[med.id] ?: 0
+                        CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("${med.name} (Stok: $stock)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(med.desc, fontSize = 11.sp, color = StudioColors.Muted)
+                                }
+                                CraftButton("Beli ${med.price}K", tone = CraftTone.SKY, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buyMedicine(med.id) }, "coin")
+                                }
                             }
-                            CraftButton(if (owned) "Tumbuh" else "${plant.price}K", tone = if (owned) CraftTone.PAPER else CraftTone.LEAF, enabled = !owned, fontSize = 11.sp) {
-                                vm.runAndToast({ vm.sim.buyAquaticPlant(plant.id) }, "coin")
+                        }
+                    }
+                    items(GameSimulation.FOOD_SPECS.values.toList(), key = { it.id }) { spec ->
+                        val stock = st.foodStock[spec.id] ?: 0
+                        CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("${spec.label} (+5 porsi · Stok: $stock)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Kenyang +${spec.hungerGain.toInt()} · Sehat +${spec.heal.toInt()} · Warna +${spec.colorBoost.toInt()}", fontSize = 11.sp, color = StudioColors.Muted)
+                                }
+                                CraftButton("${spec.cost}K", tone = CraftTone.LEAF, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buyFood(spec.id, 5) }, "coin")
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("Katalis Bio-Lab (Stok: ${st.labCatalystStock})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Melipatgandakan peluang mutasi nyata & 6 varian fiksi saat breeding.", fontSize = 11.sp, color = StudioColors.Muted)
+                                }
+                                CraftButton("180K", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
+                                }
                             }
                         }
                     }
                 }
-            }
-            else -> {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (g in SpeciesCatalog.SPECIES_GROUPS) {
-                        CraftButton(g.label, tone = if (vm.shopGroupFilter == g.id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp) {
-                            vm.shopGroupFilter = g.id
+                "ITEMS" -> {
+                    items(ShopCatalog.SOLITER_ITEMS, key = { it.id }) { item ->
+                        val isExpand = item.id == "soliter_rack_expand"
+                        val owned = if (isExpand) st.soliterLevel >= item.maxQty else item.id in st.ownedItems
+                        val countNote = if (isExpand) " (Lv.${st.soliterLevel}/${item.maxQty})" else ""
+                        CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("${item.name}$countNote", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("${item.desc} · [${item.effectLabel}]", fontSize = 11.sp, color = StudioColors.Muted)
+                                }
+                                CraftButton(if (owned) "Maks/Terpasang" else "${item.price}K", tone = if (owned) CraftTone.PAPER else CraftTone.HONEY, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buySoliterItem(item.id) }, "coin")
+                                }
+                            }
                         }
                     }
                 }
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for ((rf, lbl) in listOf("ALL" to "Semua Rarity", "RARE_PLUS" to "Rare+", "EPIC_PLUS" to "Epic+", "LEGENDARY" to "Legendary")) {
-                        CraftButton(lbl, tone = if (vm.shopRarityFilter == rf) CraftTone.SKY else CraftTone.PAPER, fontSize = 10.sp) {
-                            vm.shopRarityFilter = rf
+                "PLANTS" -> {
+                    items(ShopCatalog.AQUATIC_PLANTS, key = { it.id }) { plant ->
+                        val owned = plant.id in st.ownedPlants
+                        CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("${plant.name} (${plant.sci})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("${plant.desc} · [${plant.effectLabel}]", fontSize = 11.sp, color = StudioColors.Muted)
+                                }
+                                CraftButton(if (owned) "Tumbuh" else "${plant.price}K", tone = if (owned) CraftTone.PAPER else CraftTone.LEAF, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buyAquaticPlant(plant.id) }, "coin")
+                                }
+                            }
                         }
                     }
                 }
-                val filtered = SpeciesCatalog.SPECIES_LIST.filter { sp ->
-                    val grpOk = vm.shopGroupFilter == "ALL" || sp.group == vm.shopGroupFilter
-                    val rIdx = SpeciesCatalog.RARITY_ORDER.indexOf(sp.rarity)
-                    val rarOk = when (vm.shopRarityFilter) {
-                        "RARE_PLUS" -> rIdx >= 2
-                        "EPIC_PLUS" -> rIdx >= 3
-                        "LEGENDARY" -> sp.rarity == "LEGENDARY"
-                        "ALL" -> true
-                        else -> sp.rarity == vm.shopRarityFilter
-                    }
-                    grpOk && rarOk
-                }
-                for (sp in filtered) {
-                    val unlocked = vm.sim.isSpeciesUnlocked(sp)
-                    val isWild = HabitatCatalog.isWildSpecies(sp)
-                    val rarDef = SpeciesCatalog.getRarityDef(sp.rarity)
-                    val habInfo = if (isWild) HabitatCatalog.getHabitatInfo(sp.id) else null
-                    val bmp = vm.getAssetBitmap("game/bettas/${sp.id}.png")
-                    CraftCard(
-                        bgColor = if (unlocked) StudioColors.Paper else StudioColors.PaperSoft,
-                        contentPadding = PaddingValues(8.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(StudioColors.JarWaterMid),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (bmp != null) {
-                                    Image(
-                                        bitmap = bmp.asImageBitmap(),
-                                        contentDescription = sp.name,
-                                        modifier = Modifier.fillMaxSize().padding(2.dp).alpha(if (unlocked) 1f else 0.55f),
-                                        contentScale = ContentScale.Fit,
-                                        colorFilter = if (unlocked) null else grayFilter
-                                    )
+                else -> {
+                    items(filteredSpecies, key = { it.id }) { sp ->
+                        val unlocked = vm.sim.isSpeciesUnlocked(sp)
+                        val isWild = HabitatCatalog.isWildSpecies(sp)
+                        val rarDef = SpeciesCatalog.getRarityDef(sp.rarity)
+                        val rarAccent = parseHexColor(rarDef.colorHex)
+                        val habInfo = if (isWild) HabitatCatalog.getHabitatInfo(sp.id) else null
+                        val imgBmp = vm.getAssetImageBitmap("game/bettas/${sp.id}.png")
+                        CraftCard(
+                            bgColor = if (unlocked) StudioColors.Paper else StudioColors.PaperSoft,
+                            contentPadding = PaddingValues(8.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(58.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(StudioColors.JarWaterMid),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (imgBmp != null) {
+                                        Image(
+                                            bitmap = imgBmp,
+                                            contentDescription = sp.name,
+                                            modifier = Modifier.fillMaxSize().padding(2.dp).alpha(if (unlocked) 1f else 0.55f),
+                                            contentScale = ContentScale.Fit,
+                                            colorFilter = if (unlocked) null else grayFilter
+                                        )
+                                    }
                                 }
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text("${sp.sci} · ${rarDef.label} · ${sp.origin}", fontSize = 10.sp, color = parseHexColor(rarDef.bgHex))
-                                if (!unlocked) {
-                                    Text(SpeciesCatalog.getSpeciesUnlockHint(sp), fontSize = 10.sp, color = StudioColors.Coral)
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(rarAccent.copy(alpha = 0.25f))
+                                                .border(1.dp, rarAccent, RoundedCornerShape(5.dp))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(rarDef.label, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        }
+                                        Text("${sp.sci} · ${sp.origin}", fontSize = 9.5.sp, color = StudioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (!unlocked) {
+                                        Text(SpeciesCatalog.getSpeciesUnlockHint(sp), fontSize = 10.sp, color = StudioColors.Coral)
+                                    }
                                 }
-                            }
-                            if (unlocked) {
-                                CraftButton("${sp.price}K", tone = CraftTone.HONEY, fontSize = 11.sp) {
-                                    vm.runAndToast({ vm.sim.buySpecies(sp.id) }, "coin")
+                                if (unlocked) {
+                                    CraftButton("${sp.price}K", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
+                                        vm.runAndToast({ vm.sim.buySpecies(sp.id) }, "coin")
+                                    }
+                                } else if (isWild && habInfo != null) {
+                                    CraftButton("Ekspedisi (${habInfo.diff.fee}K)", tone = CraftTone.CORAL, fontSize = 10.sp, minHeight = 40.dp) {
+                                        vm.openExpeditionMap(sp.rarity)
+                                    }
+                                } else {
+                                    CraftButton("Terkunci", tone = CraftTone.PAPER, enabled = false, fontSize = 10.sp, minHeight = 40.dp) {}
                                 }
-                            } else if (isWild && habInfo != null) {
-                                CraftButton("Ekspedisi (${habInfo.diff.fee}K)", tone = CraftTone.CORAL, fontSize = 10.sp) {
-                                    vm.openExpeditionMap(sp.rarity)
-                                }
-                            } else {
-                                CraftButton("Terkunci", tone = CraftTone.PAPER, enabled = false, fontSize = 10.sp) {}
                             }
                         }
                     }
@@ -462,13 +503,14 @@ private fun ShopModalBody(vm: GameViewModel) {
 
 @Composable
 private fun MissionsModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val st = vm.state
     val chapters = vm.sim.getMissionChapterStatus()
     val activeCh = chapters.find { it.def.id.equals(vm.activeMissionChapter, ignoreCase = true) }
         ?: chapters.find { ch -> ch.unlocked && ch.claimedCount < ch.totalCount }
         ?: chapters.first()
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Kontrak Harian Aktif", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         for (c in st.activeContracts) {
             val prog = vm.sim.getContractProgress(c)
@@ -571,8 +613,13 @@ private fun MissionsModalBody(vm: GameViewModel) {
 
 @Composable
 private fun EncyclopediaModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val st = vm.state
     val grayFilter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+    val filteredList = remember(vm.encyFilter) {
+        if (vm.encyFilter == "MUTATIONS") emptyList()
+        else SpeciesCatalog.SPECIES_LIST.filter { vm.encyFilter == "ALL" || it.group == vm.encyFilter }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -582,112 +629,121 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
         )
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (g in SpeciesCatalog.SPECIES_GROUPS) {
-                CraftButton(g.label, tone = if (vm.encyFilter == g.id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp) {
+                CraftButton(g.label, tone = if (vm.encyFilter == g.id) CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp, minHeight = 36.dp) {
                     vm.encyFilter = g.id
                 }
             }
-            CraftButton("Lab Mutasi & Fiksi (${GeneticsEngine.FICTIONAL_VARIANTS.size})", tone = if (vm.encyFilter == "MUTATIONS") CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp) {
+            CraftButton("Lab Mutasi & Fiksi (${GeneticsEngine.FICTIONAL_VARIANTS.size})", tone = if (vm.encyFilter == "MUTATIONS") CraftTone.HONEY else CraftTone.PAPER, fontSize = 10.sp, minHeight = 36.dp) {
                 vm.encyFilter = "MUTATIONS"
             }
         }
 
-        if (vm.encyFilter == "MUTATIONS") {
-            Text("6 Varian Fiksi Ilmiah (Breeding Transgresif & Gacha)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            for (fv in GeneticsEngine.FICTIONAL_VARIANTS) {
-                val found = fv.id in st.discoveredMutations
-                val previewStub = remember(fv.id) {
-                    FishEntity(
-                        id = "preview_${fv.id}",
-                        name = fv.name,
-                        speciesId = fv.baseSpriteId,
-                        stage = "ADULT",
-                        tail = fv.tail,
-                        pri = fv.pri,
-                        sec = fv.sec,
-                        pat = fv.pat,
-                        mutationId = fv.id,
-                        isFictional = true,
-                        isMutantColor = true,
-                        isMutantTail = true,
-                        rarity = "LEGENDARY"
-                    )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (vm.encyFilter == "MUTATIONS") {
+                item {
+                    Text("6 Varian Fiksi Ilmiah (Breeding Transgresif & Gacha)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
-                val mutatedBmp = remember(fv.id) { vm.getFishBitmap(previewStub) }
-                CraftCard(bgColor = if (found) Color(0xFF2D210B) else StudioColors.Paper, borderColor = if (found) StudioColors.Honey else StudioColors.GlassBorder, contentPadding = PaddingValues(9.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (mutatedBmp != null) {
-                                Image(
-                                    bitmap = mutatedBmp.asImageBitmap(),
-                                    contentDescription = fv.name,
-                                    modifier = Modifier.fillMaxSize().padding(3.dp).alpha(if (found) 1f else 0.72f),
-                                    contentScale = ContentScale.Fit,
-                                    colorFilter = if (found) null else grayFilter
-                                )
+                items(GeneticsEngine.FICTIONAL_VARIANTS, key = { it.id }) { fv ->
+                    val found = fv.id in st.discoveredMutations
+                    val previewStub = remember(fv.id) {
+                        FishEntity(
+                            id = "preview_${fv.id}",
+                            name = fv.name,
+                            speciesId = fv.baseSpriteId,
+                            stage = "ADULT",
+                            tail = fv.tail,
+                            pri = fv.pri,
+                            sec = fv.sec,
+                            pat = fv.pat,
+                            mutationId = fv.id,
+                            isFictional = true,
+                            isMutantColor = true,
+                            isMutantTail = true,
+                            rarity = "LEGENDARY"
+                        )
+                    }
+                    val mutatedImg = remember(fv.id) { vm.getFishImageBitmap(previewStub) }
+                    CraftCard(bgColor = if (found) Color(0xFF2D210B) else StudioColors.Paper, borderColor = if (found) StudioColors.Honey else StudioColors.GlassBorder, contentPadding = PaddingValues(9.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (mutatedImg != null) {
+                                    Image(
+                                        bitmap = mutatedImg,
+                                        contentDescription = fv.name,
+                                        modifier = Modifier.fillMaxSize().padding(3.dp).alpha(if (found) 1f else 0.72f),
+                                        contentScale = ContentScale.Fit,
+                                        colorFilter = if (found) null else grayFilter
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(fv.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(
+                                        if (found) "TERUNGKAP" else "TERSEMBUNYI",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (found) StudioColors.Leaf else StudioColors.Coral
+                                    )
+                                }
+                                Text(fv.sci, fontSize = 10.sp, color = StudioColors.Muted)
+                                Text("Resep: ${fv.recipeHint}", fontSize = 10.sp, color = StudioColors.Ink)
+                                Text(fv.scienceNote, fontSize = 10.sp, color = StudioColors.Muted)
                             }
                         }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(fv.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                item {
+                    Text("Mutasi Warna & Ekor Nyata", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                items(GeneticsEngine.MUTANT_COLOR_DEFS.values.toList(), key = { "col_${it.id}" }) { c ->
+                    CraftCard(bgColor = StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Kromatofora: ${c.label}", fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                            Box(modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp)).background(parseHexColor(c.hex)).border(1.dp, StudioColors.WoodDark, RoundedCornerShape(4.dp)))
+                        }
+                    }
+                }
+                items(GeneticsEngine.MUTANT_TAIL_DEFS.values.toList(), key = { "tail_${it.id}" }) { t ->
+                    CraftCard(bgColor = StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
+                        Text("Morfologi Ekor: ${t.label} (Bonus Kontes +${t.contestBonus} · Lebar ${(t.spread * 100).roundToInt()}%)", fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    }
+                }
+            } else {
+                items(filteredList, key = { it.id }) { sp ->
+                    val unlocked = vm.sim.isSpeciesUnlocked(sp)
+                    val imgBmp = vm.getAssetImageBitmap("game/bettas/${sp.id}.png")
+                    val rarDef = SpeciesCatalog.getRarityDef(sp.rarity)
+                    CraftCard(bgColor = if (unlocked) StudioColors.Paper else StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
+                                if (imgBmp != null) {
+                                    Image(
+                                        bitmap = imgBmp,
+                                        contentDescription = sp.name,
+                                        modifier = Modifier.fillMaxSize().padding(2.dp).alpha(if (unlocked) 1f else 0.55f),
+                                        contentScale = ContentScale.Fit,
+                                        colorFilter = if (unlocked) null else grayFilter
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("${sp.sci} · ${sp.origin}", fontSize = 10.sp, color = StudioColors.Muted)
                                 Text(
-                                    if (found) "TERUNGKAP" else "TERSEMBUNYI",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (found) StudioColors.Leaf else StudioColors.Coral
+                                    if (unlocked) "${rarDef.label} · Irid ${(sp.irid * 100).roundToInt()}% · Terbuka" else SpeciesCatalog.getSpeciesUnlockHint(sp),
+                                    fontSize = 10.sp,
+                                    color = if (unlocked) Color(0xFF4ADE80) else StudioColors.Coral
                                 )
                             }
-                            Text(fv.sci, fontSize = 10.sp, color = StudioColors.Muted)
-                            Text("Resep: ${fv.recipeHint}", fontSize = 10.sp, color = StudioColors.Ink)
-                            Text(fv.scienceNote, fontSize = 10.sp, color = StudioColors.Muted)
-                        }
-                    }
-                }
-            }
-
-            Text("Mutasi Warna & Ekor Nyata", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            for (c in GeneticsEngine.MUTANT_COLOR_DEFS.values) {
-                CraftCard(bgColor = StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Kromatofora: ${c.label}", fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                        Box(modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp)).background(parseHexColor(c.hex)).border(1.dp, StudioColors.WoodDark, RoundedCornerShape(4.dp)))
-                    }
-                }
-            }
-            for (t in GeneticsEngine.MUTANT_TAIL_DEFS.values) {
-                CraftCard(bgColor = StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
-                    Text("Morfologi Ekor: ${t.label} (Bonus Kontes +${t.contestBonus} · Lebar ${(t.spread * 100).roundToInt()}%)", fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                }
-            }
-        } else {
-            val list = SpeciesCatalog.SPECIES_LIST.filter { vm.encyFilter == "ALL" || it.group == vm.encyFilter }
-            for (sp in list) {
-                val unlocked = vm.sim.isSpeciesUnlocked(sp)
-                val bmp = vm.getAssetBitmap("game/bettas/${sp.id}.png")
-                val rarDef = SpeciesCatalog.getRarityDef(sp.rarity)
-                CraftCard(bgColor = if (unlocked) StudioColors.Paper else StudioColors.PaperSoft, contentPadding = PaddingValues(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
-                            if (bmp != null) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = sp.name,
-                                    modifier = Modifier.fillMaxSize().padding(2.dp).alpha(if (unlocked) 1f else 0.55f),
-                                    contentScale = ContentScale.Fit,
-                                    colorFilter = if (unlocked) null else grayFilter
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(sp.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Text("${sp.sci} · ${sp.origin}", fontSize = 10.sp, color = StudioColors.Muted)
-                            Text(
-                                if (unlocked) "${rarDef.label} · Irid ${(sp.irid * 100).roundToInt()}% · Terbuka" else SpeciesCatalog.getSpeciesUnlockHint(sp),
-                                fontSize = 10.sp,
-                                color = if (unlocked) Color(0xFF4ADE80) else StudioColors.Coral
-                            )
                         }
                     }
                 }
@@ -756,10 +812,11 @@ private fun IbcPillarSummary(eval: GradeEvaluation, isNonAdult: Boolean = false)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppraisalModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val fish = vm.state.fishes.find { it.id == vm.appraisalFishId } ?: vm.selectedFish() ?: return
     val valRes = GradingEngine.getFishValuationBreakdown(fish)
     val eval = valRes.evalRes ?: GradingEngine.evaluateFishGrade(fish)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(fish.name, fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         IbcPillarSummary(eval, isNonAdult = fish.stage != "ADULT")
 
@@ -814,12 +871,13 @@ private fun AppraisalModalBody(vm: GameViewModel) {
 
 @Composable
 private fun ContestModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val fish = vm.selectedFish() ?: return
     val eval = GradingEngine.evaluateFishGrade(fish)
     val div = GradingEngine.getContestDivision(fish)
     var lastReport by remember { mutableStateOf<ContestReport?>(null) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("${fish.name} · ${div.label}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
         IbcPillarSummary(eval, isNonAdult = fish.stage != "ADULT")
 
@@ -877,33 +935,36 @@ private fun ContestModalBody(vm: GameViewModel) {
 
 @Composable
 private fun QuickPairModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val adults = vm.state.fishes.filter { it.stage == "ADULT" && it.disease == null }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Pilih 1 Jantan + 1 Betina dewasa sehat untuk dipindahkan ke Tank Breeding:", fontSize = 12.sp, color = StudioColors.Muted)
         if (adults.isEmpty()) {
             Text("Belum ada cupang dewasa sehat tersedia.", fontSize = 12.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
         }
-        for (f in adults) {
-            val eval = GradingEngine.evaluateFishGrade(f)
-            val bmp = vm.getFishBitmap(f)
-            CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
-                        if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        val locLabel = when (f.tankId) {
-                            "soliter_rack" -> "Soliter"
-                            "display_tank" -> "Aquascape"
-                            "breeding_tank" -> "Breeding"
-                            "sell_tank" -> "Kios"
-                            else -> f.tankId
+        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(adults, key = { it.id }) { f ->
+                val eval = GradingEngine.evaluateFishGrade(f)
+                val imgBmp = vm.getFishImageBitmap(f)
+                CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
+                            if (imgBmp != null) Image(bitmap = imgBmp, contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
-                        Text("${f.name} (${if (f.sex == "MALE") "Jantan" else "Betina"})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Grade ${eval.grade} (${eval.score}) · Di $locLabel", fontSize = 10.sp, color = StudioColors.Muted)
-                    }
-                    CraftButton(if (f.tankId == "breeding_tank") "Di Breeding" else "Masukkan", tone = CraftTone.HONEY, enabled = f.tankId != "breeding_tank", fontSize = 11.sp) {
-                        vm.runAndToast({ vm.sim.moveFish(f, "breeding_tank") }, "click")
+                        Column(modifier = Modifier.weight(1f)) {
+                            val locLabel = when (f.tankId) {
+                                "soliter_rack" -> "Soliter"
+                                "display_tank" -> "Aquascape"
+                                "breeding_tank" -> "Breeding"
+                                "sell_tank" -> "Kios"
+                                else -> f.tankId
+                            }
+                            Text("${f.name} (${if (f.sex == "MALE") "Jantan" else "Betina"})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Grade ${eval.grade} (${eval.score}) · Di $locLabel", fontSize = 10.sp, color = StudioColors.Muted)
+                        }
+                        CraftButton(if (f.tankId == "breeding_tank") "Di Breeding" else "Masukkan", tone = CraftTone.HONEY, enabled = f.tankId != "breeding_tank", fontSize = 11.sp, minHeight = 40.dp) {
+                            vm.runAndToast({ vm.sim.moveFish(f, "breeding_tank") }, "click")
+                        }
                     }
                 }
             }
@@ -913,6 +974,7 @@ private fun QuickPairModalBody(vm: GameViewModel) {
 
 @Composable
 private fun BreedingPredictModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val st = vm.state
     val res = vm.sim.getBreedingPrediction()
     if (res == null) {
@@ -920,15 +982,15 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
         return
     }
     val (male, female, pred) = res
-    val mBmp = vm.getFishBitmap(male)
-    val fBmp = vm.getFishBitmap(female)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val mBmp = vm.getFishImageBitmap(male)
+    val fBmp = vm.getFishImageBitmap(female)
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((parent, bmp, role) in listOf(Triple(male, mBmp, "Jantan"), Triple(female, fBmp, "Betina"))) {
                 CraftCard(modifier = Modifier.weight(1f), bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(7.dp)).background(StudioColors.JarWaterMid)) {
-                            if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = parent.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
+                            if (bmp != null) Image(bitmap = bmp, contentDescription = parent.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(role, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StudioColors.Sky)
@@ -970,26 +1032,29 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
 
 @Composable
 private fun StockEtalaseModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val candidates = vm.state.fishes.filter { it.tankId != "sell_tank" }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (candidates.isEmpty()) {
             Text("Semua cupangmu sudah dipajang di Kios Etalase.", fontSize = 12.sp, color = StudioColors.Honey, fontWeight = FontWeight.Bold)
         }
-        for (f in candidates) {
-            val eval = GradingEngine.evaluateFishGrade(f)
-            val valPrice = GameSimulation.computeSellPrice(f)
-            val bmp = vm.getFishBitmap(f)
-            CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
-                        if (bmp != null) Image(bitmap = bmp.asImageBitmap(), contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${f.name} (Grade ${eval.grade})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Taksiran ~${valPrice}K · ${f.stage}", fontSize = 10.sp, color = StudioColors.Muted)
-                    }
-                    CraftButton("Ke Kios", tone = CraftTone.LEAF, fontSize = 11.sp) {
-                        vm.runAndToast({ vm.sim.moveFish(f, "sell_tank") }, "click")
+        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(candidates, key = { it.id }) { f ->
+                val eval = GradingEngine.evaluateFishGrade(f)
+                val valPrice = GameSimulation.computeSellPrice(f)
+                val imgBmp = vm.getFishImageBitmap(f)
+                CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(StudioColors.JarWaterMid)) {
+                            if (imgBmp != null) Image(bitmap = imgBmp, contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${f.name} (Grade ${eval.grade})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Taksiran ~${valPrice}K · ${f.stage}", fontSize = 10.sp, color = StudioColors.Muted)
+                        }
+                        CraftButton("Ke Kios", tone = CraftTone.LEAF, fontSize = 11.sp, minHeight = 40.dp) {
+                            vm.runAndToast({ vm.sim.moveFish(f, "sell_tank") }, "click")
+                        }
                     }
                 }
             }
@@ -1007,7 +1072,7 @@ private fun GuideModalBody() {
         "5. Ekspedisi 4 Bioma Nusantara" to "Jelajahi Rawa Gambut Sumatera, Sungai Hutan Borneo, Perairan Karst Sulawesi, dan Sawah/Kanal Tropis Jawa-Bali. Hindari lintah raksasa & ikan pengganggu dengan serok bambu untuk menangkap spesies Wild Betta!",
         "6. Genetika Mendelian & 6 Varian Fiksi" to "Lokus Iridesen BlBl (Steel), Blbl (Royal Blue), blbl (Turquoise) serta alel Ct (Crowntail), dt (Doubletail), ca/nr (Cambodian/Non-Red) diwariskan secara Mendelian. Aktifkan Katalis Bio-Lab saat pemijahan silang untuk peluang mutasi nyata & 6 varian Fiksi ultra-langka!"
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((heading, body) in sections) {
             CraftCard(bgColor = StudioColors.Paper, contentPadding = PaddingValues(10.dp)) {
                 Text(heading, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.Ink)
@@ -1020,18 +1085,19 @@ private fun GuideModalBody() {
 
 @Composable
 private fun SettingsModalBody(vm: GameViewModel) {
+    val _tick = vm.uiTick
     val st = vm.state
     var confirmReset by remember { mutableStateOf(false) }
     var tapCount by remember { mutableIntStateOf(0) }
     var lastTapMs by remember { mutableLongStateOf(0L) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Efek Suara (SFX)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Switch(checked = st.soundEnabled, onCheckedChange = {
                 st.soundEnabled = it
                 vm.audio.enabled = it
-                vm.saveRepo.save(st)
+                vm.requestSave()
                 vm.notifyUiChanged()
             })
         }
@@ -1041,7 +1107,7 @@ private fun SettingsModalBody(vm: GameViewModel) {
                 st.musicEnabled = it
                 vm.audio.setMusicEnabledState(it)
                 if (it) vm.syncSceneBgm()
-                vm.saveRepo.save(st)
+                vm.requestSave()
                 vm.notifyUiChanged()
             })
         }
@@ -1060,7 +1126,7 @@ private fun SettingsModalBody(vm: GameViewModel) {
                     Switch(checked = st.betaUnlockAll, onCheckedChange = {
                         st.betaUnlockAll = it
                         if (it) st.unlockedSpecies = SpeciesCatalog.SPECIES_LIST.map { s -> s.id }.toMutableList()
-                        vm.saveRepo.save(st)
+                        vm.requestSave()
                         vm.notifyUiChanged()
                     })
                 }
@@ -1068,7 +1134,7 @@ private fun SettingsModalBody(vm: GameViewModel) {
                     Text("Koin Unlimited (∞)", fontSize = 12.sp)
                     Switch(checked = st.betaUnlimitedCoins, onCheckedChange = {
                         st.betaUnlimitedCoins = it
-                        vm.saveRepo.save(st)
+                        vm.requestSave()
                         vm.notifyUiChanged()
                     })
                 }
