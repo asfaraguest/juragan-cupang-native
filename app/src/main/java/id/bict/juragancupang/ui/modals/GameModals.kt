@@ -1073,8 +1073,8 @@ private fun SettingsModalBody(vm: GameViewModel) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (vm.superuserUnlocked) "Juragan Cupang 3D · v1.0.8 Native · Superuser Aktif"
-                else "Juragan Cupang 3D · v1.0.8 Native · Rilis Produksi Offline",
+                if (vm.superuserUnlocked) "Betta Studio 3D · v1.0.8 Native · Superuser Aktif"
+                else "Betta Studio 3D · v1.0.8 Native · Rilis Produksi Offline",
                 fontSize = 11.sp,
                 color = StudioColors.Muted
             )

@@ -112,7 +112,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Juragan Cupang 3D",
+                        "Betta Studio 3D",
                         fontFamily = AveriaDisplayFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
