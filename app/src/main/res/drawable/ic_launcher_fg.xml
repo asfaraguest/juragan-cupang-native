@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized Halfmoon Betta Silhouette -->
+    <path
+        android:fillColor="#E63946"
+        android:pathData="M56,50 C42,26 24,26 22,54 C24,82 42,82 56,58 Z" />
+    <path
+        android:fillColor="#FF9F1C"
+        android:pathData="M58,48 C50,32 36,30 32,54 C36,78 50,76 58,60 Z" />
+    <path
+        android:fillColor="#1D3557"
+        android:pathData="M52,54 C52,44 68,42 82,50 C86,52 86,56 82,58 C68,66 52,64 52,54 Z" />
+    <path
+        android:fillColor="#4CC9F0"
+        android:pathData="M60,50 C66,46 74,48 78,54 C74,60 66,62 60,58 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,52 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+</vector>

@@ -1,0 +1,521 @@
+package id.bict.juragancupang.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import id.bict.juragancupang.audio.AudioEngine
+import id.bict.juragancupang.audio.BgmCatalog
+import id.bict.juragancupang.data.SaveRepository
+import id.bict.juragancupang.domain.catalog.HabitatCatalog
+import id.bict.juragancupang.domain.model.FishEntity
+import id.bict.juragancupang.domain.model.GameState
+import id.bict.juragancupang.domain.sim.ActionResult
+import id.bict.juragancupang.domain.sim.ContestReport
+import id.bict.juragancupang.domain.sim.ExpeditionCompletionResult
+import id.bict.juragancupang.domain.sim.ExpeditionFoodLoot
+import id.bict.juragancupang.domain.sim.GameSimulation
+import id.bict.juragancupang.domain.sim.SwimConfig
+import id.bict.juragancupang.domain.sim.SwimKinematics
+import id.bict.juragancupang.domain.sim.SwimTarget
+import id.bict.juragancupang.render.RenderFishSnapshot
+import id.bict.juragancupang.render.RenderFrameSnapshot
+import id.bict.juragancupang.render.SpriteMutator
+import id.bict.juragancupang.render.TankGLRenderer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+enum class ScreenMode { MENU, PLAYING, PAUSED, EXPEDITION }
+
+enum class ActiveModal {
+    NONE, SHOP, MISSIONS, ENCYCLOPEDIA, APPRAISAL, CONTEST,
+    QUICK_PAIR, BREEDING_PREDICT, STOCK_ETALASE, GUIDE, SETTINGS, NEW_GAME_CONFIRM
+}
+
+enum class ActivePopover { NONE, TANK_SWITCH, WATER_CARE, FEATURES }
+
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+
+    val saveRepo = SaveRepository(app.filesDir)
+    val audio = AudioEngine()
+    val renderer = TankGLRenderer(app)
+
+    val sim: GameSimulation
+    private val menuMascot: FishEntity
+
+    // Reactive UI State
+    var uiTick by mutableIntStateOf(0)
+        private set
+    var screenMode by mutableStateOf(ScreenMode.MENU)
+        private set
+    var activeModal by mutableStateOf(ActiveModal.NONE)
+    var activePopover by mutableStateOf(ActivePopover.NONE)
+    var inspVisible by mutableStateOf(false)
+    var inspTab by mutableStateOf("care")
+    var toastMsg by mutableStateOf<String?>(null)
+        private set
+    var superuserUnlocked by mutableStateOf(false)
+    var activeCustomerId by mutableStateOf<String?>(null)
+    var appraisalFishId by mutableStateOf<String?>(null)
+
+    // Modal filters
+    var shopTab by mutableStateOf("FISH")
+    var shopGroupFilter by mutableStateOf("ALL")
+    var shopRarityFilter by mutableStateOf("ALL")
+    var encyFilter by mutableStateOf("ALL")
+    var expTierFilter by mutableStateOf("ALL")
+
+    // Expedition state
+    var expSubView by mutableStateOf("map") // "map" | "play"
+    var expSpeciesId by mutableStateOf<String?>(null)
+    var expPhase by mutableStateOf("TRAVEL")
+    var expResult by mutableStateOf<ExpeditionCompletionResult?>(null)
+    var expFailReason by mutableStateOf<String?>(null)
+
+    // Parallax
+    var parallaxX by mutableStateOf(0f)
+        private set
+    var parallaxY by mutableStateOf(0f)
+        private set
+
+    private var saveAccum = 0f
+    private var hudAccum = 0f
+    private var toastClearAtMs = 0L
+
+    init {
+        val loaded = saveRepo.load() ?: GameSimulation.createNewState()
+        sim = GameSimulation(loaded)
+        audio.enabled = sim.state.soundEnabled
+        audio.musicEnabled = sim.state.musicEnabled
+        audio.start()
+
+        menuMascot = GameSimulation.makeFishFromSpecies(
+            speciesId = "alien_royal",
+            id = "menu_mascot_1",
+            customName = "Crowntail Abyssal Alien",
+            sex = "MALE",
+            tankId = "display_tank",
+            slot = 0,
+            x = 0.58f, y = 0.52f, z = 0.36f,
+            customSpritePath = "game/ui/mascot_crowntail_abyssal_alien.png",
+            customDepthPath = "game/ui/mascot_crowntail_abyssal_alien_depth.png",
+            customBodyScale = 1.32f
+        ).apply {
+            tail = "CROWNTAIL"
+            pri = "OBSIDIAN_AURORA"
+            sec = "BIOLUM_CYAN"
+            pat = "ALIEN_WEB"
+            vx = 0.04f
+            facing = 1
+        }
+
+        syncSceneBgm()
+        startFrameLoop()
+    }
+
+    val state: GameState get() = sim.state
+
+    fun notifyUiChanged() {
+        uiTick++
+    }
+
+    fun showToast(msg: String) {
+        toastMsg = msg
+        toastClearAtMs = System.currentTimeMillis() + 3000L
+    }
+
+    fun updateParallax(nx: Float, ny: Float) {
+        parallaxX = nx.coerceIn(-1f, 1f)
+        parallaxY = ny.coerceIn(-1f, 1f)
+        val strength = if (screenMode == ScreenMode.MENU) 1.25f else 0.32f
+        renderer.setParallaxInput(parallaxX, parallaxY, strength)
+    }
+
+    fun syncSceneBgm() {
+        val modalTag = when (activeModal) {
+            ActiveModal.CONTEST -> "CONTEST"
+            ActiveModal.SHOP -> "SHOP"
+            else -> null
+        }
+        val key = BgmCatalog.resolveSceneBgmKey(
+            mode = screenMode.name.lowercase(),
+            activeTankId = sim.state.activeTankId,
+            modalTag = modalTag,
+            expSubView = expSubView,
+            expPhase = expPhase
+        )
+        val variant = if (screenMode == ScreenMode.EXPEDITION && expSubView == "play" && expSpeciesId != null) {
+            HabitatCatalog.getHabitatInfo(expSpeciesId!!).biome.id
+        } else null
+        audio.setBgm(key, variant)
+        audio.setPausedState(screenMode == ScreenMode.PAUSED)
+    }
+
+    private fun startFrameLoop() {
+        viewModelScope.launch {
+            var lastNs = System.nanoTime()
+            var smoothDt = 0.016f
+            while (isActive) {
+                val nowNs = System.nanoTime()
+                val rawDt = ((nowNs - lastNs) / 1_000_000_000.0).toFloat().coerceIn(0.001f, 0.05f)
+                lastNs = nowNs
+                smoothDt = smoothDt * 0.65f + rawDt * 0.35f
+                val dt = smoothDt.coerceAtMost(0.045f)
+
+                if (toastMsg != null && System.currentTimeMillis() >= toastClearAtMs) {
+                    toastMsg = null
+                }
+
+                when (screenMode) {
+                    ScreenMode.MENU -> {
+                        stepMenuMascot(dt)
+                        pushRendererSnapshot(listOf(menuMascot), "display_tank", showMirror = false)
+                    }
+                    ScreenMode.PLAYING, ScreenMode.PAUSED -> {
+                        sim.paused = (screenMode == ScreenMode.PAUSED)
+                        if (screenMode == ScreenMode.PLAYING) {
+                            sim.step(dt, renderer.worldSpanX, renderer.worldSpanY)
+                        }
+                        val activeTankId = sim.state.activeTankId
+                        val visibleFishes = when {
+                            activeTankId == "sell_tank" -> {
+                                val focused = sim.state.shopCustomers.find { it.id == activeCustomerId }
+                                    ?: sim.state.shopCustomers.firstOrNull()
+                                focused?.let { cust ->
+                                    sim.state.fishes.filter { it.id == cust.fishId && it.tankId == "sell_tank" }
+                                } ?: emptyList()
+                            }
+                            activeTankId == "soliter_rack" -> emptyList()
+                            else -> sim.state.fishes.filter { it.tankId == activeTankId }
+                        }
+
+                        val fx = sim.consumeFxEvents(activeTankId)
+                        for (ev in fx) {
+                            if ((ev.type == "FRY_HATCH" || ev.type == "UNLOCK_SPECIES") && ev.msg != null) {
+                                audio.playSfx("fanfare")
+                                showToast(ev.msg)
+                            }
+                        }
+                        renderer.enqueueFxEvents(fx.filter { it.type != "UNLOCK_SPECIES" })
+                        pushRendererSnapshot(
+                            visibleFishes,
+                            activeTankId,
+                            showMirror = sim.state.mirrorActive && activeTankId != "soliter_rack"
+                        )
+
+                        if (screenMode == ScreenMode.PLAYING) {
+                            hudAccum += dt
+                            saveAccum += dt
+                            if (hudAccum >= 0.45f) {
+                                hudAccum = 0f
+                                if (activeCustomerId == null || sim.state.shopCustomers.none { it.id == activeCustomerId }) {
+                                    activeCustomerId = sim.state.shopCustomers.firstOrNull()?.id
+                                }
+                                notifyUiChanged()
+                            }
+                            if (saveAccum >= 1.5f) {
+                                saveAccum = 0f
+                                saveRepo.save(sim.state)
+                            }
+                        }
+                    }
+                    ScreenMode.EXPEDITION -> Unit
+                }
+                delay(16L)
+            }
+        }
+    }
+
+    private fun stepMenuMascot(dt: Float) {
+        val elapsed = System.currentTimeMillis() / 1000.0
+        val minX = if (renderer.isPortrait) 0.16f else 0.38f
+        val minY = if (renderer.isPortrait) 0.46f else 0.24f
+        if (abs(menuMascot.x - menuMascot.targetX) < 0.06f && abs(menuMascot.y - menuMascot.targetY) < 0.06f) {
+            val spanX = maxOf(0.16f, 0.86f - minX)
+            val spanY = maxOf(0.18f, 0.82f - minY)
+            menuMascot.targetX = minX + 0.06f + ((sin(elapsed * 0.7) * 0.5 + 0.5).toFloat() * spanX * 0.88f)
+            menuMascot.targetY = minY + 0.06f + ((cos(elapsed * 0.5) * 0.5 + 0.5).toFloat() * spanY * 0.86f)
+            menuMascot.targetZ = 0.25f + ((sin(elapsed * 0.4) * 0.5 + 0.5).toFloat() * 0.5f)
+        }
+        SwimKinematics.stepSwimKinematics(
+            menuMascot,
+            SwimTarget(menuMascot.targetX, menuMascot.targetY, menuMascot.targetZ),
+            dt,
+            SwimConfig(minX = minX, maxX = 0.86f, minY = minY, maxY = 0.84f, maxSpeed = 0.075f, maxTurnRate = 1.45f)
+        )
+        menuMascot.x = menuMascot.x.coerceIn(minX, 0.89f)
+        menuMascot.y = menuMascot.y.coerceIn(minY, 0.87f)
+    }
+
+    private fun pushRendererSnapshot(visibleFishes: List<FishEntity>, tankId: String, showMirror: Boolean) {
+        val t = sim.state.tanks[tankId]
+        val fishSnaps = visibleFishes.map { f ->
+            RenderFishSnapshot(
+                id = f.id, speciesId = f.speciesId, stage = f.stage,
+                tail = f.tail, pec = f.pec, pri = f.pri, sec = f.sec, pat = f.pat,
+                mutationId = f.mutationId, isFictional = f.isFictional,
+                isMutantColor = f.isMutantColor, isMutantTail = f.isMutantTail, isMutantFin = f.isMutantFin,
+                rarity = f.rarity, customSpritePath = f.customSpritePath, customDepthPath = f.customDepthPath,
+                customBodyScale = f.customBodyScale,
+                x = f.x, y = f.y, z = f.z, vx = f.vx, vy = f.vy,
+                facing = f.facing, yaw = f.yaw, yawRate = f.yawRate, pitch = f.pitch, pitchRate = f.pitchRate,
+                forwardSpeed = f.forwardSpeed, glideFactor = f.glideFactor, swimCycle = f.swimCycle,
+                aiState = f.aiState, isFlaring = f.isFlaring, gillFlare = f.gillFlare,
+                finSpread = f.finSpread, buccalSwell = f.buccalSwell, stressPallor = f.stressPallor,
+                disease = f.disease
+            )
+        }
+        renderer.updateSnapshot(
+            RenderFrameSnapshot(
+                fishes = fishSnaps,
+                tankId = tankId,
+                ketapang = t?.ketapang ?: 28f,
+                breedingPhase = t?.breedingPhase ?: "NONE",
+                breedingStrategy = t?.breedingStrategy ?: "BUBBLE_NESTER",
+                nestSize = t?.nestSize ?: 0f,
+                pellets = sim.pellets.filter { it.tankId == tankId },
+                showMirror = showMirror,
+                selectedFishId = sim.state.selectedFishId,
+                ownedPlants = sim.state.ownedPlants.toSet(),
+                ownedItems = sim.state.ownedItems.toSet()
+            )
+        )
+    }
+
+    // === Navigation & Actions ===
+
+    fun enterGame() {
+        screenMode = ScreenMode.PLAYING
+        activeModal = ActiveModal.NONE
+        activePopover = ActivePopover.NONE
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun showMenu() {
+        saveRepo.save(sim.state)
+        screenMode = ScreenMode.MENU
+        activeModal = ActiveModal.NONE
+        activePopover = ActivePopover.NONE
+        inspVisible = false
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun pauseGame() {
+        if (screenMode == ScreenMode.PLAYING) {
+            screenMode = ScreenMode.PAUSED
+            activePopover = ActivePopover.NONE
+            syncSceneBgm()
+            notifyUiChanged()
+        }
+    }
+
+    fun resumeGame() {
+        if (screenMode == ScreenMode.PAUSED) {
+            screenMode = ScreenMode.PLAYING
+            syncSceneBgm()
+            notifyUiChanged()
+        }
+    }
+
+    fun resetNewGame() {
+        val fresh = GameSimulation.createNewState()
+        sim.resetState(fresh)
+        audio.enabled = fresh.soundEnabled
+        audio.setMusicEnabledState(fresh.musicEnabled)
+        saveRepo.save(fresh)
+        activeCustomerId = null
+        inspVisible = false
+        activeModal = ActiveModal.NONE
+        notifyUiChanged()
+    }
+
+    fun switchTank(tankId: String) {
+        sim.state.activeTankId = tankId
+        activePopover = ActivePopover.NONE
+        val fishesInTank = sim.state.fishes.filter { it.tankId == tankId }
+        if (fishesInTank.isNotEmpty() && fishesInTank.none { it.id == sim.state.selectedFishId }) {
+            sim.state.selectedFishId = fishesInTank.first().id
+        }
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun selectFish(fishId: String, openInspector: Boolean = true) {
+        sim.state.selectedFishId = fishId
+        if (openInspector) inspVisible = true
+        audio.playSfx("click")
+        notifyUiChanged()
+    }
+
+    fun onTankTap(nx: Float, ny: Float, hitFishId: String?) {
+        if (screenMode != ScreenMode.PLAYING || sim.state.activeTankId == "soliter_rack") return
+        if (hitFishId != null) {
+            selectFish(hitFishId, openInspector = true)
+            return
+        }
+        sim.notifyTankTap(sim.state.activeTankId, nx, ny)
+        audio.playSfx("splash")
+        notifyUiChanged()
+    }
+
+    fun cycleSelectedFish(delta: Int) {
+        val tankId = sim.state.activeTankId
+        val list = sim.state.fishes.filter { it.tankId == tankId }.ifEmpty { sim.state.fishes }
+        if (list.isEmpty()) return
+        val idx = list.indexOfFirst { it.id == sim.state.selectedFishId }.coerceAtLeast(0)
+        val nextIdx = (idx + delta + list.size) % list.size
+        sim.state.selectedFishId = list[nextIdx].id
+        audio.playSfx("click")
+        notifyUiChanged()
+    }
+
+    fun selectedFish(): FishEntity? =
+        sim.state.fishes.find { it.id == sim.state.selectedFishId } ?: sim.state.fishes.firstOrNull()
+
+    fun toggleSpeed() {
+        sim.state.speedMultiplier = when (sim.state.speedMultiplier) {
+            1 -> 2; 2 -> 4; else -> 1
+        }
+        audio.playSfx("click")
+        notifyUiChanged()
+    }
+
+    fun openModal(modal: ActiveModal, fishId: String? = null) {
+        if (fishId != null) appraisalFishId = fishId
+        activePopover = ActivePopover.NONE
+        activeModal = modal
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun closeModal() {
+        activeModal = ActiveModal.NONE
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun openExpeditionMap(focusTier: String? = null) {
+        if (focusTier != null) expTierFilter = focusTier
+        screenMode = ScreenMode.EXPEDITION
+        expSubView = "map"
+        expSpeciesId = null
+        expResult = null
+        expFailReason = null
+        activeModal = ActiveModal.NONE
+        activePopover = ActivePopover.NONE
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun launchExpedition(speciesId: String) {
+        val res = sim.startHabitatExpedition(speciesId)
+        if (!res.ok) {
+            audio.playSfx("click")
+            showToast(res.msg)
+            return
+        }
+        expSpeciesId = speciesId
+        expSubView = "play"
+        expPhase = "TRAVEL"
+        expResult = null
+        expFailReason = null
+        audio.playSfx("splash")
+        syncSceneBgm()
+        notifyUiChanged()
+    }
+
+    fun finishExpeditionSuccess(loot: ExpeditionFoodLoot) {
+        val spId = expSpeciesId ?: return
+        val res = sim.completeHabitatExpedition(spId, loot)
+        expResult = res
+        saveRepo.save(sim.state)
+        audio.playSfx("fanfare")
+        notifyUiChanged()
+    }
+
+    fun finishExpeditionFail(loot: ExpeditionFoodLoot) {
+        val foodReward = sim.grantExpeditionFoodLoot(loot)
+        val foodNote = buildList {
+            if (foodReward.mosquitoes > 0) add("+${foodReward.mosquitoes} Jentik")
+            if (foodReward.worms > 0) add("+${foodReward.worms} Cacing")
+        }.joinToString(", ")
+        expFailReason = "Jaring serok putus sebelum menangkap target Wild Betta!" +
+            if (foodNote.isNotEmpty()) " Pakan terbawa pulang: $foodNote." else ""
+        saveRepo.save(sim.state)
+        notifyUiChanged()
+    }
+
+    fun runAndToast(action: () -> ActionResult, sfxOnOk: String? = "click") {
+        val res = action()
+        if (res.ok && sfxOnOk != null) audio.playSfx(sfxOnOk)
+        showToast(res.msg)
+        saveRepo.save(sim.state)
+        notifyUiChanged()
+    }
+
+    fun runContestAndReport(fish: FishEntity, tier: String): ContestReport {
+        val report = sim.runContest(fish, tier)
+        if (report.ok) {
+            audio.playSfx(if (report.win) "fanfare" else "coin")
+        }
+        showToast(report.msg)
+        saveRepo.save(sim.state)
+        notifyUiChanged()
+        return report
+    }
+
+    fun handleBackAction(): Boolean {
+        if (activePopover != ActivePopover.NONE) {
+            activePopover = ActivePopover.NONE
+            return true
+        }
+        if (activeModal != ActiveModal.NONE) {
+            closeModal()
+            return true
+        }
+        if (screenMode == ScreenMode.EXPEDITION) {
+            if (expSubView == "play") {
+                expSubView = "map"
+                syncSceneBgm()
+            } else {
+                enterGame()
+            }
+            return true
+        }
+        if (screenMode == ScreenMode.PAUSED) {
+            resumeGame()
+            return true
+        }
+        if (screenMode == ScreenMode.PLAYING) {
+            if (inspVisible) {
+                inspVisible = false
+                return true
+            }
+            pauseGame()
+            return true
+        }
+        return false
+    }
+
+    fun getFishBitmap(fish: FishEntity?): Bitmap? =
+        SpriteMutator.resolveFishBitmap(getApplication<Application>().assets, fish)
+
+    fun getAssetBitmap(path: String): Bitmap? =
+        SpriteMutator.loadAssetBitmap(getApplication<Application>().assets, path)
+
+    override fun onCleared() {
+        saveRepo.save(sim.state)
+        audio.release()
+        super.onCleared()
+    }
+}
