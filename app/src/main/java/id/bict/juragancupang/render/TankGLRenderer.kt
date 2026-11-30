@@ -159,6 +159,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var viewW = 1280
     private var viewH = 720
     private var baseCamZ = 5.2f
+    private var kioskCamX = 0f
+    private var kioskCamY = 0.22f
+    private var kioskCamZ = -1f
     private val viewMatrix = FloatArray(16)
     private val projMatrix = FloatArray(16)
     private val vpMatrix = FloatArray(16)
@@ -513,18 +516,56 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         val snap = snapshot
         val ketapangNorm = (snap.ketapang / 100f).coerceIn(0f, 1f)
+        val isKiosk = snap.tankId == "sell_tank"
+
+        val kioskSorted = if (isKiosk) snap.fishes.sortedBy { it.id } else emptyList()
+        val kioskSlots = if (isKiosk) max(3, kioskSorted.size.coerceAtMost(6)) else 0
+        val kioskSpan = if (isKiosk) (worldSpanX * (if (isPortrait) 0.90f else 0.84f)).coerceAtMost(4.8f) else 0f
+        val kioskSlotW = if (kioskSlots > 0) kioskSpan / kioskSlots else 1f
+        val kioskSlotCenters = HashMap<String, Float>(kioskSorted.size)
+        for ((si, kf) in kioskSorted.withIndex()) {
+            val slotIdx = si % kioskSlots.coerceAtLeast(1)
+            kioskSlotCenters[kf.id] = -kioskSpan * 0.5f + kioskSlotW * (slotIdx + 0.5f)
+        }
 
         val idleX = sin(elapsed * 0.45f) * 0.14f
         val idleY = cos(elapsed * 0.38f) * 0.07f
         parallaxCurrentX += (parallaxTargetX - parallaxCurrentX) * 0.08f
         parallaxCurrentY += (parallaxTargetY - parallaxCurrentY) * 0.08f
-        val camX = (parallaxCurrentX * 0.55f + idleX) * parallaxStrength
-        val camY = 0.22f + (parallaxCurrentY * 0.30f + idleY) * parallaxStrength
+
+        val focusedKioskX = if (isKiosk && snap.selectedFishId != null) kioskSlotCenters[snap.selectedFishId] else null
+        val targetCamX = if (focusedKioskX != null) {
+            focusedKioskX * 0.92f + parallaxCurrentX * 0.14f
+        } else {
+            (parallaxCurrentX * 0.55f + idleX) * parallaxStrength
+        }
+        val targetCamY = if (focusedKioskX != null) {
+            0.05f + parallaxCurrentY * 0.10f
+        } else {
+            0.22f + (parallaxCurrentY * 0.30f + idleY) * parallaxStrength
+        }
+        val targetCamZ = if (focusedKioskX != null) {
+            baseCamZ * (if (isPortrait) 0.54f else 0.56f)
+        } else {
+            baseCamZ
+        }
+        if (kioskCamZ < 0f) {
+            kioskCamX = targetCamX; kioskCamY = targetCamY; kioskCamZ = targetCamZ
+        } else {
+            val camAlpha = 1f - exp(-6.5f * frameDt)
+            kioskCamX += (targetCamX - kioskCamX) * camAlpha
+            kioskCamY += (targetCamY - kioskCamY) * camAlpha
+            kioskCamZ += (targetCamZ - kioskCamZ) * camAlpha
+        }
+        val camX = kioskCamX
+        val camY = kioskCamY
+        val camZ = kioskCamZ
+        val lookX = if (focusedKioskX != null) camX * 0.88f else camX * 0.35f
 
         GlMatrix.setLookAtM(
             viewMatrix, 0,
-            camX, camY, baseCamZ,
-            camX * 0.35f, 0.02f + camY * 0.25f, 0f,
+            camX, camY, camZ,
+            lookX, 0.02f + camY * 0.25f, 0f,
             0f, 1f, 0f
         )
         GlMatrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
@@ -544,7 +585,6 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         backdropPlane.draw()
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
-        val isKiosk = snap.tankId == "sell_tank"
 
         // 2. Opaque / Alpha-tested Environment
         if (!isKiosk) {
@@ -804,9 +844,22 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES30.glEnable(GLES30.GL_BLEND)
         for ((idx, f) in sortedFishes.withIndex()) {
             val vs = fishVisStates.getOrPut(f.id) { FishVisualState(smoothZ = (f.z - 0.5f) * 1.2f) }
-            val rawWx = (f.x - 0.5f) * worldSpanX
-            val rawWy = (f.y - 0.5f) * worldSpanY
-            val rawDepthZ = (f.z - 0.5f) * (if (nFish <= 1) 0.90f else 1.45f)
+            val slotCenter = if (isKiosk) kioskSlotCenters[f.id] else null
+            val rawWx = if (slotCenter != null) {
+                slotCenter + ((f.x - 0.5f) * kioskSlotW * 0.44f)
+            } else {
+                (f.x - 0.5f) * worldSpanX
+            }
+            val rawWy = if (isKiosk) {
+                ((f.y - 0.5f) * worldSpanY * 0.58f) + 0.04f
+            } else {
+                (f.y - 0.5f) * worldSpanY
+            }
+            val rawDepthZ = if (isKiosk) {
+                (f.z - 0.5f) * 0.42f
+            } else {
+                (f.z - 0.5f) * (if (nFish <= 1) 0.90f else 1.45f)
+            }
             val targetZ = rawDepthZ.coerceIn(-0.72f, 0.72f)
             val xyAlpha = 1.0f - exp(-20.0f * frameDt)
             val zAlpha = 1.0f - exp(-8.0f * frameDt)
@@ -838,7 +891,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 else -> portraitFactor
             }
             val baseBodyScale = f.customBodyScale ?: max(0.72f, sp.bodyScale)
-            val scale = stageFactor * baseBodyScale * crowdScale * depthScale
+            val kioskFitScale = if (isKiosk) min(1.0f, kioskSlotW / 1.05f) else 1.0f
+            val scale = stageFactor * baseBodyScale * crowdScale * depthScale * kioskFitScale
 
             vs.lastWx = wx; vs.lastWy = wy; vs.lastWz = wz; vs.lastScale = scale
 
@@ -931,7 +985,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(fishProg, "uMVP"), 1, false, mvpMatrix, 0)
                 GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(fishProg, "uModel"), 1, false, modelMatrix, 0)
                 GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(fishProg, "uNormalMat"), 1, false, normalMatrix, 0)
-                GLES30.glUniform3f(GLES30.glGetUniformLocation(fishProg, "uCameraPos"), camX, camY, baseCamZ)
+                GLES30.glUniform3f(GLES30.glGetUniformLocation(fishProg, "uCameraPos"), camX, camY, camZ)
 
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uHasDepth"), if (depthTexId != 0) 1f else 0f)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uFlipX"), vs.visualFlipX)
@@ -1016,8 +1070,22 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
             if (snap.breedingPhase == "SEPARATED_CHIMNEY" || snap.breedingPhase == "READY_TO_RELEASE") {
-                drawUnlit(boxMesh, 0, 0f, 0.02f, 0.12f, 0f, 0f, 0f, 0.045f, 2.75f, 1.6f, 0.85f, 0.97f, 1.0f, 0.34f, false)
-                drawUnlit(boxMesh, 0, 0f, 1.40f, 0.12f, 0f, 0f, 0f, 0.08f, 0.06f, 1.62f, 1f, 1f, 1f, 0.65f, false)
+                // Main frosted acrylic divider pane
+                drawUnlit(boxMesh, 0, 0f, 0.02f, 0.08f, 0f, 0f, 0f, 0.036f, 2.72f, 1.56f, 0.78f, 0.95f, 1.0f, 0.28f, false)
+                // Specular front rim highlight
+                drawUnlit(boxMesh, 0, 0f, 0.02f, 0.87f, 0f, 0f, 0f, 0.042f, 2.72f, 0.028f, 0.94f, 0.99f, 1.0f, 0.68f, false)
+                // 5 perforated circulation louver ribs across divider depth
+                for (lz in listOf(-0.56f, -0.28f, 0f, 0.28f, 0.56f)) {
+                    drawUnlit(boxMesh, 0, 0f, 0.02f, 0.08f + lz, 0f, 0f, 0f, 0.052f, 2.52f, 0.024f, 0.90f, 0.98f, 1.0f, 0.44f, false)
+                }
+                // Teak & Brass top/bottom clamp rails + side suction pads
+                drawUnlit(boxMesh, 0, 0f, 1.40f, 0.08f, 0f, 0f, 0f, 0.095f, 0.075f, 1.64f, 0.34f, 0.23f, 0.16f, 0.92f, false)
+                drawUnlit(boxMesh, 0, 0f, 1.44f, 0.08f, 0f, 0f, 0f, 0.105f, 0.022f, 1.66f, 0.83f, 0.61f, 0.21f, 0.95f, false)
+                drawUnlit(boxMesh, 0, 0f, -1.36f, 0.08f, 0f, 0f, 0f, 0.095f, 0.070f, 1.64f, 0.34f, 0.23f, 0.16f, 0.90f, false)
+                for (sz in listOf(-0.62f, 0.78f)) {
+                    drawUnlit(boxMesh, 0, 0f, 0.65f, sz, 0f, 0f, 0f, 0.075f, 0.12f, 0.12f, 0.85f, 0.92f, 0.96f, 0.55f, false)
+                    drawUnlit(boxMesh, 0, 0f, -0.65f, sz, 0f, 0f, 0f, 0.075f, 0.12f, 0.12f, 0.85f, 0.92f, 0.96f, 0.55f, false)
+                }
             }
             if (snap.breedingPhase == "INCUBATING" && snap.breedingStrategy != "MOUTHBROODER") {
                 val es = 0.94f + 0.06f * sin(elapsed * 4f)
@@ -1028,9 +1096,32 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
         }
-        if (isKiosk) {
-            for (dx in listOf(-1.45f, 0f, 1.45f)) {
-                drawUnlit(boxMesh, 0, dx, 0.05f, -0.3f, 0f, 0f, 0f, 0.03f, 2.6f, 1.1f, 0.87f, 0.97f, 1.0f, 0.24f, false)
+        if (isKiosk && kioskSlots > 0) {
+            val leftEdge = -kioskSpan * 0.5f
+            val jarH = 2.48f
+            val jarY = 0.02f
+            // Teak & brass showcase base plinth + top brass rail
+            drawUnlit(boxMesh, 0, 0f, -1.26f, -0.18f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.12f, 1.15f, 0.28f, 0.19f, 0.13f, 0.94f, false)
+            drawUnlit(boxMesh, 0, 0f, -1.19f, 0.40f, 0f, 0f, 0f, kioskSpan + 0.20f, 0.03f, 0.04f, 0.83f, 0.61f, 0.21f, 0.95f, false)
+            drawUnlit(boxMesh, 0, 0f, 1.28f, 0.36f, 0f, 0f, 0f, kioskSpan + 0.18f, 0.045f, 0.06f, 0.83f, 0.61f, 0.21f, 0.88f, false)
+
+            // Individual compartment backdrop glow for focused fish
+            for ((si, kf) in kioskSorted.withIndex()) {
+                val cx = kioskSlotCenters[kf.id] ?: continue
+                val isFocused = kf.id == snap.selectedFishId
+                val bgAlpha = if (isFocused) 0.34f else 0.14f
+                val bgR = if (isFocused) 0.24f else 0.10f
+                val bgG = if (isFocused) 0.64f else 0.30f
+                val bgB = if (isFocused) 0.78f else 0.42f
+                drawUnlit(boxMesh, 0, cx, jarY, -0.68f, 0f, 0f, 0f, kioskSlotW * 0.90f, jarH * 0.92f, 0.03f, bgR, bgG, bgB, bgAlpha, false)
+            }
+
+            // Frosted glass compartment dividers + brass corner clips
+            for (i in 0..kioskSlots) {
+                val dx = leftEdge + i * kioskSlotW
+                drawUnlit(boxMesh, 0, dx, jarY, -0.18f, 0f, 0f, 0f, 0.026f, jarH, 1.08f, 0.85f, 0.97f, 1.0f, 0.28f, false)
+                drawUnlit(boxMesh, 0, dx, jarY, 0.36f, 0f, 0f, 0f, 0.030f, jarH, 0.025f, 0.95f, 0.99f, 1.0f, 0.62f, false)
+                drawUnlit(boxMesh, 0, dx, 1.26f, 0.36f, 0f, 0f, 0f, 0.055f, 0.06f, 0.07f, 0.83f, 0.61f, 0.21f, 0.92f, false)
             }
         }
 

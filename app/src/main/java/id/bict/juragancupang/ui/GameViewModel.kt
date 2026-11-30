@@ -293,18 +293,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         val activeTankId = sim.state.activeTankId
                         val visibleFishes = when {
-                            activeTankId == "sell_tank" -> {
-                                val sellFishes = sim.state.fishes.filter { it.tankId == "sell_tank" }
-                                val focused = sim.state.shopCustomers.find { it.id == activeCustomerId }
-                                    ?: sim.state.shopCustomers.firstOrNull()
-                                if (focused != null) {
-                                    sellFishes.filter { it.id == focused.fishId }.ifEmpty { sellFishes }
-                                } else {
-                                    sellFishes
-                                }
-                            }
+                            activeTankId == "sell_tank" -> sim.state.fishes.filter { it.tankId == "sell_tank" }
                             activeTankId == "soliter_rack" -> emptyList()
                             else -> sim.state.fishes.filter { it.tankId == activeTankId }
+                        }
+                        val effectiveSelectedId = if (activeTankId == "sell_tank") {
+                            val sel = sim.state.selectedFishId
+                            if (sel != null && visibleFishes.any { it.id == sel }) sel
+                            else {
+                                val focusedCust = sim.state.shopCustomers.find { it.id == activeCustomerId }
+                                    ?: sim.state.shopCustomers.firstOrNull()
+                                focusedCust?.fishId?.takeIf { fid -> visibleFishes.any { it.id == fid } }
+                            }
+                        } else {
+                            sim.state.selectedFishId
                         }
 
                         val fx = sim.consumeFxEvents(activeTankId)
@@ -318,7 +320,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         pushRendererSnapshot(
                             visibleFishes,
                             activeTankId,
-                            showMirror = sim.state.mirrorActive && activeTankId != "soliter_rack"
+                            showMirror = sim.state.mirrorActive && activeTankId != "soliter_rack",
+                            selectedFishIdOverride = effectiveSelectedId
                         )
 
                         if (screenMode == ScreenMode.PLAYING) {
@@ -366,7 +369,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         menuMascot.y = menuMascot.y.coerceIn(minY, 0.87f)
     }
 
-    private fun pushRendererSnapshot(visibleFishes: List<FishEntity>, tankId: String, showMirror: Boolean) {
+    private fun pushRendererSnapshot(
+        visibleFishes: List<FishEntity>,
+        tankId: String,
+        showMirror: Boolean,
+        selectedFishIdOverride: String? = sim.state.selectedFishId
+    ) {
         val t = sim.state.tanks[tankId]
         val fishSnaps = visibleFishes.map { f ->
             RenderFishSnapshot(
@@ -395,7 +403,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 nestSize = t?.nestSize ?: 0f,
                 pellets = sim.pellets.filter { it.tankId == tankId },
                 showMirror = showMirror,
-                selectedFishId = sim.state.selectedFishId,
+                selectedFishId = selectedFishIdOverride,
                 ownedPlants = sim.state.ownedPlants.toSet(),
                 ownedItems = sim.state.ownedItems.toSet()
             )
@@ -473,6 +481,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onTankTap(nx: Float, ny: Float, hitFishId: String?) {
         if (screenMode != ScreenMode.PLAYING || sim.state.activeTankId == "soliter_rack") return
+        if (sim.state.activeTankId == "sell_tank") {
+            if (hitFishId != null) {
+                if (sim.state.selectedFishId == hitFishId) {
+                    sim.state.selectedFishId = null
+                    inspVisible = false
+                    audio.playSfx("click")
+                    notifyUiChanged()
+                } else {
+                    selectFish(hitFishId, openInspector = false)
+                }
+                return
+            }
+            if (sim.state.selectedFishId != null) {
+                sim.state.selectedFishId = null
+                inspVisible = false
+                audio.playSfx("click")
+                notifyUiChanged()
+                return
+            }
+        }
         if (hitFishId != null) {
             selectFish(hitFishId, openInspector = true)
             return
