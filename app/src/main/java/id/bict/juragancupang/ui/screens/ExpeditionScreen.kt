@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,6 +70,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -883,15 +885,21 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     }
 
                     val wtPx = h * waterTop
-                    val bw = (w * 0.25f).coerceIn(130f, 230f)
+                    val bw = (w * 0.24f).coerceIn(124f, 210f)
                     val bh = bw * 0.72f
                     val boatCenterX = w * boatX
-                    val boatTopY = wtPx - bh * 0.74f + sin(t * 2.6f) * 4f
+                    val boatTopY = wtPx - bh * 0.56f + sin(t * 2.6f) * 3f
 
+                    // Soft water-contact reflection shadow under hull
+                    drawOval(
+                        color = Color(0x4804121A),
+                        topLeft = Offset(boatCenterX - bw * 0.42f, wtPx - 4f),
+                        size = Size(bw * 0.84f, 16f)
+                    )
                     if (fxRippleImg != null) {
                         val rw = bw * (0.95f + sin(t * 3.1f) * 0.06f)
                         val rh = bh * 0.28f
-                        drawImage(fxRippleImg, dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.4f).roundToInt()), dstSize = IntSize(rw.roundToInt(), rh.roundToInt()), alpha = 0.55f)
+                        drawImage(fxRippleImg, dstOffset = IntOffset((boatCenterX - rw * 0.5f).roundToInt(), (wtPx - rh * 0.35f).roundToInt()), dstSize = IntSize(rw.roundToInt(), rh.roundToInt()), alpha = 0.60f)
                     }
 
                     scoopAnim?.let { sc ->
@@ -948,14 +956,25 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             }
         }
 
-        // Top Floating Tactical HUD Bar
+        // Top Floating Tactical HUD Bar (uniform Teak & Brass cards with equal height)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
-                Text(info.species.name, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.Ink)
+            CraftCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                bgColor = StudioColors.CabinetMid,
+                borderColor = StudioColors.BrassSoft,
+                cornerRadius = 12.dp,
+                elevationLip = 2.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Text(info.species.name, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
                 Text(
                     buildString {
                         append("${info.rarityDef.label} · Target: $bettasCaught")
@@ -964,19 +983,28 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     },
                     fontSize = 10.sp,
                     color = if (comboCount >= 2) Color(0xFF22D3EE) else StudioColors.Honey,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            CraftCard(bgColor = StudioColors.GlassDeep, cornerRadius = 12.dp, elevationLip = 2.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+            CraftCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                bgColor = StudioColors.CabinetMid,
+                borderColor = StudioColors.BrassSoft,
+                cornerRadius = 12.dp,
+                elevationLip = 2.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+            ) {
                 val durRatio = (netDurability.toFloat() / max(1, info.diff.netDurability)).coerceIn(0f, 1f)
                 val barCol = when {
                     netDurability <= 1 -> StudioColors.Coral
                     netDurability <= 2 -> StudioColors.Honey
                     else -> StudioColors.Leaf
                 }
-                Text("Serok $netDurability/${info.diff.netDurability} · Jentik $mosqCaught · Cacing $wormsCaught", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
-                Spacer(Modifier.height(3.dp))
-                Box(modifier = Modifier.widthIn(min = 120.dp).height(5.dp).clip(RoundedCornerShape(999.dp)).background(Color(0xFF06131B))) {
+                Text("Serok $netDurability/${info.diff.netDurability} · Jentik $mosqCaught · Cacing $wormsCaught", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(5.dp))
+                Box(modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)).background(StudioColors.CabinetBot)) {
                     Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(durRatio).clip(RoundedCornerShape(999.dp)).background(barCol))
                 }
             }
@@ -1232,7 +1260,6 @@ private fun DrawScope.renderPondCutaway(
             topLeft = Offset(0f, h * 0.78f),
             size = Size(w, h * 0.22f)
         )
-        drawLine(Color(0x77E0F7FA), start = Offset(0f, wtPx), end = Offset(w, wtPx), strokeWidth = 2.5f)
         return
     }
 

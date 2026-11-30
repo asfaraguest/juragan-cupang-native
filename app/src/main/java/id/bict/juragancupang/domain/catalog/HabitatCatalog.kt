@@ -73,25 +73,25 @@ object HabitatCatalog {
         "PADDY_MARSH" to BiomeThemeDef(
             "PADDY_MARSH", "Sawah & Parit Tropis", "#4c9c92", "#1d4d44", "#8de090",
             "pH 6.4–7.2", 0.0f, "BOAT_STREAM",
-            "game/expedition/biome_paddy.webp", "game/expedition/biome_paddy.webp", 0.42f,
+            "game/expedition/biome_paddy.webp", "game/expedition/biome_paddy.webp", 0.50f,
             "Lintah Sawah & Ranting"
         ),
         "NIPA_BRACKISH" to BiomeThemeDef(
             "NIPA_BRACKISH", "Rawa Nipah Payau", "#2c7065", "#133834", "#64d4aa",
             "pH 7.0–7.8 (Payau)", 0.12f, "BOAT_STREAM",
-            "game/expedition/biome_nipa.webp", "game/expedition/biome_nipa.webp", 0.42f,
+            "game/expedition/biome_nipa.webp", "game/expedition/biome_nipa.webp", 0.50f,
             "Lintah Payau & Pelepah"
         ),
         "BLACKWATER_PEAT" to BiomeThemeDef(
             "BLACKWATER_PEAT", "Rawa Gambut Hitam", "#6b3e1b", "#211207", "#e0a958",
             "pH 4.0–5.2 (Gambut)", 0.24f, "BOAT_PEAT",
-            "game/expedition/biome_peat.webp", "game/expedition/biome_peat.webp", 0.44f,
+            "game/expedition/biome_peat.webp", "game/expedition/biome_peat.webp", 0.51f,
             "Lintah Gambut & Akar"
         ),
         "FOREST_STREAM_KARST" to BiomeThemeDef(
             "FOREST_STREAM_KARST", "Sungai Hutan & Gua Kapur", "#2d7ea3", "#103447", "#91e5ff",
             "pH 6.2–7.6 (Berarus)", 0.08f, "BOAT_STREAM",
-            "game/expedition/biome_karst.webp", "game/expedition/biome_karst.webp", 0.42f,
+            "game/expedition/biome_karst.webp", "game/expedition/biome_karst.webp", 0.50f,
             "Lintah & Batu Jeram"
         )
     )
