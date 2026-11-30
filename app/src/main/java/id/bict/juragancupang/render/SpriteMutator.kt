@@ -178,7 +178,7 @@ object SpriteMutator {
 
                 val px = src[iy * w + ix]
                 var a = Color.alpha(px)
-                if (a < 8) {
+                if (a < 32) {
                     dst[dIdx] = 0
                     continue
                 }

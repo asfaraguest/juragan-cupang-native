@@ -171,10 +171,11 @@ out vec4 fragColor;
 
 void main() {
     vec4 tex = texture(uMap, vUv);
-    if (tex.a < 0.12) discard;
-    float edgeTone = smoothstep(0.12, 0.40, tex.a);
-    // Un-premultiply Android Bitmap RGB so translucent fin rays preserve rich pigment
-    vec3 baseRgb = clamp(tex.rgb / max(tex.a, 0.015), 0.0, 1.0);
+    if (tex.a < 0.24) discard;
+    float edgeTone = smoothstep(0.24, 0.58, tex.a);
+    // Un-premultiply Android Bitmap RGB on interior fin rays while preventing low-alpha edge blowout
+    vec3 unpremul = clamp(tex.rgb / max(tex.a, 0.04), 0.0, 1.0);
+    vec3 baseRgb = mix(tex.rgb, unpremul, edgeTone);
 
     vec3 N = normalize(vNorm);
     if (uHasDepth > 0.5) {
@@ -270,7 +271,7 @@ void main() {
     col += col * (fres * uFlare * 0.08 + uFlare * 0.04);
     col *= mix(vec3(1.0), vec3(1.0, 0.94, 0.82), clamp(uKetapang, 0.0, 1.0) * 0.45);
     col = mix(col, vec3(0.07, 0.22, 0.28), clamp(uDepthTint, 0.0, 0.06));
-    col *= mix(0.90, 1.0, edgeTone);
+    col *= mix(0.68, 1.0, edgeTone);
 
     fragColor = vec4(col, tex.a);
 }
