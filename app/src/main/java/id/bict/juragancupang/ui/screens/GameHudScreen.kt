@@ -318,6 +318,13 @@ private fun TopCabinetDock(vm: GameViewModel) {
     val avatarBmp = vm.selectedFish()?.let { vm.getFishImageBitmap(it) }
         ?: vm.getAssetImageBitmap("game/bettas/splendens_halfmoon.png")
 
+    val activeTank = st.tanks[st.activeTankId]
+    val wq = activeTank?.waterQuality?.roundToInt() ?: 92
+    val wqLow = wq < 60
+    val fishesInTank = st.fishes.filter { it.tankId == st.activeTankId }
+    val activeFish = fishesInTank.find { it.id == st.selectedFishId } ?: fishesInTank.firstOrNull()
+    val sickAny = fishesInTank.any { it.disease != null }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         // Black notch/status-bar strip so the ocean-glass header stays slim and proportional
         Box(
@@ -329,20 +336,22 @@ private fun TopCabinetDock(vm: GameViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xEB0D2B44), Color(0xD9071A2B)))
+                    Brush.verticalGradient(listOf(Color(0xEB0E2B44), Color(0xF2051320)))
                 )
+                .border(1.2.dp, StudioColors.GlassBorder, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            // Row 1: Avatar + Title on left, Coins + Rep + Pause + Eye on right
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: Circular Fish Avatar + "Betta Studio 3D" / Active Room
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -384,7 +393,6 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     }
                 }
 
-                // Right: Clean Single-Row Ocean-Glass Cluster (Coins + Rep + Pause + Eye)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -454,16 +462,74 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     }
                 }
             }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, StudioColors.Sky.copy(alpha = 0.85f), Color.Transparent)
-                        )
-                    )
+                    .height(1.dp)
+                    .background(StudioColors.GlassBorder.copy(alpha = 0.45f))
             )
+
+            // Row 2 (Docked cleanly inside TopCabinetDock): Air %, Speed 1x, and Fish Inspect Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CraftPill(
+                        bgColor = StudioColors.CabinetBot,
+                        borderColor = if (wqLow) StudioColors.Coral else StudioColors.GlassBorder,
+                        minHeight = 28.dp,
+                        modifier = Modifier.clickable {
+                            vm.audio.playSfx("click")
+                            vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
+                        }
+                    ) {
+                        StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 11.dp)
+                        Text(
+                            "Air $wq%",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+                    CraftPill(
+                        bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
+                        borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.GlassBorder,
+                        minHeight = 28.dp,
+                        modifier = Modifier.clickable { vm.toggleSpeed() }
+                    ) {
+                        Text(
+                            "${st.speedMultiplier}x",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+                }
+
+                if (activeFish != null && !vm.inspVisible) {
+                    CraftPill(
+                        bgColor = if (sickAny) Color(0xFF4A1822) else StudioColors.CabinetBot,
+                        borderColor = if (sickAny) StudioColors.Coral else StudioColors.GlassBorderBright,
+                        minHeight = 28.dp,
+                        modifier = Modifier.clickable { vm.selectFish(activeFish.id, openInspector = true) }
+                    ) {
+                        StudioIcons.Fish(if (sickAny) StudioColors.Coral else StudioColors.Sky, 12.dp)
+                        Text(
+                            if (sickAny) "Cek Ikan (${fishesInTank.size}) · Sakit!" else "${activeFish.name} (${fishesInTank.size})",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sickAny) Color(0xFFFFB4BE) else StudioColors.Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -540,55 +606,10 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
     val tank = st.tanks[tankId] ?: return
     val fishesInTank = st.fishes.filter { it.tankId == tankId }
 
-    val wq = tank.waterQuality.roundToInt()
-    val wqLow = wq < 60
-
     Column(
         modifier = modifier.widthIn(max = 620.dp).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Sub-header status row: Water Quality + Speed + Fish Inspect Alert
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                CraftPill(
-                    bgColor = StudioColors.HudPill,
-                    borderColor = if (wqLow) StudioColors.Coral else StudioColors.GlassBorder,
-                    minHeight = 30.dp,
-                    modifier = Modifier.clickable {
-                        vm.audio.playSfx("click")
-                        vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
-                    }
-                ) {
-                    StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 12.dp)
-                    Text(
-                        "Air $wq%",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-                CraftPill(
-                    bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.HudPill,
-                    borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.GlassBorder,
-                    minHeight = 30.dp,
-                    modifier = Modifier.clickable { vm.toggleSpeed() }
-                ) {
-                    Text(
-                        "${st.speedMultiplier}x",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-            }
-        }
-
         when (tankId) {
             "breeding_tank" -> {
                 val adults = fishesInTank.filter { it.stage == "ADULT" }
@@ -755,27 +776,6 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
             }
 
             else -> Unit
-        }
-
-        if (fishesInTank.isNotEmpty() && !vm.inspVisible) {
-            val activeFish = fishesInTank.find { it.id == st.selectedFishId } ?: fishesInTank.first()
-            val sickAny = fishesInTank.any { it.disease != null }
-            CraftPill(
-                bgColor = Color(0xE024160F),
-                borderColor = if (sickAny) StudioColors.Coral else StudioColors.BrassSoft,
-                minHeight = 36.dp,
-                modifier = Modifier.clickable { vm.selectFish(activeFish.id, openInspector = true) }
-            ) {
-                StudioIcons.Fish(if (sickAny) StudioColors.Coral else StudioColors.Sky, 14.dp)
-                Text(
-                    if (sickAny) "Cek Ikan (${fishesInTank.size}) · Ada Sakit!" else "Cek ${activeFish.name} (${fishesInTank.size})",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (sickAny) Color(0xFFFFB4BE) else StudioColors.Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
