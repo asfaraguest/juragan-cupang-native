@@ -202,6 +202,35 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
             )
         }
 
+        // 4-Biome Nusantara Filter & Collection Progress Strip
+        val wildAll = remember(tiers) { tiers.flatMap { it.list } }
+        val biomeEntries = remember(wildAll, st.expeditionsWon.size) {
+            listOf(
+                "ALL" to "Semua Bioma",
+                "PADDY_MARSH" to "Sawah",
+                "NIPA_BRACKISH" to "Nipah",
+                "BLACKWATER_PEAT" to "Gambut",
+                "FOREST_STREAM_KARST" to "Karst"
+            ).map { (bId, bShort) ->
+                val list = if (bId == "ALL") wildAll else wildAll.filter { HabitatCatalog.getHabitatInfo(it.id).biome.id == bId }
+                val cleared = list.count { HabitatCatalog.isExpeditionWon(it.id, st) }
+                Triple(bId, "$bShort $cleared/${list.size}", list.size)
+            }
+        }
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((bId, bLabel, _) in biomeEntries) {
+                CraftButton(
+                    bLabel,
+                    tone = if (vm.expBiomeFilter == bId) CraftTone.LEAF else CraftTone.CATALOG,
+                    fontSize = 10.5.sp,
+                    minHeight = 34.dp
+                ) {
+                    vm.expBiomeFilter = bId
+                    vm.notifyUiChanged()
+                }
+            }
+        }
+
         // Interactive Tier Progress & Filter Strip (merged to eliminate duplicate badge rows)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CraftButton("Semua Tier", tone = if (vm.expTierFilter == "ALL") CraftTone.HONEY else CraftTone.WOOD, fontSize = 11.sp, minHeight = 38.dp) {
@@ -224,6 +253,10 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
 
         for (row in tiers) {
             if (vm.expTierFilter != "ALL" && vm.expTierFilter != row.tier) continue
+            val filteredSpecies = if (vm.expBiomeFilter == "ALL") row.list else row.list.filter {
+                HabitatCatalog.getHabitatInfo(it.id).biome.id == vm.expBiomeFilter
+            }
+            if (filteredSpecies.isEmpty()) continue
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -266,7 +299,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                 }
             }
 
-            for (sp in row.list) {
+            for (sp in filteredSpecies) {
                 val info = HabitatCatalog.getHabitatInfo(sp.id)
                 val won = HabitatCatalog.isExpeditionWon(sp.id, st)
                 val spBmp = vm.getAssetImageBitmap("game/bettas/${sp.id}.png")
@@ -300,6 +333,10 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                                 if (won) {
                                     Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF14532D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                         Text("TERTANGKAP", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF86EFAC))
+                                    }
+                                } else if (row.unlocked) {
+                                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF5C3A08)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                        Text("TARGET BARU", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Honey)
                                     }
                                 }
                             }
@@ -441,6 +478,11 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
     var bettasCaught by remember(speciesId) { mutableIntStateOf(0) }
     var mosqCaught by remember(speciesId) { mutableIntStateOf(0) }
     var wormsCaught by remember(speciesId) { mutableIntStateOf(0) }
+    var ketapangCaught by remember(speciesId) { mutableIntStateOf(0) }
+    var medLoot by remember(speciesId) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var activeEvent by remember(speciesId) { mutableStateOf<String?>(null) }
+    var eventTimer by remember(speciesId) { mutableFloatStateOf(0f) }
+    var nextEventCooldown by remember(speciesId) { mutableFloatStateOf(5.0f) }
     var comboCount by remember(speciesId) { mutableIntStateOf(0) }
     var maxCombo by remember(speciesId) { mutableIntStateOf(0) }
     var perfectCount by remember(speciesId) { mutableIntStateOf(0) }
@@ -611,6 +653,26 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 spawnBurst(sx, sy, Color(0xFF86EFAC), 14)
                 vm.audio.playSfx("fanfare")
             }
+            "LOOT_KETAPANG" -> {
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                ketapangCaught += outcome.qty
+                vm.triggerHaptic(strong = false)
+                floatTexts.add(PondFloatText("+1 Ketapang Liar!", sx, sy - 0.04f, Color(0xFFFBBF24)))
+                spawnBurst(sx, sy, Color(0xFFFBBF24), 14)
+                vm.audio.playSfx("coin")
+            }
+            "LOOT_MED" -> {
+                comboCount++
+                if (comboCount > maxCombo) maxCombo = comboCount
+                outcome.itemId?.let { mId ->
+                    medLoot = medLoot + (mId to (medLoot[mId] ?: 0) + outcome.qty)
+                }
+                vm.triggerHaptic(strong = true)
+                floatTexts.add(PondFloatText(outcome.label, sx, sy - 0.04f, Color(0xFF67E8F9)))
+                spawnBurst(sx, sy, Color(0xFF67E8F9), 14)
+                vm.audio.playSfx("fanfare")
+            }
             "MOSQUITO" -> {
                 comboCount++
                 if (comboCount > maxCombo) maxCombo = comboCount
@@ -652,7 +714,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             if (bettasCaught > 0) {
                 phase = "DONE"
                 vm.expPhase = "DONE"
-                vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught), bonusCoins, maxCombo, perfectCount)
+                vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught, ketapangCaught, medLoot), bonusCoins, maxCombo, perfectCount)
             } else {
                 phase = "BROKEN"
                 brokenElapsed = 0f
@@ -706,7 +768,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 boatX += (aimX.coerceIn(0.16f, 0.84f) - boatX) * (dt * 4.5f).coerceAtMost(1f)
                 if (shakeIntensity > 0.1f) shakeIntensity *= (1f - dt * 8f).coerceAtLeast(0f) else shakeIntensity = 0f
 
-                lootSpawnTimer -= dt
+                lootSpawnTimer -= dt * (if (activeEvent == "ARUS_DERAS") 1.65f else 1f)
                 if (lootSpawnTimer <= 0f) {
                     lootSpawnTimer = 6.5f + Random.nextFloat() * 4.5f
                     if (spots.none { it.kind == "LOOT" }) {
@@ -714,9 +776,38 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     }
                 }
 
+                // Dynamic Weather & Current Event Cycle
+                if (activeEvent != null) {
+                    eventTimer -= dt
+                    if (eventTimer <= 0f) {
+                        activeEvent = null
+                        nextEventCooldown = 7.5f + Random.nextFloat() * 3.5f
+                    }
+                } else {
+                    nextEventCooldown -= dt
+                    if (nextEventCooldown <= 0f) {
+                        val ev = listOf("HUJAN_JENTIK", "ARUS_DERAS", "GOLDEN_HOUR").random()
+                        activeEvent = ev
+                        eventTimer = 6.5f
+                        when (ev) {
+                            "HUJAN_JENTIK" -> {
+                                hintText = "Hujan Jentik! Banyak jentik muncul di permukaan!"
+                                repeat(2) {
+                                    if (spots.count { it.kind == "MOSQUITO" } < 4) {
+                                        spots.add(makeSpot("MOSQUITO", it))
+                                    }
+                                }
+                            }
+                            "ARUS_DERAS" -> hintText = "Arus Deras! Harta rawa lebih sering hanyut!"
+                            "GOLDEN_HOUR" -> hintText = "Golden Hour! Wild Betta sering flare — peluang Perfect Catch!"
+                        }
+                    }
+                }
+
                 val wt = waterTop + 0.05f
                 val wb = 0.86f
-                val streamDrift = if (info.biome.id == "FOREST_STREAM_KARST" || info.biome.id == "NIPA_BRACKISH") sin(elapsedSec * 0.7f) * 0.018f else 0f
+                val baseDrift = if (info.biome.id == "FOREST_STREAM_KARST" || info.biome.id == "NIPA_BRACKISH") sin(elapsedSec * 0.7f) * 0.018f else 0f
+                val streamDrift = baseDrift + if (activeEvent == "ARUS_DERAS") 0.042f else 0f
                 for (df in ditherFish) {
                     df.x += df.vx * dt
                     if (df.x < 0.08f || df.x > 0.92f) df.vx = -df.vx
@@ -733,9 +824,9 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         } else if (sp.flareTimer > 0f) {
                             sp.flareTimer -= dt
                         } else {
-                            sp.flareCooldown -= dt
+                            sp.flareCooldown -= dt * (if (activeEvent == "GOLDEN_HOUR") 1.75f else 1f)
                             if (sp.flareCooldown <= 0f) {
-                                sp.flareTimer = 1.45f
+                                sp.flareTimer = if (activeEvent == "GOLDEN_HOUR") 2.25f else 1.45f
                                 sp.flareCooldown = 3.2f + Random.nextFloat() * 2.5f
                                 ripples.add(PondRipple(sp.x, sp.y, 0f, 0.55f))
                             } else if (info.diff.dashInterval > 0f) {
@@ -772,7 +863,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 if (brokenElapsed >= 0.85f) {
                     phase = "DONE"
                     vm.expPhase = "DONE"
-                    vm.finishExpeditionFail(ExpeditionFoodLoot(mosqCaught, wormsCaught))
+                    vm.finishExpeditionFail(ExpeditionFoodLoot(mosqCaught, wormsCaught, ketapangCaught, medLoot))
                 }
             }
             delay(16L)
@@ -1019,8 +1110,18 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CraftPill(bgColor = Color(0xE8281911), borderColor = StudioColors.BrassSoft) {
+            CraftPill(bgColor = StudioColors.HudPill, borderColor = StudioColors.BrassSoft) {
                 Text(hintText, color = StudioColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+            }
+            activeEvent?.let { ev ->
+                val (evLabel, evCol) = when (ev) {
+                    "HUJAN_JENTIK" -> "🌧 Hujan Jentik (${eventTimer.roundToInt()}s)" to StudioColors.Sky
+                    "ARUS_DERAS" -> "🌊 Arus Deras · Loot++ (${eventTimer.roundToInt()}s)" to StudioColors.Leaf
+                    else -> "✨ Golden Hour · Flare++ (${eventTimer.roundToInt()}s)" to StudioColors.Honey
+                }
+                CraftPill(bgColor = Color(0xE6142634), borderColor = evCol) {
+                    Text(evLabel, color = evCol, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (phase == "TRAVEL") {
@@ -1038,7 +1139,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                         CraftButton("Bawa Pulang ($bettasCaught)", tone = CraftTone.HONEY, fontSize = 14.sp) {
                             phase = "DONE"
                             vm.expPhase = "DONE"
-                            vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught), bonusCoins, maxCombo, perfectCount)
+                            vm.finishExpeditionSuccess(ExpeditionFoodLoot(mosqCaught, wormsCaught, ketapangCaught, medLoot), bonusCoins, maxCombo, perfectCount)
                         }
                     }
                 }

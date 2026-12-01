@@ -103,6 +103,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var lastBoughtFishId by mutableStateOf<String?>(null)
     var encyFilter by mutableStateOf("ALL")
     var expTierFilter by mutableStateOf("ALL")
+    var expBiomeFilter by mutableStateOf("ALL")
     var activeMissionChapter by mutableStateOf("CH1")
 
     // Expedition state
@@ -587,6 +588,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 sim.state.coins += bonusCoins
                 add("+${bonusCoins}K Harta Rawa")
             }
+            if (res.foodReward.ketapangLeaves > 0) add("+${res.foodReward.ketapangLeaves} Ketapang Liar")
+            val medTotal = res.foodReward.meds.values.sum()
+            if (medTotal > 0) add("+$medTotal Obat Bioma")
             if (perfects > 0) add("${perfects}x Perfect Catch")
             if (maxCombo >= 2) add("Combo Max ${maxCombo}x")
         }
@@ -606,9 +610,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val foodNote = buildList {
             if (foodReward.mosquitoes > 0) add("+${foodReward.mosquitoes} Jentik")
             if (foodReward.worms > 0) add("+${foodReward.worms} Cacing")
+            if (foodReward.ketapangLeaves > 0) add("+${foodReward.ketapangLeaves} Ketapang")
+            val medTotal = foodReward.meds.values.sum()
+            if (medTotal > 0) add("+$medTotal Obat")
         }.joinToString(", ")
         expFailReason = "Jaring serok putus sebelum menangkap target Wild Betta!" +
-            if (foodNote.isNotEmpty()) " Pakan terbawa pulang: $foodNote." else ""
+            if (foodNote.isNotEmpty()) " Temuan terbawa pulang: $foodNote." else ""
         requestSave()
         notifyUiChanged()
     }
@@ -758,15 +765,24 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         notifyUiChanged()
     }
 
-    fun runContestAndReport(fish: FishEntity, tier: String): ContestReport {
+    fun runContestAndReport(fish: FishEntity, tier: String, deferFeedback: Boolean = false): ContestReport {
         val report = sim.runContest(fish, tier)
-        if (report.ok) {
-            audio.playSfx(if (report.win) "fanfare" else "coin")
+        if (!deferFeedback || !report.ok) {
+            if (report.ok) {
+                audio.playSfx(if (report.win) "fanfare" else "coin")
+            }
+            showToast(report.msg)
         }
-        showToast(report.msg)
         requestSave()
         notifyUiChanged()
         return report
+    }
+
+    fun revealContestResult(report: ContestReport) {
+        if (!report.ok) return
+        audio.playSfx(if (report.win) "fanfare" else if (report.runnerUp) "coin" else "click")
+        showToast(report.msg)
+        notifyUiChanged()
     }
 
     fun handleBackAction(): Boolean {

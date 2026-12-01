@@ -142,7 +142,9 @@ data class ContestReport(
 
 data class ExpeditionFoodLoot(
     val mosquitoes: Int = 0,
-    val worms: Int = 0
+    val worms: Int = 0,
+    val ketapangLeaves: Int = 0,
+    val meds: Map<String, Int> = emptyMap()
 )
 
 data class ExpeditionCompletionResult(
@@ -934,9 +936,24 @@ class GameSimulation(initialState: GameState) {
         if (loot == null) return ExpeditionFoodLoot()
         val m = loot.mosquitoes.coerceAtLeast(0)
         val w = loot.worms.coerceAtLeast(0)
+        val k = loot.ketapangLeaves.coerceAtLeast(0)
         if (m > 0) state.foodStock["MOSQUITO"] = (state.foodStock["MOSQUITO"] ?: 0) + m
         if (w > 0) state.foodStock["WORMS"] = (state.foodStock["WORMS"] ?: 0) + w
-        return ExpeditionFoodLoot(m, w)
+        if (k > 0) {
+            listOf("display_tank", "soliter_rack").forEach { tid ->
+                state.tanks[tid]?.let { t ->
+                    t.ketapang = min(100f, t.ketapang + k * 18f)
+                }
+            }
+        }
+        val grantedMeds = mutableMapOf<String, Int>()
+        for ((medId, qty) in loot.meds) {
+            if (qty > 0) {
+                state.medStock[medId] = (state.medStock[medId] ?: 0) + qty
+                grantedMeds[medId] = qty
+            }
+        }
+        return ExpeditionFoodLoot(m, w, k, grantedMeds)
     }
 
     fun completeHabitatExpedition(speciesId: String, loot: ExpeditionFoodLoot? = null): ExpeditionCompletionResult {

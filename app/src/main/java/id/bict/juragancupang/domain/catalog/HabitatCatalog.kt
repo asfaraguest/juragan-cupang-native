@@ -64,7 +64,8 @@ data class ScoopOutcome(
     val qty: Int,
     val durabilityCost: Int,
     val label: String,
-    val msg: String
+    val msg: String,
+    val itemId: String? = null
 )
 
 object HabitatCatalog {
@@ -213,14 +214,24 @@ object HabitatCatalog {
                 else -> ScoopOutcome("EMPTY", 0, 1, "Melesat!", "${sp.name} kabur ke balik akar! (-1 Jaring)")
             }
             "LOOT" -> when {
-                r < 0.42 -> {
+                r < 0.28 -> {
                     val coins = 20 + (rng() * 16).toInt()
                     ScoopOutcome("LOOT_COINS", coins, 0, "+${coins}K Koin", "Harta Rawa! Menemukan +${coins}K Koin!")
                 }
-                r < 0.76 -> ScoopOutcome("LOOT_REPAIR", 1, 0, "+1 Perbaikan Jaring", "Menemukan tambalan jaring (+1 Serok)!")
+                r < 0.54 -> ScoopOutcome("LOOT_REPAIR", 1, 0, "+1 Perbaikan Jaring", "Menemukan tambalan jaring (+1 Serok)!")
+                r < 0.78 -> ScoopOutcome("LOOT_KETAPANG", 1, 0, "+1 Daun Ketapang", "Menemukan Daun Ketapang Liar (+18% Tannin Tank)!")
                 else -> {
-                    val qty = 3 + (rng() * 2).toInt()
-                    ScoopOutcome("MOSQUITO", qty, 0, "+$qty Jentik", "Peti Pakan! Dapat +$qty Jentik!")
+                    val medId = when (info.biome.id) {
+                        "BLACKWATER_PEAT" -> "med_velvet"
+                        "FOREST_STREAM_KARST" -> "med_methylene"
+                        else -> "med_acriflavine"
+                    }
+                    val medLabel = when (medId) {
+                        "med_velvet" -> "Anti-Velvet"
+                        "med_methylene" -> "Methylene Blue"
+                        else -> "Acriflavine"
+                    }
+                    ScoopOutcome("LOOT_MED", 1, 0, "+1 $medLabel", "Herbal Bioma! Dapat +1 $medLabel!", itemId = medId)
                 }
             }
             "MOSQUITO" -> when {

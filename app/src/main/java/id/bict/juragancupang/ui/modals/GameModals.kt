@@ -1,5 +1,11 @@
 package id.bict.juragancupang.ui.modals
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -47,18 +54,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.catalog.ShopCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesDescriptions
 import id.bict.juragancupang.domain.genetics.GeneticsEngine
 import id.bict.juragancupang.domain.grading.GradeEvaluation
+import id.bict.juragancupang.domain.grading.ContestEntry
 import id.bict.juragancupang.domain.grading.GradingEngine
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.sim.ContestReport
@@ -765,7 +775,7 @@ private fun MissionsModalBody(vm: GameViewModel) {
                     fontWeight = FontWeight.Bold,
                     color = if (activeCh.unlocked) StudioColors.CatalogInk else Color(0xFFFFB4BE)
                 )
-                CraftPill(bgColor = Color(0xFF452E0D), borderColor = StudioColors.Honey) {
+                CraftPill(bgColor = Color(0xFF14344E), borderColor = StudioColors.Honey) {
                     Text("Bonus Tuntas: +${activeCh.def.bonusReward}K", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
                 }
             }
@@ -866,7 +876,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                         )
                     }
                     val mutatedImg = remember(fv.id) { vm.getFishImageBitmap(previewStub) }
-                    CraftCard(bgColor = if (found) Color(0xFF452E0D) else StudioColors.CatalogCard, borderColor = if (found) StudioColors.Honey else StudioColors.CatalogBorder, contentPadding = PaddingValues(9.dp)) {
+                    CraftCard(bgColor = if (found) Color(0xFF14344E) else StudioColors.CatalogCard, borderColor = if (found) StudioColors.Honey else StudioColors.CatalogBorder, contentPadding = PaddingValues(9.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier.size(60.dp).clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot))),
@@ -1129,58 +1139,306 @@ private fun ContestModalBody(vm: GameViewModel) {
     val fish = vm.selectedFish() ?: return
     val eval = GradingEngine.evaluateFishGrade(fish)
     val div = GradingEngine.getContestDivision(fish)
-    var lastReport by remember { mutableStateOf<ContestReport?>(null) }
+    var activeReport by remember { mutableStateOf<ContestReport?>(null) }
+    var judgingStage by remember { mutableIntStateOf(0) } // 0=Form, 1=Sirip, 2=Warna, 3=Mental, 4=Podium
+    var revealedForReport by remember { mutableStateOf<ContestReport?>(null) }
+
+    LaunchedEffect(activeReport) {
+        val rep = activeReport ?: return@LaunchedEffect
+        judgingStage = 0
+        for (stage in 1..4) {
+            delay(900L)
+            if (activeReport == rep && judgingStage < stage) {
+                judgingStage = stage
+            }
+        }
+    }
+
+    LaunchedEffect(judgingStage, activeReport) {
+        val rep = activeReport
+        if (rep != null && judgingStage >= 4 && revealedForReport != rep) {
+            revealedForReport = rep
+            vm.revealContestResult(rep)
+        }
+    }
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("${fish.name} · ${div.label}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = StudioColors.CatalogInk)
-        IbcPillarSummary(eval, isNonAdult = fish.stage != "ADULT")
+        val rep = activeReport
+        if (rep == null || !rep.ok) {
+            Text("${fish.name} · ${div.label}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = StudioColors.CatalogInk)
+            IbcPillarSummary(eval, isNonAdult = fish.stage != "ADULT")
 
-        for (tier in GradingEngine.CONTEST_TIERS.values) {
-            val elig = GradingEngine.checkContestEligibility(fish, tier.id)
-            val runnerUpPrize = (tier.reward * 0.45f).roundToInt()
-            CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${tier.label} · Min. Grade ${tier.minGrade} (${tier.minScore}+)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
-                        Text("Biaya ${tier.fee}K · Juara #1: ${tier.reward}K · #2: ${runnerUpPrize}K", fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
-                        if (!elig.eligible) {
-                            Text(elig.reasons.firstOrNull() ?: "", fontSize = 10.sp, color = StudioColors.CoralDark)
+            for (tier in GradingEngine.CONTEST_TIERS.values) {
+                val elig = GradingEngine.checkContestEligibility(fish, tier.id)
+                val runnerUpPrize = (tier.reward * 0.45f).roundToInt()
+                CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${tier.label} · Min. Grade ${tier.minGrade} (${tier.minScore}+)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
+                            Text("Biaya ${tier.fee}K · Juara #1: ${tier.reward}K · #2: ${runnerUpPrize}K", fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
+                            if (!elig.eligible) {
+                                Text(elig.reasons.firstOrNull() ?: "", fontSize = 10.sp, color = StudioColors.CoralDark)
+                            }
+                        }
+                        CraftButton("Daftar", tone = if (elig.eligible) CraftTone.HONEY else CraftTone.CATALOG, enabled = elig.eligible, fontSize = 11.sp) {
+                            val res = vm.runContestAndReport(fish, tier.id, deferFeedback = true)
+                            if (res.ok) {
+                                activeReport = res
+                                judgingStage = 0
+                            }
                         }
                     }
-                    CraftButton("Daftar", tone = if (elig.eligible) CraftTone.HONEY else CraftTone.CATALOG, enabled = elig.eligible, fontSize = 11.sp) {
-                        lastReport = vm.runContestAndReport(fish, tier.id)
+                }
+            }
+        } else {
+            val stageHeadline = when (judgingStage) {
+                0 -> "Pilar 1/4 · Juri menilai Form & Proporsi..."
+                1 -> "Pilar 2/4 · Juri memeriksa Simetri Sirip..."
+                2 -> "Pilar 3/4 · Juri menilai Warna & Kilau..."
+                3 -> "Pilar 4/4 · Juri menguji Mental & Flare..."
+                else -> "HASIL PODIUM IBCA · ${rep.tier}"
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stageHeadline,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 12.5.sp,
+                    color = if (judgingStage >= 4) StudioColors.Honey else StudioColors.CatalogInk,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (judgingStage < 4) {
+                    CraftButton("Lewati", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 32.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                        judgingStage = 4
+                    }
+                } else {
+                    CraftButton("Daftar Kelas", tone = CraftTone.WOOD, fontSize = 10.5.sp, minHeight = 32.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                        activeReport = null
+                        judgingStage = 0
+                    }
+                }
+            }
+
+            // Keep participant order deterministic (player first, then opponents) so podium isn't spoiled before reveal
+            val rankById = rep.contestants.withIndex().associate { (i, c) -> c.id to (i + 1) }
+            val stageOrder = remember(rep) {
+                val player = rep.contestants.filter { it.isPlayer }
+                val opps = rep.contestants.filterNot { it.isPlayer }.sortedBy { it.id }
+                player + opps
+            }
+
+            val infiniteTransition = rememberInfiniteTransition(label = "contest_idle")
+            val idleBob by infiniteTransition.animateFloat(
+                initialValue = -2.5f,
+                targetValue = 2.5f,
+                animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
+                label = "jar_bob"
+            )
+
+            // 2x2 Soliter Participant Jar Grid
+            for (rowEntries in stageOrder.chunked(2)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (entry in rowEntries) {
+                        val finalRank = rankById[entry.id] ?: 4
+                        ContestParticipantJarCard(
+                            vm = vm,
+                            entry = entry,
+                            playerFish = if (entry.isPlayer) fish else null,
+                            finalRank = finalRank,
+                            judgingStage = judgingStage,
+                            idleBob = idleBob,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            if (judgingStage >= 4) {
+                val winBg = if (rep.win) Color(0xFF14344E) else if (rep.runnerUp) Color(0xFF16324A) else StudioColors.CatalogCard
+                val winBorder = if (rep.win) StudioColors.Honey else if (rep.runnerUp) StudioColors.Sky else StudioColors.CatalogBorder
+                val titleCol = if (rep.win) StudioColors.Honey else if (rep.runnerUp) StudioColors.Sky else StudioColors.CatalogInk
+                CraftCard(bgColor = winBg, borderColor = winBorder, contentPadding = PaddingValues(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("${rep.podiumLabel} — Skor ${rep.playerScore} (${rep.grade})", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, color = titleCol)
+                            if (rep.reward > 0) {
+                                Text("+${rep.reward}K${if (rep.win) " + Piala" else ""}", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = StudioColors.Honey)
+                            }
+                        }
+                        Text(rep.judgeNote, fontSize = 11.sp, color = if (rep.win || rep.runnerUp) StudioColors.Ink else StudioColors.CatalogMuted)
                     }
                 }
             }
         }
+    }
+}
 
-        lastReport?.takeIf { it.ok }?.let { rep ->
-            CraftCard(bgColor = Color(0xFF452E0D), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {
-                Text("${rep.podiumLabel} — Skor ${rep.playerScore} (${rep.grade})", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = StudioColors.Honey)
-                Text(rep.judgeNote, fontSize = 11.sp, color = StudioColors.CatalogInk)
-                Spacer(Modifier.height(6.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for ((idx, c) in rep.contestants.withIndex()) {
-                        Row(
+@Composable
+private fun ContestParticipantJarCard(
+    vm: GameViewModel,
+    entry: ContestEntry,
+    playerFish: FishEntity?,
+    finalRank: Int,
+    judgingStage: Int,
+    idleBob: Float,
+    modifier: Modifier = Modifier
+) {
+    val isPodium = judgingStage >= 4
+    val isWinner = isPodium && finalRank == 1
+    val borderColor = when {
+        isWinner -> StudioColors.Honey
+        entry.isPlayer -> StudioColors.Leaf
+        else -> StudioColors.CatalogBorder
+    }
+    val cardBg = if (entry.isPlayer) Color(0xFF1B2E22) else StudioColors.CatalogCard
+    val textCol = if (entry.isPlayer) StudioColors.Ink else StudioColors.CatalogInk
+    val mutedCol = if (entry.isPlayer) StudioColors.CatalogBorder else StudioColors.CatalogMuted
+    val fishBmp = if (playerFish != null) {
+        vm.getFishImageBitmap(playerFish)
+    } else {
+        vm.getAssetImageBitmap("game/bettas/${entry.speciesId}.png")
+    }
+    val flareScale = if (judgingStage == 3) 1.08f else 1f
+    val animFlare by animateFloatAsState(targetValue = flareScale, animationSpec = tween(300), label = "flare")
+
+    CraftCard(
+        bgColor = cardBg,
+        borderColor = borderColor,
+        cornerRadius = 11.dp,
+        contentPadding = PaddingValues(8.dp),
+        modifier = modifier
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (entry.isPlayer) "${entry.name} (Kamu)" else entry.name,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (entry.isPlayer) StudioColors.Honey else textCol,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isPodium) {
+                    val badgeCol = when (finalRank) {
+                        1 -> StudioColors.Honey
+                        2 -> StudioColors.Sky
+                        else -> StudioColors.WoodMid
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(badgeCol)
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            "#$finalRank · ${entry.score}",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (finalRank <= 2) StudioColors.WoodDark else Color.White
+                        )
+                    }
+                } else {
+                    Text(
+                        entry.difficultyLabel,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = mutedCol
+                    )
+                }
+            }
+
+            // Glass Soliter Jar Preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(66.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightMid)))
+                    .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (fishBmp != null) {
+                    Image(
+                        bitmap = fishBmp,
+                        contentDescription = entry.name,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(4.dp)
+                            .graphicsLayer {
+                                translationY = idleBob
+                                scaleX = animFlare
+                                scaleY = animFlare
+                            },
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Text(
+                    entry.handler,
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                )
+            }
+
+            // 4 IBCA Pillar Mini Bars (F, S, W, M) revealed sequentially
+            val pillars = listOf(
+                Triple("F", entry.pillars.form, 0),
+                Triple("S", entry.pillars.finnage, 1),
+                Triple("W", entry.pillars.color, 2),
+                Triple("M", entry.pillars.deportment, 3)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for ((label, value, stageIdx) in pillars) {
+                    val revealed = judgingStage >= stageIdx
+                    val targetProg = if (revealed) (value / 25f).coerceIn(0f, 1f) else 0f
+                    val animProg by animateFloatAsState(targetValue = targetProg, animationSpec = tween(420), label = "pillar_$label")
+                    val isCurrent = judgingStage == stageIdx
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            label,
+                            fontSize = 9.sp,
+                            fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = if (isCurrent) StudioColors.Honey else mutedCol,
+                            modifier = Modifier.widthIn(min = 12.dp)
+                        )
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (c.isPlayer) Color(0xFF143A26) else StudioColors.CatalogCard)
-                                .border(1.dp, if (c.isPlayer) StudioColors.Leaf else StudioColors.CatalogBorder, RoundedCornerShape(7.dp))
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .weight(1f)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color.Black.copy(alpha = 0.25f))
                         ) {
-                            Text(
-                                "#${idx + 1} ${c.name} (${c.handler})${if (c.isPlayer) " [ANDA]" else ""}",
-                                fontSize = 11.sp,
-                                fontWeight = if (c.isPlayer) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = StudioColors.CatalogInk,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(animProg)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (isCurrent) StudioColors.Honey else StudioColors.Leaf)
                             )
-                            Text("${c.score} [${c.grade}]", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk)
                         }
+                        Text(
+                            if (revealed) "${value.roundToInt()}" else "?",
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = textCol,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
                     }
                 }
             }
@@ -1377,7 +1635,7 @@ private fun SettingsModalBody(vm: GameViewModel) {
         }
 
         if (vm.superuserUnlocked) {
-            CraftCard(bgColor = Color(0xFF452E0D), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {
+            CraftCard(bgColor = Color(0xFF14344E), borderColor = StudioColors.Honey, contentPadding = PaddingValues(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Mode Superuser Terbuka", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.Honey)
                     CraftButton("Sembunyikan", tone = CraftTone.CATALOG, fontSize = 10.sp) {

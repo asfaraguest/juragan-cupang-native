@@ -59,7 +59,7 @@ fun MainMenuScreen(vm: GameViewModel) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0x88041018), Color.Transparent, Color.Transparent, Color(0xAA0A0604))
+                    listOf(Color(0xA6051624), Color.Transparent, Color.Transparent, Color(0xCC04111D))
                 )
             )
             .safeDrawingPadding()

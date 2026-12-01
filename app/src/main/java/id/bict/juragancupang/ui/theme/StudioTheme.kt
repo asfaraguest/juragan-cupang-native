@@ -56,56 +56,56 @@ import id.bict.juragancupang.R
  * Storefront, Findex Encyclopedia, and Breeding Lab modals.
  */
 object StudioColors {
-    // 1. Translucent Teak & Brass HUD & Deep Lagoon Tokens
-    val HudPill = Color(0xE8281911)
-    val HudPillBorder = Color(0x88C99648)
-    val GlassDeep = Color(0xE80A1D26)
-    val GlassSurface = Color(0xD80F2936)
-    val GlassCard = Color(0xE8133240)
-    val GlassCardLight = Color(0xF2194254)
-    val GlassBorder = Color(0x4D78C2D4)
-    val GlassBorderBright = Color(0x8CA7DCE8)
+    // 1. Deep Ocean Glassmorphism HUD & Frosted Cyan Rims
+    val HudPill = Color(0xE00A1F33)
+    val HudPillBorder = Color(0x994CC9F0)
+    val GlassDeep = Color(0xEB071929)
+    val GlassSurface = Color(0xE00B2236)
+    val GlassCard = Color(0xEB0E2A42)
+    val GlassCardLight = Color(0xF2153B59)
+    val GlassBorder = Color(0x774CC9F0)
+    val GlassBorderBright = Color(0xB87DD3FC)
 
-    // 2. Tactile Teak & Brass Aquarium Stand Cabinet
-    val CabinetTop = Color(0xFF422A1C)
-    val CabinetMid = Color(0xFF2D1C13)
-    val CabinetBot = Color(0xFF1B100A)
-    val Brass = Color(0xFFC99648)
-    val BrassSoft = Color(0x66C99648)
+    // 2. Ocean Glass Dock & Header Tokens (replaces Teak & Brass cabinet)
+    val CabinetTop = Color(0xEB0E2B44)
+    val CabinetMid = Color(0xF0092035)
+    val CabinetBot = Color(0xF5061524)
+    val Brass = Color(0x994CC9F0)
+    val BrassSoft = Color(0x557DD3FC)
 
-    // 3. Harmonized Teak & Brass Aquarist Storefront & Specimen Logbook (Modals & Inspector)
-    val CatalogBg = Color(0xFF281911)
-    val CatalogSoft = Color(0xFF1D110B)
-    val CatalogCard = Color(0xFF362217)
-    val CatalogBorder = Color(0x80C99648)
-    val CatalogInk = Color(0xFFFFF5E4)
-    val CatalogMuted = Color(0xFFD2BEA3)
-    // Rich deep-lagoon aqua backdrop for fish specimen thumbnails so iridescent & red/blue fins pop cleanly
+    // 3. Unified Ocean Glass Modals & Inspector Surfaces
+    val CatalogBg = Color(0xF2081B2C)
+    val CatalogSoft = Color(0xF505121F)
+    val CatalogCard = Color(0xD90E2A42)
+    val CatalogBorder = Color(0x774CC9F0)
+    val CatalogInk = Color(0xFFF0F8FF)
+    val CatalogMuted = Color(0xFF9AC5E0)
+    // Rich deep-lagoon aqua backdrop for fish specimen thumbnails
     val JarLightTop = Color(0xFF1A6B82)
     val JarLightMid = Color(0xFF114B5E)
     val JarLightBot = Color(0xFF0A2E3B)
 
-    // Back-compat aliases (kept for ExpeditionScreen & shared components)
-    val WoodDark = Color(0xFF1B110B)
-    val WoodBar = Color(0xFF2E1D14)
-    val WoodMid = Color(0xFF5A3E2C)
-    val WoodLight = Color(0xFF8A6347)
+    // Back-compat aliases (mapped to Deep Ocean Glassmorphism)
+    val WoodDark = Color(0xFF061524)
+    val WoodBar = Color(0xFF0B2236)
+    val WoodMid = Color(0xFF12334F)
+    val WoodLight = Color(0xFF1D4B70)
     val Paper = Color(0xFFF2F6F5)
     val PaperSoft = Color(0xFFE3ECEA)
     val PaperCard = Color(0xFFFFFFFF)
-    val Ink = Color(0xFFF4FAFC)
-    val Muted = Color(0xFFA0C2CE)
+    val Ink = Color(0xFFF2F8FF)
+    val Muted = Color(0xFF9AC5E0)
 
-    // Game Semantic Accents
-    val Honey = Color(0xFFF5B638)
-    val HoneyDark = Color(0xFFC88012)
+    // Game Semantic Accents (Gold CTA, Emerald, Luminous Cyan, Coral)
+    val Honey = Color(0xFFF5C451)
+    val HoneyDark = Color(0xFFD4921E)
     val Leaf = Color(0xFF22B565)
     val LeafDark = Color(0xFF157D43)
-    val Sky = Color(0xFF22BCE0)
-    val SkyDark = Color(0xFF027EB5)
-    val Coral = Color(0xFFE6465B)
-    val CoralDark = Color(0xFFB31936)
-    val TankDeep = Color(0xFF071923)
+    val Sky = Color(0xFF4CC9F0)
+    val SkyDark = Color(0xFF0284C7)
+    val Coral = Color(0xFFF43F5E)
+    val CoralDark = Color(0xFFBE123C)
+    val TankDeep = Color(0xFF051320)
 
     // Aquarium Jar Interior (Dark HUD / Soliter)
     val JarWaterTop = Color(0xFF2485A1)
@@ -126,13 +126,13 @@ enum class CraftTone(
     val borderColor: Color,
     val fg: Color
 ) {
-    HONEY(Color(0xFFFFD15C), Color(0xFFF0A824), Color(0xFFB7740E), Color(0xFF8A5408), Color(0xFF261603)),
-    LEAF(Color(0xFF3AD181), Color(0xFF1BA35A), Color(0xFF106F3C), Color(0xFF0C522B), Color(0xFF032311)),
-    SKY(Color(0xFF42C4F0), Color(0xFF0A8BC4), Color(0xFF065E8A), Color(0xFF08486B), Color(0xFFFFFFFF)),
-    CORAL(Color(0xFFF6657A), Color(0xFFD62745), Color(0xFF96152B), Color(0xFF6E0D1F), Color(0xFFFFFFFF)),
-    WOOD(Color(0xFF4B3222), Color(0xFF332016), Color(0xFF1B100A), StudioColors.Brass, Color(0xFFFFF5E4)),
+    HONEY(Color(0xFFFFE07A), Color(0xFFE8A825), Color(0xFF9F6B10), Color(0xB3FFE8A3), Color(0xFF1B1406)),
+    LEAF(Color(0xFF34D399), Color(0xFF10B981), Color(0xFF047857), Color(0x886EE7B7), Color(0xFF032316)),
+    SKY(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0369A1), Color(0x997DD3FC), Color(0xFFFFFFFF)),
+    CORAL(Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF9F1239), Color(0x88FDA4AF), Color(0xFFFFFFFF)),
+    WOOD(Color(0xFF143854), Color(0xFF0B2236), Color(0xFF051320), Color(0x884CC9F0), Color(0xFFF0F8FF)),
     PAPER(Color(0xFF1C3A48), Color(0xFF122833), Color(0xFF09171E), Color(0x5885C7D9), Color(0xFFF1F8FA)),
-    CATALOG(Color(0xFF472F21), Color(0xFF311F15), Color(0xFF1B100A), StudioColors.BrassSoft, Color(0xFFFFF5E4))
+    CATALOG(Color(0xFF12324B), Color(0xFF0A2033), Color(0xFF051320), Color(0x667DD3FC), Color(0xFFF0F8FF))
 }
 
 @Composable
@@ -183,32 +183,11 @@ fun CraftButton(
     val lipHeight by animateDpAsState(targetValue = if (pressed && enabled) 1.dp else 2.5.dp, animationSpec = tween(durationMillis = 45), label = "btnLip")
     val scale by animateFloatAsState(targetValue = if (pressed && enabled) 0.965f else 1f, animationSpec = tween(durationMillis = 45), label = "btnScale")
 
-    val isLightDisabled = !enabled && tone == CraftTone.CATALOG
-    val bgTop = when {
-        enabled -> tone.bgTop
-        isLightDisabled -> Color(0xFFDCE5E4)
-        else -> Color(0xFF1F323D)
-    }
-    val bgBot = when {
-        enabled -> tone.bgBottom
-        isLightDisabled -> Color(0xFFCFDAD8)
-        else -> Color(0xFF16252E)
-    }
-    val lip = when {
-        enabled -> tone.lipColor
-        isLightDisabled -> Color(0xFFB3C3C0)
-        else -> Color(0xFF0E181F)
-    }
-    val borderCol = when {
-        enabled -> tone.borderColor
-        isLightDisabled -> Color(0xFFB9C9C7)
-        else -> Color(0xFF2B4350)
-    }
-    val fg = when {
-        enabled -> tone.fg
-        isLightDisabled -> Color(0xFF6B8188)
-        else -> Color(0xFF718E9C)
-    }
+    val bgTop = if (enabled) tone.bgTop else Color(0xFF10283B)
+    val bgBot = if (enabled) tone.bgBottom else Color(0xFF0A1B29)
+    val lip = if (enabled) tone.lipColor else Color(0xFF06111A)
+    val borderCol = if (enabled) tone.borderColor else Color(0x334CC9F0)
+    val fg = if (enabled) tone.fg else Color(0xFF6A8CA3)
     val shape = RoundedCornerShape(10.dp)
 
     Box(

@@ -241,4 +241,24 @@ class SimulationAndPersistenceTest {
         assertEquals(12, st.shopReputation)
         assertTrue(st.fishes.any { it.id == fish.id })
     }
+
+    @Test
+    fun `Expedition loot grants ketapang tannin and biome medicine stock`() {
+        val st = GameSimulation.createNewState()
+        val sim = GameSimulation(st)
+        val prevKetapang = st.tanks["display_tank"]!!.ketapang
+        val prevVelvet = st.medStock["med_velvet"] ?: 0
+
+        val granted = sim.grantExpeditionFoodLoot(
+            id.bict.juragancupang.domain.sim.ExpeditionFoodLoot(
+                mosquitoes = 3,
+                worms = 2,
+                ketapangLeaves = 1,
+                meds = mapOf("med_velvet" to 1)
+            )
+        )
+        assertEquals(1, granted.ketapangLeaves)
+        assertEquals(prevKetapang + 18f, st.tanks["display_tank"]!!.ketapang, 0.01f)
+        assertEquals(prevVelvet + 1, st.medStock["med_velvet"])
+    }
 }

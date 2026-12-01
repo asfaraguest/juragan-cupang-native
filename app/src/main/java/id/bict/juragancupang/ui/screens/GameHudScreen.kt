@@ -170,7 +170,7 @@ fun GameHudScreen(vm: GameViewModel) {
                             .widthIn(max = 600.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xEA2D1C13))
+                            .background(StudioColors.GlassDeep)
                             .border(1.dp, StudioColors.Brass, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -214,6 +214,17 @@ fun GameHudScreen(vm: GameViewModel) {
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(horizontal = 10.dp, vertical = 2.dp)
+                    )
+                }
+
+                // Right Floating Quick-Action Rail (Toko, Kontes, Misi, Findex)
+                val showKiosOverlay = st.activeTankId == "sell_tank" && (st.shopCustomers.isNotEmpty() || vm.departingNpcs.isNotEmpty())
+                if (!isSoliter && !vm.inspVisible && vm.activePopover == ActivePopover.NONE && !showKiosOverlay) {
+                    RightQuickActionRail(
+                        vm = vm,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 10.dp)
                     )
                 }
 
@@ -470,6 +481,70 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     .height(1.5.dp)
                     .background(StudioColors.Brass)
             )
+        }
+    }
+}
+
+@Composable
+private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifier) {
+    val missionBadge = vm.sim.getClaimableMissionCount()
+    val items: List<Triple<String, @Composable () -> Unit, () -> Unit>> = listOf(
+        Triple("Toko", { StudioIcons.Shop(StudioColors.Honey, 18.dp) }) { vm.openModal(ActiveModal.SHOP) },
+        Triple("Kontes", { StudioIcons.Trophy(StudioColors.Honey, 18.dp) }) { vm.openModal(ActiveModal.CONTEST) },
+        Triple("Misi", { StudioIcons.MenuGrid(StudioColors.Sky, 18.dp) }) { vm.openModal(ActiveModal.MISSIONS) },
+        Triple("Findex", { StudioIcons.Fish(StudioColors.Sky, 18.dp) }) { vm.openModal(ActiveModal.ENCYCLOPEDIA) }
+    )
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items.forEachIndexed { idx, (label, icon, onClick) ->
+            val hasBadge = idx == 2 && missionBadge > 0
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.clickable {
+                    vm.audio.playSfx("click")
+                    onClick()
+                }
+            ) {
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(StudioColors.GlassCardLight, StudioColors.GlassDeep)))
+                            .border(1.3.dp, StudioColors.GlassBorderBright, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        icon()
+                    }
+                    if (hasBadge) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(StudioColors.Coral)
+                                .border(1.dp, Color.White, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("$missionBadge", fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        }
+                    }
+                }
+                Text(
+                    label,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = StudioColors.Ink,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0x99051320))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                )
+            }
         }
     }
 }
@@ -1148,7 +1223,7 @@ private fun InspectorPanel(
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xD91B100A))
+                    .background(Color(0xD9071929))
                     .border(1.dp, rarAccent, RoundedCornerShape(999.dp))
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
@@ -1542,7 +1617,7 @@ private fun KiosVnOverlay(
                 .fillMaxWidth()
                 .zIndex(1f)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-            bgColor = Color(0xEE22140D),
+            bgColor = StudioColors.GlassDeep,
             borderColor = StudioColors.Brass,
             cornerRadius = 15.dp,
             elevationLip = 3.5.dp,
@@ -1594,7 +1669,7 @@ private fun KiosVnOverlay(
                             }
                         }
                         if (cust.isPreferred) {
-                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF452E0D)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF1A3A54)).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                 Text("Incaran Pas!", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
                             }
                         }
@@ -1846,9 +1921,9 @@ private fun DockTabButton(
     onClick: () -> Unit
 ) {
     val bgBrush = when {
-        isHero -> Brush.verticalGradient(listOf(Color(0xFFFFD15C), StudioColors.Honey))
-        active -> Brush.verticalGradient(listOf(Color(0xFF563B2A), Color(0xFF3E291C)))
-        else -> Brush.verticalGradient(listOf(Color(0xFF3B271B), Color(0xFF281911)))
+        isHero -> Brush.verticalGradient(listOf(Color(0xFFFFE07A), StudioColors.Honey))
+        active -> Brush.verticalGradient(listOf(Color(0xFF1A4B6E), Color(0xFF10314B)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF13334E), Color(0xFF0A2033)))
     }
     val borderCol = when {
         isHero -> Color(0xFFFFE5A0)
