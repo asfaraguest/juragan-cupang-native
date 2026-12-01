@@ -615,11 +615,31 @@ private fun ShopModalBody(vm: GameViewModel) {
                     items(ShopCatalog.TANK_MATES, key = { it.id }) { mate ->
                         val ownedQty = st.ownedTankMates[mate.id] ?: 0
                         val maxed = ownedQty >= mate.maxQty
+                        val thumbPath = when (mate.id) {
+                            "mate_nerite" -> "game/tankmates/mate_nerite_crawl.png"
+                            "mate_rcs" -> "game/tankmates/mate_rcs_walk.png"
+                            "mate_amano" -> "game/tankmates/mate_amano_idle.png"
+                            "mate_oto" -> "game/tankmates/mate_oto_idle.png"
+                            else -> "game/tankmates/mate_cory_idle.png"
+                        }
+                        val thumbBmp = vm.getAssetImageBitmap(thumbPath)
                         CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(10.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot)))
+                                        .border(1.dp, StudioColors.CatalogBorder, RoundedCornerShape(10.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (thumbBmp != null) {
+                                        Image(bitmap = thumbBmp, contentDescription = mate.name, modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("${mate.name} ($ownedQty/${mate.maxQty})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
-                                    Text("${mate.category} · ${mate.desc}", fontSize = 11.sp, color = StudioColors.CatalogMuted)
+                                    Text("${mate.category} · ${mate.desc}", fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
                                     Text(mate.effectLabel, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.Sky)
                                 }
                                 CraftButton(

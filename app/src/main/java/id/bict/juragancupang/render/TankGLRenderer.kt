@@ -226,6 +226,31 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
     private val fxParticles = mutableListOf<FxParticle>()
     private val fishVisStates = ConcurrentHashMap<String, FishVisualState>()
+    private val tankMateActors = ConcurrentHashMap<String, TankMateActor>()
+
+    private data class TankMateActor(
+        var x: Float,
+        var y: Float,
+        var z: Float,
+        var vx: Float = 0.08f,
+        var vy: Float = 0f,
+        var state: String = "IDLE",
+        var timer: Float = 2.0f,
+        var facingRight: Boolean = true
+    )
+
+    private fun ensureAssetTex(path: String): Int {
+        texIds[path]?.let { return it }
+        if (loadingMutSigs.add(path)) {
+            scope.launch {
+                SpriteMutator.loadAssetBitmap(context.assets, path)?.let { bmp ->
+                    pendingTexUploads.add(Triple(path, bmp, false))
+                }
+                loadingMutSigs.remove(path)
+            }
+        }
+        return 0
+    }
 
     private var startTimeNs = System.nanoTime()
     private var lastFrameNs = startTimeNs
@@ -842,28 +867,249 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             )
         }
 
-        // Tank Mates (shrimp, snails, and bottom-dwellers foraging along display_tank floor)
+        // Tank Mates (real-life species behaviors + clean extracted sprite poses in display_tank)
         if (snap.tankId == "display_tank" && snap.ownedTankMates.isNotEmpty()) {
-            var mIdx = 0
+            GLES30.glEnable(GLES30.GL_BLEND)
+            GLES30.glDepthMask(false)
+            val schoolX = sin(elapsed * 0.24f) * (worldSpanX * 0.24f)
+            val coryPositions = mutableListOf<Pair<Float, Float>>()
             for ((mateId, qty) in snap.ownedTankMates) {
-                val spec = when (mateId) {
-                    "mate_rcs" -> floatArrayOf(0.92f, 0.22f, 0.22f, 1.7f, 0.85f, 0.85f, 0.45f)
-                    "mate_amano" -> floatArrayOf(0.76f, 0.86f, 0.90f, 1.9f, 0.95f, 0.95f, 0.50f)
-                    "mate_nerite" -> floatArrayOf(0.78f, 0.52f, 0.14f, 1.4f, 1.4f, 1.4f, 0.12f)
-                    "mate_oto" -> floatArrayOf(0.45f, 0.55f, 0.62f, 2.3f, 1.05f, 0.95f, 0.65f)
-                    else -> floatArrayOf(0.84f, 0.88f, 0.92f, 2.6f, 1.25f, 1.15f, 0.58f) // cory panda
-                }
-                val mr = spec[0]; val mg = spec[1]; val mb = spec[2]
-                val sx = spec[3]; val sy = spec[4]; val sz = spec[5]; val spd = spec[6]
                 for (k in 0 until qty.coerceAtMost(5)) {
-                    val phase = mIdx * 1.73f + k * 2.11f
-                    val mx = sin(elapsed * spd + phase) * (worldSpanX * 0.36f)
-                    val my = -1.36f + (if (mateId == "mate_nerite") 0.02f else abs(sin(elapsed * 1.4f + phase)) * 0.14f)
-                    val mz = -0.35f + cos(elapsed * spd * 0.7f + phase) * 0.45f
-                    drawLitProp(bubbleSphere, null, mx, my, mz, 0f, 0f, 0f, sx, sy, sz, mr, mg, mb, 1f)
-                    mIdx++
+                    val key = "${mateId}_$k"
+                    val actor = tankMateActors.getOrPut(key) {
+                        val seed = (k * 1.37f + mateId.hashCode() * 0.13f)
+                        TankMateActor(
+                            x = sin(seed) * (worldSpanX * 0.28f),
+                            y = -1.32f,
+                            z = -0.25f + cos(seed) * 0.35f,
+                            vx = if (k % 2 == 0) 0.16f else -0.16f,
+                            state = if (mateId == "mate_nerite") "CRAWL" else "IDLE",
+                            timer = 1.5f + (k % 3) * 1.2f,
+                            facingRight = k % 2 == 0
+                        )
+                    }
+                    // Check if any Betta is close by (startles shrimp / cory / oto)
+                    var nearestBettaDist = 99f
+                    var awayDir = 1f
+                    for (bf in snap.fishes) {
+                        val bwx = (bf.x - 0.5f) * worldSpanX
+                        val bwy = (bf.y - 0.5f) * worldSpanY
+                        val d = hypot(actor.x - bwx, actor.y - bwy)
+                        if (d < nearestBettaDist) {
+                            nearestBettaDist = d
+                            awayDir = if (actor.x >= bwx) 1f else -1f
+                        }
+                    }
+
+                    actor.timer -= frameDt
+                    when (mateId) {
+                        "mate_nerite" -> {
+                            // Nerite Snail: slow steady crawler on sand or climbing front glass to rasp algae
+                            if (actor.timer <= 0f) {
+                                actor.state = when (actor.state) {
+                                    "CRAWL" -> if (Random.nextFloat() < 0.48f) "CLIMB" else "IDLE"
+                                    "CLIMB" -> "GLASS_EAT"
+                                    "GLASS_EAT" -> "CRAWL"
+                                    else -> "CRAWL"
+                                }
+                                actor.timer = when (actor.state) {
+                                    "CLIMB" -> 3.0f
+                                    "GLASS_EAT" -> 5.5f
+                                    "IDLE" -> 2.5f
+                                    else -> 5.0f
+                                }
+                                if (actor.state == "CRAWL") actor.vx = (if (Random.nextBoolean()) 1f else -1f) * 0.09f
+                            }
+                            when (actor.state) {
+                                "CRAWL" -> {
+                                    actor.x += actor.vx * frameDt
+                                    actor.y += (-1.34f - actor.y) * frameDt * 2.5f
+                                    actor.z += (0.15f - actor.z) * frameDt
+                                    actor.facingRight = actor.vx >= 0f
+                                }
+                                "CLIMB" -> {
+                                    actor.y = (actor.y + 0.14f * frameDt).coerceAtMost(0.35f)
+                                    actor.z += (0.55f - actor.z) * frameDt * 2f
+                                }
+                                "GLASS_EAT" -> {
+                                    actor.x += sin(elapsed * 0.4f + k) * 0.03f * frameDt
+                                    actor.z = 0.55f
+                                }
+                                else -> {
+                                    actor.y += (-1.34f - actor.y) * frameDt * 2f
+                                }
+                            }
+                        }
+                        "mate_rcs", "mate_amano" -> {
+                            // Shrimp: walk & graze on sand/moss, occasional short swim hops, backward dart when startled by Betta
+                            if (nearestBettaDist < 0.52f && actor.state != "DART") {
+                                actor.state = "DART"
+                                actor.timer = 0.45f
+                                actor.vx = awayDir * 1.15f
+                                actor.vy = 0.35f
+                                actor.facingRight = awayDir < 0f // shrimp darts tail-first (backward)!
+                            } else if (actor.timer <= 0f) {
+                                actor.state = when (Random.nextFloat()) {
+                                    in 0f..0.48f -> "WALK"
+                                    in 0.48f..0.78f -> "IDLE"
+                                    else -> "SWIM"
+                                }
+                                actor.timer = if (actor.state == "SWIM") 1.8f else 2.8f + Random.nextFloat() * 2f
+                                val spd = if (mateId == "mate_amano") 0.24f else 0.18f
+                                actor.vx = (if (Random.nextBoolean()) 1f else -1f) * spd
+                                actor.vy = if (actor.state == "SWIM") 0.14f else 0f
+                                actor.facingRight = actor.vx >= 0f
+                            }
+                            when (actor.state) {
+                                "DART" -> {
+                                    actor.x += actor.vx * frameDt
+                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.35f, -0.35f)
+                                    actor.vy -= 0.45f * frameDt
+                                }
+                                "SWIM" -> {
+                                    actor.x += actor.vx * 1.4f * frameDt
+                                    actor.y = (actor.y + actor.vy * frameDt + sin(elapsed * 4f + k) * 0.08f * frameDt).coerceIn(-1.32f, -0.55f)
+                                    actor.facingRight = actor.vx >= 0f
+                                }
+                                "WALK" -> {
+                                    actor.x += actor.vx * frameDt
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3f
+                                    actor.facingRight = actor.vx >= 0f
+                                }
+                                else -> {
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3f
+                                }
+                            }
+                        }
+                        "mate_cory" -> {
+                            // Corydoras Panda: bottom-dwelling schooling scavenger, snout-down scavenging, occasional air gulp swim
+                            if (nearestBettaDist < 0.45f && actor.state != "DART") {
+                                actor.state = "DART"
+                                actor.timer = 0.55f
+                                actor.vx = awayDir * 1.1f
+                                actor.facingRight = actor.vx >= 0f
+                            } else if (actor.timer <= 0f) {
+                                val r = Random.nextFloat()
+                                actor.state = when {
+                                    r < 0.52f -> "SCAVENGE"
+                                    r < 0.80f -> "IDLE"
+                                    else -> "SWIM"
+                                }
+                                actor.timer = if (actor.state == "SWIM") 1.6f else 2.6f + Random.nextFloat() * 2.2f
+                                val targetX = snap.pellets.firstOrNull()?.let { (it.x - 0.5f) * worldSpanX }
+                                    ?: (schoolX + (k - 1) * 0.28f)
+                                val dir = if (targetX >= actor.x) 1f else -1f
+                                actor.vx = dir * (0.26f + Random.nextFloat() * 0.10f)
+                                actor.vy = if (actor.state == "SWIM") 0.55f else 0f
+                                actor.facingRight = actor.vx >= 0f
+                            }
+                            when (actor.state) {
+                                "SWIM" -> {
+                                    actor.x += actor.vx * 1.2f * frameDt
+                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.34f, 0.45f)
+                                    if (actor.y >= 0.40f) actor.vy = -0.65f
+                                }
+                                "DART" -> {
+                                    actor.x += actor.vx * frameDt
+                                    actor.y += (-1.30f - actor.y) * frameDt * 3f
+                                }
+                                else -> {
+                                    actor.x += actor.vx * (if (actor.state == "SCAVENGE") 0.7f else 0.15f) * frameDt
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                }
+                            }
+                            coryPositions.add(actor.x to actor.y)
+                        }
+                        else -> {
+                            // Otocinclus Mini: peaceful algae grazer resting on plants/wood or sucking on front glass
+                            if (nearestBettaDist < 0.48f && actor.state != "DART") {
+                                actor.state = "DART"
+                                actor.timer = 0.50f
+                                actor.vx = awayDir * 1.05f
+                                actor.facingRight = actor.vx >= 0f
+                            } else if (actor.timer <= 0f) {
+                                val r = Random.nextFloat()
+                                actor.state = when {
+                                    r < 0.42f -> "SUCK_GLASS"
+                                    r < 0.74f -> "IDLE"
+                                    else -> "SWIM"
+                                }
+                                actor.timer = if (actor.state == "SWIM") 1.5f else 3.4f + Random.nextFloat() * 2.5f
+                                actor.vx = (if (Random.nextBoolean()) 1f else -1f) * 0.30f
+                                actor.vy = (Random.nextFloat() - 0.4f) * 0.28f
+                                actor.facingRight = actor.vx >= 0f
+                            }
+                            when (actor.state) {
+                                "SUCK_GLASS" -> {
+                                    actor.z += (0.52f - actor.z) * frameDt * 2.5f
+                                    actor.y = actor.y.coerceIn(-1.10f, 0.35f)
+                                }
+                                "SWIM", "DART" -> {
+                                    actor.x += actor.vx * frameDt
+                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.28f, 0.35f)
+                                    actor.z += (0.05f - actor.z) * frameDt * 2f
+                                }
+                                else -> {
+                                    actor.y += (-1.18f - actor.y) * frameDt * 2f
+                                }
+                            }
+                        }
+                    }
+
+                    // Keep inside tank horizontal bounds
+                    val maxX = worldSpanX * 0.44f
+                    if (actor.x < -maxX) { actor.x = -maxX; actor.vx = abs(actor.vx); actor.facingRight = true }
+                    if (actor.x > maxX) { actor.x = maxX; actor.vx = -abs(actor.vx); actor.facingRight = false }
+
+                    val (texPath, spriteFacesRight, baseSize) = when (mateId) {
+                        "mate_nerite" -> when (actor.state) {
+                            "CLIMB" -> Triple("game/tankmates/mate_nerite_climb.png", true, 0.26f)
+                            "GLASS_EAT" -> Triple("game/tankmates/mate_nerite_glass.png", false, 0.26f)
+                            "IDLE" -> Triple("game/tankmates/mate_nerite_idle.png", true, 0.25f)
+                            else -> Triple("game/tankmates/mate_nerite_crawl.png", true, 0.26f)
+                        }
+                        "mate_rcs" -> when (actor.state) {
+                            "DART" -> Triple("game/tankmates/mate_rcs_dart.png", false, 0.24f)
+                            "SWIM" -> Triple("game/tankmates/mate_rcs_swim.png", true, 0.24f)
+                            "IDLE" -> Triple("game/tankmates/mate_rcs_idle.png", false, 0.23f)
+                            else -> Triple("game/tankmates/mate_rcs_walk.png", true, 0.24f)
+                        }
+                        "mate_amano" -> when (actor.state) {
+                            "DART" -> Triple("game/tankmates/mate_amano_dart.png", false, 0.28f)
+                            "SWIM" -> Triple("game/tankmates/mate_amano_swim.png", true, 0.28f)
+                            "IDLE" -> Triple("game/tankmates/mate_amano_idle.png", false, 0.27f)
+                            else -> Triple("game/tankmates/mate_amano_walk.png", true, 0.28f)
+                        }
+                        "mate_cory" -> when (actor.state) {
+                            "SCAVENGE" -> Triple("game/tankmates/mate_cory_scavenge.png", false, 0.36f)
+                            "SWIM" -> Triple("game/tankmates/mate_cory_swim.png", true, 0.35f)
+                            "DART" -> Triple("game/tankmates/mate_cory_dart.png", true, 0.36f)
+                            else -> Triple("game/tankmates/mate_cory_idle.png", false, 0.35f)
+                        }
+                        else -> when (actor.state) {
+                            "SUCK_GLASS" -> Triple("game/tankmates/mate_oto_suck.png", true, 0.31f)
+                            "SWIM" -> Triple("game/tankmates/mate_oto_swim.png", true, 0.32f)
+                            "DART" -> Triple("game/tankmates/mate_oto_dart.png", true, 0.32f)
+                            else -> Triple("game/tankmates/mate_oto_idle.png", false, 0.31f)
+                        }
+                    }
+
+                    val mTex = ensureAssetTex(texPath)
+                    if (mTex != 0) {
+                        val flipX = if (actor.state == "SUCK_GLASS" || actor.state == "GLASS_EAT") 1f
+                        else if (actor.facingRight == spriteFacesRight) 1f else -1f
+                        drawUnlit(
+                            haloPlane, mTex,
+                            actor.x, actor.y, actor.z,
+                            0f, 0f, 0f,
+                            baseSize * 1.33f * flipX, baseSize, 1f,
+                            1f, 1f, 1f, 1f,
+                            additive = false
+                        )
+                    }
                 }
             }
+            GLES30.glDepthMask(true)
         }
 
         // 3. Z-Sorted Fishes & Shadows (Enable alpha blending so shadows, halos, fin edges, and gill-beards never render opaque black boxes!)
