@@ -303,165 +303,174 @@ private fun TopCabinetDock(vm: GameViewModel) {
     val isSoliter = st.activeTankId == "soliter_rack"
     val isKios = st.activeTankId == "sell_tank"
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(listOf(StudioColors.CabinetTop, StudioColors.CabinetMid))
-            )
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-    ) {
-        Row(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Black notch/status-bar strip so the wooden dock below stays slim and proportional
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .background(Color.Black)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(listOf(StudioColors.CabinetTop, StudioColors.CabinetMid))
+                )
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
-            // Top-Left Cluster: Pause + Coins + Reputation + Water Quality
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(StudioColors.CabinetBot)
-                        .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(10.dp))
-                        .clickable {
-                            vm.audio.playSfx("click")
-                            vm.pauseGame()
-                        },
-                    contentAlignment = Alignment.Center
+                // Top-Left Cluster: Pause + Coins + Reputation + Water Quality
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StudioIcons.Pause(StudioColors.Ink, 14.dp)
-                }
-
-                CraftPill(
-                    bgColor = StudioColors.CabinetBot,
-                    borderColor = StudioColors.BrassSoft,
-                    minHeight = 38.dp
-                ) {
-                    StudioIcons.Coin(StudioColors.Honey, 14.dp)
-                    Text(
-                        coinsTxt,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = StudioColors.Honey,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-
-                // Kios Reputation Badge (highlighted in Kios or when rep < 15)
-                if (isKios || st.shopReputation < 15 || st.salesCompleted > 0) {
-                    val repLow = st.shopReputation < 15
-                    CraftPill(
-                        bgColor = if (repLow) Color(0xFF4A1822) else StudioColors.CabinetBot,
-                        borderColor = if (repLow) StudioColors.Coral else StudioColors.BrassSoft,
-                        minHeight = 38.dp
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(StudioColors.CabinetBot)
+                            .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(9.dp))
+                            .clickable {
+                                vm.audio.playSfx("click")
+                                vm.pauseGame()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            "★ ${st.shopReputation}",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (repLow) Color(0xFFFFB4BE) else StudioColors.Honey,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
+                        StudioIcons.Pause(StudioColors.Ink, 13.dp)
                     }
-                }
 
-                // Adaptive HUD: surface water quality alert in top bar when attention is needed
-                if (wq < 80 || vm.activePopover == ActivePopover.WATER_CARE) {
                     CraftPill(
                         bgColor = StudioColors.CabinetBot,
-                        borderColor = if (wqLow) StudioColors.Coral else StudioColors.BrassSoft,
-                        minHeight = 38.dp,
-                        modifier = Modifier.clickable {
-                            vm.audio.playSfx("click")
-                            vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
-                        }
+                        borderColor = StudioColors.BrassSoft,
+                        minHeight = 34.dp
                     ) {
-                        StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 13.dp)
+                        StudioIcons.Coin(StudioColors.Honey, 13.dp)
                         Text(
-                            "$wq%",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
-                    }
-                }
-            }
-
-            // Top-Right Cluster: Speed + Missions + Photo Mode
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CraftPill(
-                    bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
-                    borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.BrassSoft,
-                    minHeight = 38.dp,
-                    modifier = Modifier.clickable { vm.toggleSpeed() }
-                ) {
-                    Text(
-                        "${st.speedMultiplier}x",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-
-                CraftPill(
-                    bgColor = if (missionBadge > 0) Color(0xE66E450A) else StudioColors.CabinetBot,
-                    borderColor = if (missionBadge > 0) StudioColors.Honey else StudioColors.BrassSoft,
-                    minHeight = 38.dp,
-                    modifier = Modifier.clickable {
-                        vm.audio.playSfx("click")
-                        vm.openModal(ActiveModal.MISSIONS)
-                    }
-                ) {
-                    StudioIcons.Trophy(if (missionBadge > 0) StudioColors.Honey else Color(0xFFF4E6D0), 14.dp)
-                    if (missionBadge > 0) {
-                        Text(
-                            "$missionBadge",
+                            coinsTxt,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = StudioColors.Honey,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
+
+                    // Kios Reputation Badge (highlighted in Kios or when rep < 15)
+                    if (isKios || st.shopReputation < 15 || st.salesCompleted > 0) {
+                        val repLow = st.shopReputation < 15
+                        CraftPill(
+                            bgColor = if (repLow) Color(0xFF4A1822) else StudioColors.CabinetBot,
+                            borderColor = if (repLow) StudioColors.Coral else StudioColors.BrassSoft,
+                            minHeight = 34.dp
+                        ) {
+                            Text(
+                                "★ ${st.shopReputation}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (repLow) Color(0xFFFFB4BE) else StudioColors.Honey,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
+
+                    // Adaptive HUD: surface water quality alert in top bar when attention is needed
+                    if (wq < 80 || vm.activePopover == ActivePopover.WATER_CARE) {
+                        CraftPill(
+                            bgColor = StudioColors.CabinetBot,
+                            borderColor = if (wqLow) StudioColors.Coral else StudioColors.BrassSoft,
+                            minHeight = 34.dp,
+                            modifier = Modifier.clickable {
+                                vm.audio.playSfx("click")
+                                vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
+                            }
+                        ) {
+                            StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 12.dp)
+                            Text(
+                                "$wq%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
                 }
 
-                if (!isSoliter) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(StudioColors.CabinetBot)
-                            .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(10.dp))
-                            .clickable {
-                                vm.audio.playSfx("click")
-                                vm.activePopover = ActivePopover.NONE
-                                vm.inspVisible = false
-                                vm.hudHidden = true
-                            },
-                        contentAlignment = Alignment.Center
+                // Top-Right Cluster: Speed + Missions + Photo Mode
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CraftPill(
+                        bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
+                        borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.BrassSoft,
+                        minHeight = 34.dp,
+                        modifier = Modifier.clickable { vm.toggleSpeed() }
                     ) {
-                        StudioIcons.Eye(StudioColors.Ink, 15.dp)
+                        Text(
+                            "${st.speedMultiplier}x",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+
+                    CraftPill(
+                        bgColor = if (missionBadge > 0) Color(0xE66E450A) else StudioColors.CabinetBot,
+                        borderColor = if (missionBadge > 0) StudioColors.Honey else StudioColors.BrassSoft,
+                        minHeight = 34.dp,
+                        modifier = Modifier.clickable {
+                            vm.audio.playSfx("click")
+                            vm.openModal(ActiveModal.MISSIONS)
+                        }
+                    ) {
+                        StudioIcons.Trophy(if (missionBadge > 0) StudioColors.Honey else Color(0xFFF4E6D0), 13.dp)
+                        if (missionBadge > 0) {
+                            Text(
+                                "$missionBadge",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = StudioColors.Honey,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
+
+                    if (!isSoliter) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(StudioColors.CabinetBot)
+                                .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(9.dp))
+                                .clickable {
+                                    vm.audio.playSfx("click")
+                                    vm.activePopover = ActivePopover.NONE
+                                    vm.inspVisible = false
+                                    vm.hudHidden = true
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            StudioIcons.Eye(StudioColors.Ink, 14.dp)
+                        }
                     }
                 }
             }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(StudioColors.Brass)
+            )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.5.dp)
-                .background(StudioColors.Brass)
-        )
     }
 }
 
