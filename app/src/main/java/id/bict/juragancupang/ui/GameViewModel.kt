@@ -698,11 +698,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val nowMs = System.currentTimeMillis()
         when (kind) {
             "accept" -> {
-                if (res.ok) {
+                if (res.walkedOut) {
+                    audio.playSfx("click")
+                    res.cust?.let { caught ->
+                        val repStr = if (caught.repDelta < 0) "${caught.repDelta} Rep!" else "Batal!"
+                        departingNpcs = departingNpcs.filter { it.cust.id != custId } +
+                            DepartingNpcState(caught, repStr, nowMs + 1150L)
+                        activeCustomerId = caught.id
+                    }
+                } else if (res.ok) {
                     audio.playSfx("coin")
                     res.cust?.let { packed ->
+                        val repTag = if (packed.repDelta >= 0) "+${packed.repDelta} Rep" else "${packed.repDelta} Rep"
                         departingNpcs = departingNpcs.filter { it.cust.id != custId } +
-                            DepartingNpcState(packed, "+${packed.offer} K!", nowMs + 950L)
+                            DepartingNpcState(packed, "+${packed.offer}K · $repTag", nowMs + 1050L)
                         activeCustomerId = packed.id
                     }
                 }
@@ -711,8 +720,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (res.walkedOut) {
                     audio.playSfx("click")
                     res.cust?.let { left ->
+                        val isTantrum = left.profileId == "hobbyist"
+                        val pop = if (isTantrum) "Tantrum! ${left.repDelta} Rep" else "Pergi! ${left.repDelta} Rep"
                         departingNpcs = departingNpcs.filter { it.cust.id != custId } +
-                            DepartingNpcState(left, "Pergi!", nowMs + 950L)
+                            DepartingNpcState(left, pop, nowMs + 1150L)
                         activeCustomerId = left.id
                     }
                 } else {
@@ -733,8 +744,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             else -> {
                 audio.playSfx("click")
                 res.cust?.let { left ->
+                    val pop = if (left.repDelta < 0) "Diusir! ${left.repDelta} Rep" else "Sampai jumpa!"
                     departingNpcs = departingNpcs.filter { it.cust.id != custId } +
-                        DepartingNpcState(left, "Sampai jumpa!", nowMs + 750L)
+                        DepartingNpcState(left, pop, nowMs + 950L)
                 }
                 if (activeCustomerId == custId) {
                     activeCustomerId = sim.state.shopCustomers.firstOrNull()?.id

@@ -151,4 +151,94 @@ class SimulationAndPersistenceTest {
         assertTrue(st.fishes.isNotEmpty())
         assertEquals(0, st.fishes.count { it.tankId == "sell_tank" })
     }
+
+    @Test
+    fun `Expert NPCs inspect detailed fish parameters according to their capacity`() {
+        val st = GameSimulation.createNewState()
+        st.shopReputation = 30
+        val bonuses = id.bict.juragancupang.domain.catalog.ShopCatalog.computeEcosystemBonuses(st)
+        val fish = st.fishes.first().copy(
+            speciesId = "wild_splendens",
+            stage = "ADULT",
+            health = 95f,
+            hunger = 80f,
+            mental = 85f,
+            finDamage = 4f,
+            colorIntensity = 86f
+        )
+
+        val collector = id.bict.juragancupang.domain.catalog.ShopCatalog.CUSTOMER_PROFILES.first { it.id == "collector" }
+        val colAppraisal = id.bict.juragancupang.domain.catalog.ShopCatalog.appraiseFishForCustomer(
+            fish, collector, st, 250, "S", "RARE", bonuses
+        )
+        assertTrue(colAppraisal.inspectionTags.contains("Sirip Geripis"))
+        assertEquals("fin_damaged", colAppraisal.flawNote)
+
+        val geneticist = id.bict.juragancupang.domain.catalog.ShopCatalog.CUSTOMER_PROFILES.first { it.id == "geneticist" }
+        val genHealthy = id.bict.juragancupang.domain.catalog.ShopCatalog.appraiseFishForCustomer(
+            fish.copy(finDamage = 0f), geneticist, st, 250, "S", "RARE", bonuses
+        )
+        val genUnfit = id.bict.juragancupang.domain.catalog.ShopCatalog.appraiseFishForCustomer(
+            fish.copy(finDamage = 0f, health = 55f), geneticist, st, 250, "S", "RARE", bonuses
+        )
+        assertTrue(genHealthy.inspectionTags.contains("Gen Langka"))
+        assertTrue(genHealthy.appraisedMid > genUnfit.appraisedMid)
+
+        val reseller = id.bict.juragancupang.domain.catalog.ShopCatalog.CUSTOMER_PROFILES.first { it.id == "reseller" }
+        val resThin = id.bict.juragancupang.domain.catalog.ShopCatalog.appraiseFishForCustomer(
+            fish.copy(finDamage = 0f, hunger = 30f), reseller, st, 250, "A", "COMMON", bonuses
+        )
+        assertTrue(resThin.inspectionTags.contains("Kurus/Lapar"))
+    }
+
+    @Test
+    fun `Hobbyist tantrum and expert disease catch apply Kios reputation penalties`() {
+        val st = GameSimulation.createNewState()
+        st.shopReputation = 25
+        val sim = GameSimulation(st)
+        val fish = st.fishes.first().apply {
+            tankId = "sell_tank"
+            stage = "ADULT"
+        }
+
+        // Hobbyist BOLD negotiation failure triggers Tantrum (-8 Rep)
+        val hobbyistCust = id.bict.juragancupang.domain.model.ShopCustomer(
+            id = "c_hob",
+            profileId = "hobbyist",
+            npcName = "Raka",
+            title = "Raka · Bocil Penghobi",
+            avatarPath = "game/npcs/npc_hobbyist.png",
+            fishId = fish.id,
+            fishName = fish.name,
+            grade = "B",
+            rarity = "COMMON",
+            offer = 100,
+            baseOffer = 100,
+            maxOffer = 140,
+            patience = 2,
+            maxPatience = 2
+        )
+        st.shopCustomers.add(hobbyistCust)
+        val failNego = sim.negotiateCustomerOffer("c_hob", rng = { 0.99 }, strategy = "BOLD")
+        assertTrue(failNego.walkedOut)
+        assertEquals(17, st.shopReputation)
+        assertEquals(-8, failNego.cust?.repDelta)
+
+        // Expert catches diseased fish on accept (-5 Rep, deal cancelled)
+        fish.disease = "FIN_ROT"
+        val collectorCust = hobbyistCust.copy(
+            id = "c_col",
+            profileId = "collector",
+            npcName = "Pak Hendra",
+            title = "Pak Hendra · Kolektor IBCA",
+            patience = 3,
+            maxPatience = 3
+        )
+        st.shopCustomers.add(collectorCust)
+        val scamRes = sim.acceptCustomerOffer("c_col")
+        assertTrue(scamRes.walkedOut)
+        assertFalse(scamRes.accepted)
+        assertEquals(12, st.shopReputation)
+        assertTrue(st.fishes.any { it.id == fish.id })
+    }
 }

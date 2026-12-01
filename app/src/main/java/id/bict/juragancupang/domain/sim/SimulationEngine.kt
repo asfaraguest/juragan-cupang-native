@@ -1184,6 +1184,7 @@ class GameSimulation(initialState: GameState) {
             disease = target.disease,
             diseaseName = target.disease?.let { ShopCatalog.getDiseaseDef(it)?.name ?: it } ?: "",
             flawNote = appraisal.flawNote,
+            inspectionTags = appraisal.inspectionTags,
             valuationReasons = appraisal.valuationReasons,
             dealsDone = appraisal.dealsDone,
             trustLevel = appraisal.trustLevel,
@@ -1207,29 +1208,64 @@ class GameSimulation(initialState: GameState) {
 
         val profile = ShopCatalog.CUSTOMER_PROFILES.find { it.id == cust.profileId } ?: ShopCatalog.CUSTOMER_PROFILES.first()
         val prevMem = state.npcMemory.getOrPut(cust.profileId) { NpcMemoryEntry() }
-        prevMem.dealsDone += 1
-        prevMem.trust = min(10, prevMem.trust + if (cust.negoCount == 0) 2 else 1)
+
+        // Expert NPCs catch visibly diseased fish at packing inspection and penalize reputation
+        if (fish.disease != null && cust.profileId != "hobbyist") {
+            prevMem.trust = max(-4, prevMem.trust - 2)
+            state.shopReputation = max(0, state.shopReputation - 5)
+            val caughtCust = cust.copy(
+                mood = "WALKOUT",
+                speech = ShopCatalog.buildNpcSpeech("SCAM_CAUGHT", profile, cust),
+                lastDelta = 0,
+                repDelta = -5,
+                animNonce = cust.animNonce + 1
+            )
+            state.shopCustomers.removeAll { it.id == custId }
+            return ActionResult(
+                ok = true,
+                accepted = false,
+                walkedOut = true,
+                msg = "Transaksi batal! ${cust.title} memergoki ${fish.name} sakit saat dicek (-5 Reputasi)!",
+                cust = caughtCust
+            )
+        }
+
+        val isSickHobbyistSale = fish.disease != null && cust.profileId == "hobbyist"
+        val repChange = if (isSickHobbyistSale) -3 else 4
+        if (isSickHobbyistSale) {
+            prevMem.trust = max(-4, prevMem.trust - 1)
+            state.shopReputation = max(0, state.shopReputation - 3)
+        } else {
+            prevMem.dealsDone += 1
+            prevMem.trust = min(10, prevMem.trust + if (cust.negoCount == 0) 2 else 1)
+            state.shopReputation = min(100, state.shopReputation + 4)
+        }
 
         val packedCust = cust.copy(
             mood = "SOLD_PACK",
             speech = ShopCatalog.buildNpcSpeech("PACK", profile, cust),
             lastDelta = cust.offer,
+            repDelta = repChange,
             animNonce = cust.animNonce + 1
         )
 
         state.fishes.removeAll { it.id == fish.id }
         state.shopCustomers.removeAll { it.id == custId || it.fishId == fish.id }
         addCoins(cust.offer)
-        state.shopReputation = min(100, state.shopReputation + 4)
         state.salesCompleted++
         state.stats.salesCount++
         if (state.salesCompleted % 3 == 0) rotateMarketTrend()
         addXp(12)
         state.selectedFishId = state.fishes.firstOrNull()?.id
         fxEvents.add(FxEvent("PACKING_DONE", "sell_tank", fish.x, fish.y, fish.z))
+        val msg = if (isSickHobbyistSale) {
+            "${fish.name} dibeli ${cust.title} (+${cust.offer} Koin), tapi ketahuan sakit setelah dibawa pulang (-3 Reputasi)!"
+        } else {
+            "Packing oksigen selesai! ${fish.name} dibeli ${cust.title} (+${cust.offer} Koin, +4 Rep)!"
+        }
         return ActionResult(
             ok = true,
-            msg = "Packing oksigen selesai! ${fish.name} dibeli ${cust.title} (+${cust.offer} Koin)!",
+            msg = msg,
             cust = packedCust
         )
     }
@@ -1251,12 +1287,22 @@ class GameSimulation(initialState: GameState) {
             else -> -0.36
         }
         var npcSkillMod = 0.0
-        if (cust.disease != null) npcSkillMod -= 0.40
-        when {
-            profile.id == "collector" && (cust.grade == "B" || cust.grade == "C") -> npcSkillMod -= 0.12
-            profile.id == "reseller" -> npcSkillMod -= 0.08
-            profile.id == "creator" && cust.flawNote == "aesthetic_dull" -> npcSkillMod -= 0.10
-            profile.id == "geneticist" && !cust.isPreferred && (cust.grade == "B" || cust.grade == "C") -> npcSkillMod -= 0.10
+        if (cust.disease != null && profile.id != "hobbyist") npcSkillMod -= 0.40
+        when (profile.id) {
+            "hobbyist" -> npcSkillMod += 0.26 // paling mudah dikibuli saat negosiasi
+            "collector" -> {
+                if (cust.grade == "B" || cust.grade == "C") npcSkillMod -= 0.14
+                if (cust.flawNote in setOf("fin_damaged", "collector_low_grade", "collector_weak_mental")) npcSkillMod -= 0.10
+            }
+            "reseller" -> {
+                npcSkillMod -= 0.10
+                if (strategy == "BOLD") npcSkillMod -= 0.16
+            }
+            "creator" -> if (cust.flawNote == "aesthetic_dull") npcSkillMod -= 0.10
+            "geneticist" -> {
+                if (!cust.isPreferred && (cust.grade == "B" || cust.grade == "C")) npcSkillMod -= 0.10
+                if (cust.flawNote in setOf("geneticist_unfit_breed", "geneticist_common")) npcSkillMod -= 0.12
+            }
         }
 
         val maxOffer = cust.maxOffer
@@ -1266,8 +1312,9 @@ class GameSimulation(initialState: GameState) {
         val trustBonus = min(0.08, cust.trustLevel * 0.025)
         val budgetFactor = if (withinBudget) 0.06 else -0.26
 
+        val maxChance = if (profile.id == "hobbyist") 0.94 else 0.88
         val successChance = (0.44 + gradeMod + npcSkillMod + rep * 0.0025 + matchBonus + trustBonus + budgetFactor + chanceBonus - cust.negoCount * 0.18)
-            .coerceIn(0.08, 0.88)
+            .coerceIn(0.08, maxChance)
 
         val roll = rng()
         if (roll < successChance) {
@@ -1317,16 +1364,28 @@ class GameSimulation(initialState: GameState) {
         cust.patience -= patienceLoss
         if (cust.patience <= 0) {
             val prevMem = state.npcMemory.getOrPut(cust.profileId) { NpcMemoryEntry() }
-            prevMem.trust = max(-2, prevMem.trust - 1)
+            val isTantrum = cust.profileId == "hobbyist"
+            val repPenalty = when {
+                isTantrum && strategy == "BOLD" -> 8
+                isTantrum -> 6
+                else -> 2
+            }
+            prevMem.trust = max(-4, prevMem.trust - if (isTantrum) 2 else 1)
+            state.shopReputation = max(0, state.shopReputation - repPenalty)
             val leaving = cust.copy(
                 mood = "WALKOUT",
-                speech = ShopCatalog.buildNpcSpeech("WALKOUT", profile, cust),
+                speech = ShopCatalog.buildNpcSpeech(if (isTantrum) "TANTRUM" else "WALKOUT", profile, cust),
                 lastDelta = 0,
+                repDelta = -repPenalty,
                 animNonce = cust.animNonce + 1
             )
-            dismissCustomer(custId)
-            state.shopReputation = max(0, state.shopReputation - 1)
-            return ActionResult(true, "${cust.title} kehabisan kesabaran & batal membeli.", cust = leaving, accepted = false, walkedOut = true)
+            state.shopCustomers.removeAll { it.id == custId }
+            val msg = if (isTantrum) {
+                "${cust.title} TANTRUM & merusak reputasi kios (-$repPenalty Rep)!"
+            } else {
+                "${cust.title} kehabisan kesabaran & batal membeli (-$repPenalty Rep)."
+            }
+            return ActionResult(true, msg, cust = leaving, accepted = false, walkedOut = true)
         }
         cust.mood = "ANNOYED"
         cust.lastDelta = 0
@@ -1338,8 +1397,22 @@ class GameSimulation(initialState: GameState) {
     fun dismissCustomer(custId: String): ActionResult {
         val existing = state.shopCustomers.find { it.id == custId }
         state.shopCustomers.removeAll { it.id == custId }
-        val leftCust = existing?.copy(mood = "WALKOUT", speech = "Oke, lain kali mampir lagi ya!")
-        return ActionResult(true, "Pembeli meninggalkan toko.", cust = leftCust)
+        if (existing == null) return ActionResult(true, "Pembeli meninggalkan toko.")
+        val isHobbyist = existing.profileId == "hobbyist"
+        val repPenalty = if (isHobbyist) 3 else 1
+        state.shopReputation = max(0, state.shopReputation - repPenalty)
+        val leftCust = existing.copy(
+            mood = "WALKOUT",
+            repDelta = -repPenalty,
+            speech = if (isHobbyist) "Dih diusir! Awas ya aku kasih ulasan jelek!!" else "Oke, lain kali mampir lagi ya!",
+            animNonce = existing.animNonce + 1
+        )
+        val msg = if (isHobbyist) {
+            "${existing.title} tantrum karena ditolak (-$repPenalty Rep)!"
+        } else {
+            "Pembeli meninggalkan toko (-$repPenalty Rep)."
+        }
+        return ActionResult(true, msg, cust = leftCust, walkedOut = true)
     }
 
     fun summonKiosBuyer(): ActionResult {

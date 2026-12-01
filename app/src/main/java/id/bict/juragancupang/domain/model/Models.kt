@@ -222,6 +222,7 @@ data class ShopCustomer(
     var disease: String? = null,
     var diseaseName: String = "",
     var flawNote: String = "",
+    val inspectionTags: List<String> = emptyList(),
     val valuationReasons: List<LabelValue> = emptyList(),
     val dealsDone: Int = 0,
     val trustLevel: Int = 0,
@@ -231,6 +232,7 @@ data class ShopCustomer(
     var mood: String = "ARRIVE",
     var speech: String = "",
     var lastDelta: Int = 0,
+    var repDelta: Int = 0,
     var animNonce: Int = 1
 )
 

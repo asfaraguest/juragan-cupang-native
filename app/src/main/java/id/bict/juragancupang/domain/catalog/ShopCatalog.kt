@@ -97,6 +97,7 @@ data class AppraisalResult(
     val trendMatch: Boolean,
     val trendLabel: String,
     val flawNote: String,
+    val inspectionTags: List<String> = emptyList(),
     val gradeScore: Int,
     val valuationReasons: List<LabelValue>,
     val trustLevel: Int,
@@ -180,7 +181,7 @@ object ShopCatalog {
     val CUSTOMER_PROFILES: List<CustomerProfileDef> = listOf(
         CustomerProfileDef(
             "hobbyist", "Raka", "Raka · Bocil Penghobi", "left", "game/npcs/npc_hobbyist.png",
-            0, 42, 0.88f to 1.03f, 2, 0.12f, 0.45f, 0.45f,
+            0, 42, 0.88f to 1.04f, 2, 0.34f, 0.28f, 0.25f,
             "Wah warnanya cakep banget! Saya tawar segini ya, Bang?",
             "Sip, tambah dikit masih masuk uang jajan! Deal!",
             "Waduh, uang jajan saya pas-pasan nih, Bang...",
@@ -190,7 +191,7 @@ object ShopCatalog {
         },
         CustomerProfileDef(
             "reseller", "Bang Jaya", "Bang Jaya · Reseller", "right", "game/npcs/npc_reseller.png",
-            5, 28, 0.85f to 1.02f, 2, 0.16f, 0.90f, 0.78f,
+            5, 28, 0.85f to 1.02f, 2, 0.14f, 0.92f, 0.85f,
             "Buat stok toko cabang nih, Bos. Segitu masuk modalnya?",
             "Oke Bos, saya naikkan dikit! Masih bisa muter di pasar!",
             "Wah tipis banget margin jualnya, Bos. Turunin dikit dong!",
@@ -220,7 +221,7 @@ object ShopCatalog {
         },
         CustomerProfileDef(
             "geneticist", "Kak Sinta", "Kak Sinta · Pemburu Genetika", "right", "game/npcs/npc_geneticist.png",
-            20, 16, 1.16f to 1.56f, 3, 0.34f, 0.76f, 0.84f,
+            20, 16, 1.16f to 1.56f, 3, 0.34f, 0.78f, 0.90f,
             "Menarik! Pola sisik dan gennya langka untuk riset silangan!",
             "Oke deal! Spesimen genetik ini wajib masuk lab!",
             "Hmm rasio genetiknya belum cukup buat harga segitu.",
@@ -282,27 +283,41 @@ object ShopCatalog {
 
         var conditionMult = 1.0f
         var flawNote = ""
+        val inspectionTags = mutableListOf<String>()
+        val isHobbyist = profile.id == "hobbyist"
 
+        // General health & tank condition checks (hobbyist is far less observant)
         when {
-            fish.disease != null -> {
-                conditionMult -= 0.44f * maxOf(0.75f, strict)
+            fish.disease != null && !isHobbyist -> {
+                conditionMult -= 0.46f * maxOf(0.80f, strict)
                 flawNote = "diseased_fault"
+                inspectionTags.add("Sakit!")
             }
-            finDam >= 10f -> {
-                conditionMult -= 0.16f * strict
+            fish.disease != null && isHobbyist -> {
+                // Hobbyist barely notices early sickness
+                conditionMult -= 0.08f
+                inspectionTags.add("Kurang Teliti")
+            }
+            finDam >= (if (profile.id == "collector") 3f else if (isHobbyist) 18f else 8f) -> {
+                val sev = if (profile.id == "collector") 0.22f else 0.16f
+                conditionMult -= sev * strict
                 flawNote = "fin_damaged"
+                inspectionTags.add("Sirip Geripis")
             }
-            health < 65f || stress > 60f -> {
-                conditionMult -= 0.14f * strict
+            (health < 65f || stress > 60f) && !isHobbyist -> {
+                conditionMult -= 0.15f * strict
                 flawNote = "stressed_sick"
+                inspectionTags.add("Stres/Lemas")
             }
-            grade == "C" -> {
-                conditionMult -= 0.14f * strict
+            grade == "C" && !isHobbyist -> {
+                conditionMult -= 0.15f * strict
                 flawNote = "grade_c_fault"
+                inspectionTags.add("Grade Rendah")
             }
-            waterQ < 55f -> {
-                conditionMult -= 0.10f * strict
+            waterQ < 55f && !isHobbyist -> {
+                conditionMult -= 0.12f * strict
                 flawNote = "cloudy_tank"
+                inspectionTags.add("Air Keruh")
             }
             health >= 90f && mental >= 80f && finDam <= 2f -> {
                 conditionMult += if (grade == "S+" || grade == "S") 0.12f else 0.08f
@@ -310,25 +325,88 @@ object ShopCatalog {
             }
         }
 
+        val hasRarePattern = fish.pat !in setOf("NORMAL", "SOLID", "")
+        val hasShowTail = fish.tail in setOf("HALFMOON", "CROWNTAIL", "ROSETAIL", "OVER_HALFMOON")
+
         when (profile.id) {
             "collector" -> {
-                if (grade == "C" || grade == "B") conditionMult -= 0.14f
-                if ((grade == "S" || grade == "S+") && mental >= 75f && finDam <= 2f) conditionMult += 0.10f
+                // IBCA show judge: scrutinizes grade, fin integrity, mental flare, stress, color & trophies
+                if (grade == "C" || grade == "B") {
+                    conditionMult -= 0.16f
+                    if (flawNote.isEmpty()) flawNote = "collector_low_grade"
+                    inspectionTags.add("Bukan Standar IBCA")
+                }
+                if (mental < 65f || stress > 40f) {
+                    conditionMult -= 0.12f
+                    if (flawNote.isEmpty()) flawNote = "collector_weak_mental"
+                    inspectionTags.add("Mental Kurang")
+                }
+                if (finDam <= 1f && (grade == "S" || grade == "S+") && mental >= 80f && colorInt >= 80f) {
+                    conditionMult += 0.14f
+                    inspectionTags.add("Siap Kontes")
+                }
+                if (hasShowTail && finDam <= 2f) {
+                    conditionMult += 0.05f
+                    inspectionTags.add("Form Ekor Bagus")
+                }
             }
             "geneticist" -> {
-                if (!isWildOrMutant && rarity == "COMMON") conditionMult -= 0.10f
-                if (isWildOrMutant) conditionMult += 0.12f
+                // Geneticist: inspects wild/alien lineage, mutations, rare patterns & breeding viability (health >= 70)
+                if (health < 70f && fish.disease == null) {
+                    conditionMult -= 0.24f
+                    if (flawNote.isEmpty()) flawNote = "geneticist_unfit_breed"
+                    inspectionTags.add("Tak Layak Pijah")
+                }
+                if (!isWildOrMutant && !hasRarePattern && rarity == "COMMON") {
+                    conditionMult -= 0.18f
+                    if (flawNote.isEmpty()) flawNote = "geneticist_common"
+                    inspectionTags.add("Gen Umum")
+                } else {
+                    if (isWildOrMutant) {
+                        conditionMult += if (fish.mutationId != null || fish.isFictional) 0.22f else 0.14f
+                        inspectionTags.add("Gen Langka")
+                    }
+                    if (hasRarePattern) {
+                        conditionMult += 0.06f
+                        inspectionTags.add("Pola Unik")
+                    }
+                }
             }
             "creator" -> {
-                if ((waterQ < 68f || colorInt < 70f) && flawNote.isEmpty()) flawNote = "aesthetic_dull"
-                if (waterQ < 68f || colorInt < 70f) conditionMult -= 0.10f
-                if (colorInt >= 84f && waterQ >= 78f) conditionMult += 0.08f
+                if ((waterQ < 70f || colorInt < 72f) && flawNote.isEmpty()) flawNote = "aesthetic_dull"
+                if (waterQ < 70f || colorInt < 72f) {
+                    conditionMult -= 0.12f
+                    inspectionTags.add("Kurang Estetik")
+                }
+                if (colorInt >= 82f && waterQ >= 75f) {
+                    conditionMult += 0.10f
+                    inspectionTags.add("Visual Konten")
+                }
             }
             "reseller" -> {
-                if (grade == "C" || finDam >= 8f) conditionMult -= 0.12f
+                // Reseller: calculates flip margin, hunger/thinness, fin damage & market trend liquidity
+                if (fish.hunger < 45f) {
+                    conditionMult -= 0.10f
+                    if (flawNote.isEmpty()) flawNote = "reseller_thin"
+                    inspectionTags.add("Kurus/Lapar")
+                }
+                if (grade == "C" || finDam >= 5f) {
+                    conditionMult -= 0.14f
+                    if (flawNote.isEmpty()) flawNote = "reseller_slow_stock"
+                    inspectionTags.add("Susah Laku")
+                }
+                if (health >= 80f && getMarketTrendDef(state.marketTrend).matchFn(fish, grade, rarity)) {
+                    conditionMult += 0.08f
+                    inspectionTags.add("Cepat Putar")
+                }
             }
             "hobbyist" -> {
-                if (grade == "S+" || rarity == "LEGENDARY") conditionMult -= 0.12f
+                // Bocil Penghobi: easily impressed by color, overlooks low grade/minor flaws, rawan tantrum
+                if (colorInt >= 70f) {
+                    conditionMult += 0.10f
+                    inspectionTags.add("Suka Warna")
+                }
+                inspectionTags.add("Mudah Dikibuli")
             }
         }
 
@@ -342,11 +420,13 @@ object ShopCatalog {
         val trendMatch = trendDef.matchFn(fish, grade, rarity)
         val trendMult = if (trendMatch) trendDef.mult else 1.0f
 
-        val gradeFlexScale = when (grade) {
-            "S+" -> 1.22f
-            "S" -> 1.05f
-            "A" -> 0.80f
-            "B" -> 0.48f
+        val gradeFlexScale = when {
+            profile.id == "hobbyist" -> 1.25f // mudah terbujuk naik harga
+            profile.id == "reseller" && !trendMatch -> 0.35f // reseller ketat margin jika bukan tren
+            grade == "S+" -> 1.22f
+            grade == "S" -> 1.05f
+            grade == "A" -> 0.80f
+            grade == "B" -> 0.48f
             else -> 0.20f
         }
         val minRoom = when (grade) {
@@ -357,7 +437,7 @@ object ShopCatalog {
 
         val (mMin, mMax) = profile.priceMult
         val midMult = (mMin + mMax) * 0.5f
-        val ceilingMult = mMax + profile.flexibility * gradeFlexScale * (if (isPreferred) 1.15f else 0.60f)
+        val ceilingMult = mMax + profile.flexibility * gradeFlexScale * (if (isPreferred || profile.id == "hobbyist") 1.15f else 0.60f)
 
         val appraisedMid = maxOf(
             35,
@@ -374,6 +454,7 @@ object ShopCatalog {
             trendMatch = trendMatch,
             trendLabel = if (trendMatch) trendDef.label else "",
             flawNote = flawNote,
+            inspectionTags = inspectionTags.distinct(),
             gradeScore = gradeEval.score,
             valuationReasons = valuation.reasons,
             trustLevel = dealsDone / 2,
@@ -393,8 +474,14 @@ object ShopCatalog {
         return when (phase) {
             "ARRIVE" -> when {
                 flaw == "diseased_fault" -> "Waduh, $fishName lagi terinfeksi penyakit! Saya cuma berani tawar miring ${cust.offer} Koin."
-                flaw == "fin_damaged" -> "Corak $fishName bagus, tapi siripnya agak geripis nih—saya tawar ${cust.offer} Koin dulu."
+                flaw == "fin_damaged" -> "Corak $fishName bagus, tapi siripnya geripis nih—saya tawar ${cust.offer} Koin dulu."
                 flaw == "stressed_sick" -> "$fishName tampak agak lemas/stres di etalase. Saya berani buka di ${cust.offer} Koin."
+                flaw == "collector_low_grade" -> "Form $fishName (${cust.grade}) belum masuk standar kontes IBCA, taksiran saya ${cust.offer} Koin."
+                flaw == "collector_weak_mental" -> "Mental $fishName kurang ngedok saat dicek juri, saya tawar ${cust.offer} Koin dulu."
+                flaw == "geneticist_unfit_breed" -> "Kondisi fisik $fishName kurang fit untuk lab pijahan! Saya buka ${cust.offer} Koin."
+                flaw == "geneticist_common" -> "Genetika $fishName masih garis umum, bukan target riset. Saya tawar ${cust.offer} Koin."
+                flaw == "reseller_thin" -> "$fishName kelihatan kurang makan/kurus nih, Bos. Masuk modal saya di ${cust.offer} Koin."
+                flaw == "reseller_slow_stock" -> "Stok $fishName ini agak lama muternya di pasar, Bos. Saya buka ${cust.offer} Koin."
                 flaw == "grade_c_fault" -> "Spesimen $fishName masih Grade C (skor ${cust.gradeScore}), jadi taksiran saya ${cust.offer} Koin dulu ya."
                 flaw == "aesthetic_dull" -> "Warna $fishName atau airnya kurang bening nih buat konten—saya buka ${cust.offer} Koin dulu ya~"
                 flaw == "cloudy_tank" -> "Air etalasenya agak keruh ya? $fishName sementara saya taksir ${cust.offer} Koin."
@@ -404,11 +491,13 @@ object ShopCatalog {
                 else -> profile.greetLine
             }
             "COUNTER" -> "Waduh mepet banget! Maksimal di kantong saya mentok ${cust.offer} Koin nih, deal?"
-            "REJECT" -> if (flaw in setOf("diseased_fault", "fin_damaged", "stressed_sick")) {
-                "Dengan kondisi $fishName sekarang, harga segitu ketinggian sih."
+            "REJECT" -> if (flaw in setOf("diseased_fault", "fin_damaged", "stressed_sick", "collector_low_grade", "collector_weak_mental", "geneticist_unfit_breed", "reseller_slow_stock")) {
+                "Dengan catatan kondisi $fishName sekarang, harga segitu ketinggian sih."
             } else {
                 profile.rejectLine
             }
+            "TANTRUM" -> "HUWAA!! Penjualnya pelit & nipu!! Nanti aku bilangin ke temen-temen jangan beli di sini!!"
+            "SCAM_CAUGHT" -> "Hei! $fishName ini ternyata sakit pas dicek dekat! Batal beli, reputasi kios bisa turun begini!"
             "WALKOUT" -> "Belum jodoh sama $fishName, saya cari ke kios sebelah dulu ya!"
             "PACK" -> profile.packLine
             else -> profile.agreeLine
