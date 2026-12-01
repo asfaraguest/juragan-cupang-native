@@ -307,15 +307,21 @@ private fun TopCabinetDock(vm: GameViewModel) {
     val _hud = vm.hudTick
     val st = vm.state
     val coinsTxt = if (st.betaUnlimitedCoins) "∞" else "${st.coins}K"
-    val missionBadge = vm.sim.getClaimableMissionCount()
     val activeTank = st.tanks[st.activeTankId]
     val wq = activeTank?.waterQuality?.roundToInt() ?: 92
     val wqLow = wq < 60
     val isSoliter = st.activeTankId == "soliter_rack"
-    val isKios = st.activeTankId == "sell_tank"
+    val roomLabel = when (st.activeTankId) {
+        "soliter_rack" -> "Rak Soliter"
+        "breeding_tank" -> "Kolam Breeding"
+        "sell_tank" -> "Kios Etalase"
+        else -> "Tank Utama"
+    }
+    val avatarBmp = vm.selectedFish()?.let { vm.getFishImageBitmap(it) }
+        ?: vm.getAssetImageBitmap("game/bettas/splendens_halfmoon.png")
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Black notch/status-bar strip so the wooden dock below stays slim and proportional
+        // Black notch/status-bar strip so the ocean-glass header stays slim and proportional
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -326,7 +332,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.verticalGradient(listOf(StudioColors.CabinetTop, StudioColors.CabinetMid))
+                    Brush.verticalGradient(listOf(Color(0xEB0D2B44), Color(0xD9071A2B)))
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -334,134 +340,148 @@ private fun TopCabinetDock(vm: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Top-Left Cluster: Pause + Coins + Reputation + Water Quality
+                // Left: Circular Fish Avatar + "Betta Studio 3D" / Active Room
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(StudioColors.CabinetBot)
-                            .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(9.dp))
-                            .clickable {
-                                vm.audio.playSfx("click")
-                                vm.pauseGame()
-                            },
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(StudioColors.JarLightTop, StudioColors.GlassDeep)))
+                            .border(1.5.dp, StudioColors.Sky, CircleShape)
+                            .padding(3.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        StudioIcons.Pause(StudioColors.Ink, 13.dp)
+                        if (avatarBmp != null) {
+                            Image(bitmap = avatarBmp, contentDescription = "Avatar", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        } else {
+                            StudioIcons.Fish(StudioColors.Sky, 18.dp)
+                        }
                     }
-
-                    CraftPill(
-                        bgColor = StudioColors.CabinetBot,
-                        borderColor = StudioColors.BrassSoft,
-                        minHeight = 34.dp
-                    ) {
-                        StudioIcons.Coin(StudioColors.Honey, 13.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Text(
-                            coinsTxt,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = StudioColors.Honey,
-                            style = TextStyle(fontFeatureSettings = "tnum")
+                            "Betta Studio 3D",
+                            fontFamily = AveriaDisplayFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = StudioColors.Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            roomLabel,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = StudioColors.Sky,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
 
-                    // Kios Reputation Badge (highlighted in Kios or when rep < 15)
-                    if (isKios || st.shopReputation < 15 || st.salesCompleted > 0) {
+                // Center-Right: Compact 2-Row Glass Pills (Coins + Rep over Water% + Speed)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CraftPill(
+                            bgColor = StudioColors.CabinetBot,
+                            borderColor = StudioColors.Honey.copy(alpha = 0.65f),
+                            minHeight = 26.dp
+                        ) {
+                            StudioIcons.Coin(StudioColors.Honey, 11.dp)
+                            Text(
+                                coinsTxt,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = StudioColors.Honey,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
                         val repLow = st.shopReputation < 15
                         CraftPill(
                             bgColor = if (repLow) Color(0xFF4A1822) else StudioColors.CabinetBot,
                             borderColor = if (repLow) StudioColors.Coral else StudioColors.BrassSoft,
-                            minHeight = 34.dp
+                            minHeight = 26.dp
                         ) {
                             Text(
                                 "★ ${st.shopReputation}",
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (repLow) Color(0xFFFFB4BE) else StudioColors.Honey,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
-
-                    // Adaptive HUD: surface water quality alert in top bar when attention is needed
-                    if (wq < 80 || vm.activePopover == ActivePopover.WATER_CARE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         CraftPill(
                             bgColor = StudioColors.CabinetBot,
                             borderColor = if (wqLow) StudioColors.Coral else StudioColors.BrassSoft,
-                            minHeight = 34.dp,
+                            minHeight = 26.dp,
                             modifier = Modifier.clickable {
                                 vm.audio.playSfx("click")
                                 vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
                             }
                         ) {
-                            StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 12.dp)
+                            StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 10.dp)
                             Text(
                                 "$wq%",
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                        CraftPill(
+                            bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
+                            borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.BrassSoft,
+                            minHeight = 26.dp,
+                            modifier = Modifier.clickable { vm.toggleSpeed() }
+                        ) {
+                            Text(
+                                "${st.speedMultiplier}x",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
                 }
 
-                // Top-Right Cluster: Speed + Missions + Photo Mode
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CraftPill(
-                        bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
-                        borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.BrassSoft,
-                        minHeight = 34.dp,
-                        modifier = Modifier.clickable { vm.toggleSpeed() }
-                    ) {
-                        Text(
-                            "${st.speedMultiplier}x",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
-                    }
+                Spacer(Modifier.size(6.dp))
 
-                    CraftPill(
-                        bgColor = if (missionBadge > 0) Color(0xE66E450A) else StudioColors.CabinetBot,
-                        borderColor = if (missionBadge > 0) StudioColors.Honey else StudioColors.BrassSoft,
-                        minHeight = 34.dp,
-                        modifier = Modifier.clickable {
-                            vm.audio.playSfx("click")
-                            vm.openModal(ActiveModal.MISSIONS)
-                        }
+                // Far Right: Circular Pause & Photo Mode Buttons
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(StudioColors.CabinetBot)
+                            .border(1.dp, StudioColors.GlassBorderBright, CircleShape)
+                            .clickable {
+                                vm.audio.playSfx("click")
+                                vm.pauseGame()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        StudioIcons.Trophy(if (missionBadge > 0) StudioColors.Honey else Color(0xFFF4E6D0), 13.dp)
-                        if (missionBadge > 0) {
-                            Text(
-                                "$missionBadge",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = StudioColors.Honey,
-                                style = TextStyle(fontFeatureSettings = "tnum")
-                            )
-                        }
+                        StudioIcons.Pause(StudioColors.Ink, 12.dp)
                     }
-
                     if (!isSoliter) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(9.dp))
+                                .size(28.dp)
+                                .clip(CircleShape)
                                 .background(StudioColors.CabinetBot)
-                                .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(9.dp))
+                                .border(1.dp, StudioColors.GlassBorderBright, CircleShape)
                                 .clickable {
                                     vm.audio.playSfx("click")
                                     vm.activePopover = ActivePopover.NONE
@@ -470,7 +490,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            StudioIcons.Eye(StudioColors.Ink, 14.dp)
+                            StudioIcons.Eye(StudioColors.Ink, 12.dp)
                         }
                     }
                 }
@@ -479,7 +499,11 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.5.dp)
-                    .background(StudioColors.Brass)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, StudioColors.Sky.copy(alpha = 0.85f), Color.Transparent)
+                        )
+                    )
             )
         }
     }
@@ -1194,14 +1218,18 @@ private fun InspectorPanel(
 
         Spacer(Modifier.height(6.dp))
 
-        // 3. Dedicated Aqua Preview Banner (exact HTML insp-preview: Rarity bottom-left, Grade bottom-right)
+        // 3. Dedicated Aqua Spotlight Preview Banner (matches Detail Ikan mockup)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(86.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(Brush.verticalGradient(listOf(StudioColors.JarWaterTop, StudioColors.JarWaterMid, StudioColors.JarWaterBot)))
-                .border(1.5.dp, if (fish.disease != null) StudioColors.Coral else StudioColors.JarRim.copy(alpha = 0.65f), RoundedCornerShape(11.dp))
+                .height(94.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF28A4CC), StudioColors.JarWaterMid, StudioColors.GlassDeep)
+                    )
+                )
+                .border(1.5.dp, if (fish.disease != null) StudioColors.Coral else StudioColors.Sky.copy(alpha = 0.78f), RoundedCornerShape(12.dp))
         ) {
             if (imgBmp != null) {
                 Image(bitmap = imgBmp, contentDescription = fish.name, modifier = Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
@@ -1765,98 +1793,88 @@ private fun BottomCabinetDock(vm: GameViewModel) {
     val activeTankWq = st.tanks[st.activeTankId]?.waterQuality?.roundToInt() ?: 92
     val waterNeedsCare = activeTankWq < 75
 
-    Box(
+    val rooms = listOf(
+        Triple("soliter_rack", "Soliter", st.fishes.count { it.tankId == "soliter_rack" }),
+        Triple("display_tank", "Tank", st.fishes.count { it.tankId == "display_tank" }),
+        Triple("breeding_tank", "Breed", st.fishes.count { it.tankId == "breeding_tank" }),
+        Triple("sell_tank", "Kios", st.fishes.count { it.tankId == "sell_tank" })
+    )
+    val activeRoom = rooms.find { it.first == st.activeTankId } ?: rooms[1]
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CraftCard(
+        // Slim Centered Room Switcher Pill (matches mockup's floating room strip above bottom dock)
+        Row(
             modifier = Modifier
-                .widthIn(max = 620.dp)
-                .fillMaxWidth()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-            bgColor = StudioColors.CabinetMid,
-            borderColor = StudioColors.Brass,
-            cornerRadius = 16.dp,
-            elevationLip = 3.dp,
-            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 6.dp)
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xD9071929))
+                .border(1.dp, StudioColors.GlassBorderBright, RoundedCornerShape(999.dp))
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Top Shelf Rail: Thumb-Reachable 4-Room Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(StudioColors.CabinetBot)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val rooms = listOf(
-                    Triple("soliter_rack", "Soliter", st.fishes.count { it.tankId == "soliter_rack" }),
-                    Triple("display_tank", "Tank", st.fishes.count { it.tankId == "display_tank" }),
-                    Triple("breeding_tank", "Breed", st.fishes.count { it.tankId == "breeding_tank" }),
-                    Triple("sell_tank", "Kios", st.fishes.count { it.tankId == "sell_tank" })
-                )
-                for ((tid, name, count) in rooms) {
-                    val active = st.activeTankId == tid
-                    val hasAlert = (tid == "breeding_tank" && breedReady && !active) ||
-                        (tid == "sell_tank" && kiosCount > 0 && !active)
-                    val tint = when {
-                        active -> StudioColors.WoodDark
-                        hasAlert -> StudioColors.Honey
-                        else -> Color(0xFFD9C7AE)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 44.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (active) StudioColors.Honey else Color.Transparent)
-                            .clickable {
-                                vm.audio.playSfx("click")
-                                vm.switchTank(tid)
-                            }
-                            .padding(vertical = 6.dp, horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        when (tid) {
-                            "soliter_rack" -> StudioIcons.Jar(tint, 13.dp)
-                            "display_tank" -> StudioIcons.Tank(tint, 13.dp)
-                            "breeding_tank" -> StudioIcons.Heart(tint, 13.dp)
-                            else -> StudioIcons.KiosTag(tint, 13.dp)
+            for ((tid, name, count) in rooms) {
+                val active = st.activeTankId == tid
+                val hasAlert = (tid == "breeding_tank" && breedReady && !active) ||
+                    (tid == "sell_tank" && kiosCount > 0 && !active)
+                val tint = when {
+                    active -> StudioColors.WoodDark
+                    hasAlert -> StudioColors.Honey
+                    else -> StudioColors.CatalogMuted
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) StudioColors.Honey else Color.Transparent)
+                        .clickable {
+                            vm.audio.playSfx("click")
+                            vm.switchTank(tid)
                         }
-                        Spacer(Modifier.size(4.dp))
-                        Text(
-                            "$name ($count)",
-                            fontSize = 10.5.sp,
-                            fontWeight = if (active || hasAlert) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
-                        if (hasAlert) {
-                            Spacer(Modifier.size(3.dp))
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(StudioColors.Coral))
-                        }
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        "$name ($count)",
+                        fontSize = 10.sp,
+                        fontWeight = if (active || hasAlert) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = tint,
+                        maxLines = 1,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    if (hasAlert) {
+                        Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(StudioColors.Coral))
                     }
                 }
             }
+        }
 
-            Spacer(Modifier.height(6.dp))
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(StudioColors.BrassSoft))
-            Spacer(Modifier.height(6.dp))
-
-            // Main Shelf: 5 Ergonomic Fish-Tycoon Tools
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        // Sleek Ocean-Glass Bottom Navigation Bar with Elevated Center Active Room
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xEB0E2B44), Color(0xF5051320))))
+                .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 DockTabButton(
                     label = "Pakan ($foodStock)",
                     active = vm.activePopover == ActivePopover.FOOD,
                     alert = lowFood,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.Feed(if (lowFood) StudioColors.Coral else StudioColors.Honey, 17.dp) },
+                    icon = { StudioIcons.Feed(if (lowFood) StudioColors.Coral else StudioColors.Sky, 19.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.FOOD) ActivePopover.NONE else ActivePopover.FOOD
@@ -1867,28 +1885,52 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     active = vm.activePopover == ActivePopover.WATER_CARE,
                     alert = waterNeedsCare,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.WaterDrop(if (waterNeedsCare) StudioColors.Coral else StudioColors.Sky, 17.dp) },
+                    icon = { StudioIcons.WaterDrop(if (waterNeedsCare) StudioColors.Coral else StudioColors.Sky, 19.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
                     }
                 )
-                DockTabButton(
-                    label = "Toko",
-                    active = false,
-                    isHero = true,
-                    modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.Shop(StudioColors.WoodDark, 17.dp) },
-                    onClick = {
-                        vm.audio.playSfx("click")
-                        vm.openModal(ActiveModal.SHOP)
+
+                // Center Elevated Glowing Active Room Tile (matches mockup center Tank icon)
+                val centerTint = StudioColors.Ink
+                Column(
+                    modifier = Modifier
+                        .weight(1.15f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF1F6A96), Color(0xFF0E3958))))
+                        .border(1.5.dp, StudioColors.Sky, RoundedCornerShape(14.dp))
+                        .clickable {
+                            vm.audio.playSfx("click")
+                            val nextIdx = (rooms.indexOfFirst { it.first == st.activeTankId } + 1) % rooms.size
+                            vm.switchTank(rooms[nextIdx].first)
+                        }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    when (activeRoom.first) {
+                        "soliter_rack" -> StudioIcons.Jar(StudioColors.Honey, 19.dp)
+                        "breeding_tank" -> StudioIcons.Heart(StudioColors.Honey, 19.dp)
+                        "sell_tank" -> StudioIcons.KiosTag(StudioColors.Honey, 19.dp)
+                        else -> StudioIcons.Tank(StudioColors.Honey, 19.dp)
                     }
-                )
+                    Text(
+                        "${activeRoom.second} (${activeRoom.third})",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = centerTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
+
                 DockTabButton(
                     label = "Habitat",
                     active = false,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.Compass(StudioColors.Leaf, 17.dp) },
+                    icon = { StudioIcons.Compass(StudioColors.Leaf, 19.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.openExpeditionMap()
@@ -1899,7 +1941,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     active = vm.activePopover == ActivePopover.FEATURES,
                     alert = missionBadge > 0,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.MenuGrid(Color(0xFFFFF5E4), 17.dp) },
+                    icon = { StudioIcons.MenuGrid(StudioColors.Ink, 19.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.FEATURES) ActivePopover.NONE else ActivePopover.FEATURES
@@ -1920,44 +1962,45 @@ private fun DockTabButton(
     icon: @Composable () -> Unit,
     onClick: () -> Unit
 ) {
-    val bgBrush = when {
-        isHero -> Brush.verticalGradient(listOf(Color(0xFFFFE07A), StudioColors.Honey))
-        active -> Brush.verticalGradient(listOf(Color(0xFF1A4B6E), Color(0xFF10314B)))
-        else -> Brush.verticalGradient(listOf(Color(0xFF13334E), Color(0xFF0A2033)))
-    }
-    val borderCol = when {
-        isHero -> Color(0xFFFFE5A0)
-        active -> StudioColors.Sky
-        alert -> StudioColors.Coral
-        else -> StudioColors.BrassSoft
-    }
     val textCol = when {
         isHero -> StudioColors.WoodDark
         active -> StudioColors.Sky
         alert -> Color(0xFFFFB0BA)
-        else -> Color(0xFFF6EBDC)
+        else -> StudioColors.Ink
     }
 
-    Column(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(bgBrush)
-            .border(1.dp, borderCol, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        icon()
-        Text(
-            label,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = textCol,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (active) Color(0x4438BDF8) else Color.Transparent)
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            icon()
+            Text(
+                label,
+                fontSize = 9.5.sp,
+                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                color = textCol,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (alert) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 10.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(StudioColors.Coral)
+            )
+        }
     }
 }
 
@@ -1978,60 +2021,95 @@ private fun PopoverMenuOverlay(vm: GameViewModel, modifier: Modifier = Modifier)
         when (vm.activePopover) {
             ActivePopover.FOOD -> {
                 val targetFish = vm.selectedFish()
-                Text(
-                    targetFish?.let { "Tebar Pakan (${it.name})" } ?: "Pilih & Tebar Pakan",
-                    fontFamily = AveriaDisplayFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = StudioColors.Ink
-                )
-                Spacer(Modifier.height(7.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        targetFish?.let { "Pakan Ikan (${it.name})" } ?: "Pakan Ikan",
+                        fontFamily = AveriaDisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = StudioColors.Ink
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(StudioColors.CabinetBot)
+                            .border(1.dp, StudioColors.BrassSoft, CircleShape)
+                            .clickable { vm.activePopover = ActivePopover.NONE },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        StudioIcons.CloseX(StudioColors.Ink, 11.dp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((fid, spec) in GameSimulation.FOOD_SPECS) {
                         val stock = st.foodStock[fid] ?: 0
                         val aff = GameSimulation.getFoodAffinity(targetFish, fid)
-                        val affSuffix = when (aff.tier) {
-                            "FAVORITE" -> " · ★ Favorit"
-                            "DISLIKED" -> " · ✕ Kurang"
-                            else -> ""
-                        }
                         val isDef = st.selectedFoodType == fid
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            CraftButton(
-                                "${if (isDef) "✓ " else ""}${spec.label} ($stock)$affSuffix",
-                                tone = if (isDef) CraftTone.HONEY else if (aff.tier == "FAVORITE") CraftTone.LEAF else CraftTone.WOOD,
-                                fontSize = 11.5.sp,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                st.selectedFoodType = fid
-                                vm.audio.playSfx("click")
-                                vm.notifyUiChanged()
-                            }
-                            CraftButton(
-                                if (st.activeTankId == "soliter_rack") "Suapi" else "Tebar",
-                                tone = CraftTone.SKY,
-                                fontSize = 11.5.sp,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
-                            ) {
-                                st.selectedFoodType = fid
-                                if (st.activeTankId == "soliter_rack") {
-                                    targetFish?.let { vm.runAndToast({ vm.sim.feedDirect(it, fid) }, "splash") } ?: vm.showToast("Pilih ikan di Soliter dulu.")
-                                } else {
-                                    vm.runAndToast({ vm.sim.dropFood(st.activeTankId, fid) }, "splash")
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (isDef) Color(0xFF153D5E) else StudioColors.CabinetBot)
+                                .border(if (isDef) 1.5.dp else 1.dp, if (isDef) StudioColors.Sky else StudioColors.BrassSoft, RoundedCornerShape(11.dp))
+                                .clickable {
+                                    st.selectedFoodType = fid
+                                    vm.audio.playSfx("click")
+                                    vm.notifyUiChanged()
                                 }
-                                vm.activePopover = ActivePopover.NONE
-                            }
+                                .padding(horizontal = 6.dp, vertical = 9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            StudioIcons.Feed(if (isDef) StudioColors.Honey else StudioColors.Sky, 20.dp)
+                            Text(
+                                spec.label,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StudioColors.Ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "x$stock${if (aff.tier == "FAVORITE") " ★" else ""}",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (stock <= 0) StudioColors.Coral else if (aff.tier == "FAVORITE") StudioColors.Honey else StudioColors.CatalogMuted,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
                         }
                     }
-
+                }
+                Spacer(Modifier.height(8.dp))
+                val activeFood = GameSimulation.FOOD_SPECS[st.selectedFoodType] ?: GameSimulation.FOOD_SPECS.getValue("PELLET")
+                CraftButton(
+                    text = if (st.activeTankId == "soliter_rack") "Suapi ${activeFood.label}" else "Beri Pakan (${activeFood.label})",
+                    tone = CraftTone.HONEY,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val fid = st.selectedFoodType
+                    if (st.activeTankId == "soliter_rack") {
+                        targetFish?.let { vm.runAndToast({ vm.sim.feedDirect(it, fid) }, "splash") } ?: vm.showToast("Pilih ikan di Soliter dulu.")
+                    } else {
+                        vm.runAndToast({ vm.sim.dropFood(st.activeTankId, fid) }, "splash")
+                    }
+                    vm.activePopover = ActivePopover.NONE
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val totalFood = st.foodStock.values.sum()
                     if (!st.betaUnlimitedCoins && st.coins < 25 && totalFood <= 0) {
-                        CraftButton("Bantuan Darurat (+8 Pelet & +45K)", tone = CraftTone.LEAF, modifier = Modifier.fillMaxWidth()) {
+                        CraftButton("Darurat (+8 Pelet)", tone = CraftTone.LEAF, fontSize = 10.5.sp, modifier = Modifier.weight(1f)) {
                             vm.runAndToast({ vm.sim.claimEmergencyAid() }, "coin")
                             vm.activePopover = ActivePopover.NONE
                         }
                     }
-                    CraftButton("Beli Stok Pakan di Toko", tone = CraftTone.HONEY, modifier = Modifier.fillMaxWidth()) {
+                    CraftButton("Beli Stok Pakan", tone = CraftTone.CATALOG, fontSize = 10.5.sp, modifier = Modifier.weight(1f)) {
                         vm.shopTab = "FOOD"
                         vm.openModal(ActiveModal.SHOP)
                     }
