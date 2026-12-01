@@ -335,7 +335,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                                         Text("TERTANGKAP", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF86EFAC))
                                     }
                                 } else if (row.unlocked) {
-                                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF5C3A08)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF0C4A6E)).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                         Text("TARGET BARU", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Honey)
                                     }
                                 }

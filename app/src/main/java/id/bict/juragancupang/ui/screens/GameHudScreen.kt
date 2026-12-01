@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -333,19 +334,33 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 .background(Color.Black)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         )
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xEB0E2B44), Color(0xF2051320)))
+                    Brush.verticalGradient(listOf(Color(0x9C145063), Color(0xAD0A303D)))
                 )
-                .border(1.2.dp, StudioColors.GlassBorder, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+                .border(
+                    1.2.dp,
+                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCC99F6E4))),
+                    RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
+                )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(18.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x3DF0FDFA), Color(0x145EEAD4), Color(0x1E0E7490))))
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
             // Row 1: Avatar + Title on left, Coins + Rep + Pause + Eye on right
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -497,7 +512,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     }
                     CraftPill(
                         bgColor = if (st.speedMultiplier > 1) StudioColors.Honey else StudioColors.CabinetBot,
-                        borderColor = if (st.speedMultiplier > 1) Color(0xFFFFE5A0) else StudioColors.GlassBorder,
+                        borderColor = if (st.speedMultiplier > 1) Color(0xFFBAE6FD) else StudioColors.GlassBorder,
                         minHeight = 28.dp,
                         modifier = Modifier.clickable { vm.toggleSpeed() }
                     ) {
@@ -529,6 +544,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -563,8 +579,8 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(StudioColors.GlassCardLight, StudioColors.GlassDeep)))
-                            .border(1.3.dp, StudioColors.GlassBorderBright, CircleShape),
+                            .background(Brush.verticalGradient(listOf(Color(0x9E1C667A), Color(0xAD0B3543))))
+                            .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6FFFFFF), StudioColors.Brass)), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         icon()
@@ -643,7 +659,7 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(if (catActive) StudioColors.Honey else StudioColors.CabinetBot)
-                                .border(1.dp, if (catActive) Color(0xFFFFE5A0) else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
+                                .border(1.dp, if (catActive) Color(0xFFBAE6FD) else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
                                 .clickable {
                                     if (st.labCatalystStock <= 0) vm.showToast("Stok Katalis habis — beli di Toko!")
                                     else {
@@ -1830,13 +1846,13 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Well-proportioned Floating Room Switcher Pill above the bottom dock
+        // Well-proportioned Frosted Sea Glass Room Switcher Pill above the bottom dock
         Row(
             modifier = Modifier
                 .padding(horizontal = 10.dp, vertical = 5.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xEB0E2B44), Color(0xF2061828))))
-                .border(1.2.dp, StudioColors.GlassBorderBright, RoundedCornerShape(999.dp))
+                .background(Brush.verticalGradient(listOf(Color(0x9C165569), Color(0xAD092D3A))))
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), StudioColors.GlassBorder)), RoundedCornerShape(999.dp))
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1884,18 +1900,25 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             }
         }
 
-        // Substantial Ocean-Glass Bottom Navigation Bar with Elevated Center Active Room
+        // Frosted Sea Glass Bottom Navigation Bar with Elevated Center Active Room
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xEB0E2B44), Color(0xF5051320))))
-                .border(1.2.dp, StudioColors.GlassBorder, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Brush.verticalGradient(listOf(Color(0x9C145063), Color(0xB3082936))))
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), Color(0x557CE8F4))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(horizontal = 8.dp, vertical = 7.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(18.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x38F0FDFA), Color(0x145EEAD4), Color(0x1E0E7490))))
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -56,62 +57,62 @@ import id.bict.juragancupang.R
  * Storefront, Findex Encyclopedia, and Breeding Lab modals.
  */
 object StudioColors {
-    // 1. Deep Ocean Glassmorphism HUD & Frosted Cyan Rims
-    val HudPill = Color(0xE00A1F33)
-    val HudPillBorder = Color(0x994CC9F0)
-    val GlassDeep = Color(0xEB071929)
-    val GlassSurface = Color(0xE00B2236)
-    val GlassCard = Color(0xEB0E2A42)
-    val GlassCardLight = Color(0xF2153B59)
-    val GlassBorder = Color(0x774CC9F0)
-    val GlassBorderBright = Color(0xB87DD3FC)
+    // 1. Frosted Sea Glass HUD & Seafoam Specular Rims
+    val HudPill = Color(0x8C0E3B4B)
+    val HudPillBorder = Color(0xBA99F6E4)
+    val GlassDeep = Color(0xA6092834)
+    val GlassSurface = Color(0x940F3E4E)
+    val GlassCard = Color(0x9E12485A)
+    val GlassCardLight = Color(0xB51D657A)
+    val GlassBorder = Color(0x997CE8F4)
+    val GlassBorderBright = Color(0xCCF0FDFA)
 
-    // 2. Ocean Glass Dock & Header Tokens (replaces Teak & Brass cabinet)
-    val CabinetTop = Color(0xEB0E2B44)
-    val CabinetMid = Color(0xF0092035)
-    val CabinetBot = Color(0xF5061524)
-    val Brass = Color(0x994CC9F0)
-    val BrassSoft = Color(0x557DD3FC)
+    // 2. Frosted Sea Glass Dock & Header Tokens
+    val CabinetTop = Color(0x99134C5E)
+    val CabinetMid = Color(0xA60B3543)
+    val CabinetBot = Color(0x90072530)
+    val Brass = Color(0xAD99F6E4)
+    val BrassSoft = Color(0x6E7CE8F4)
 
-    // 3. Unified Ocean Glass Modals & Inspector Surfaces
-    val CatalogBg = Color(0xF2081B2C)
-    val CatalogSoft = Color(0xF505121F)
-    val CatalogCard = Color(0xD90E2A42)
-    val CatalogBorder = Color(0x774CC9F0)
-    val CatalogInk = Color(0xFFF0F8FF)
-    val CatalogMuted = Color(0xFF9AC5E0)
+    // 3. Unified Sea Glass Modals & Inspector Surfaces
+    val CatalogBg = Color(0xBD0A2B38)
+    val CatalogSoft = Color(0x9407202B)
+    val CatalogCard = Color(0x8F124658)
+    val CatalogBorder = Color(0x8F99F6E4)
+    val CatalogInk = Color(0xFFF2FCFF)
+    val CatalogMuted = Color(0xFFA7D8E8)
     // Rich deep-lagoon aqua backdrop for fish specimen thumbnails
-    val JarLightTop = Color(0xFF1A6B82)
-    val JarLightMid = Color(0xFF114B5E)
-    val JarLightBot = Color(0xFF0A2E3B)
+    val JarLightTop = Color(0xCC1E7A96)
+    val JarLightMid = Color(0xCC125469)
+    val JarLightBot = Color(0xCC0A3240)
 
-    // Back-compat aliases (mapped to Deep Ocean Glassmorphism)
-    val WoodDark = Color(0xFF061524)
-    val WoodBar = Color(0xFF0B2236)
-    val WoodMid = Color(0xFF12334F)
-    val WoodLight = Color(0xFF1D4B70)
+    // Back-compat aliases (mapped to Sea Glass)
+    val WoodDark = Color(0xFF061A24)
+    val WoodBar = Color(0xA60B3543)
+    val WoodMid = Color(0x9E144C5E)
+    val WoodLight = Color(0xB31E6378)
     val Paper = Color(0xFFF2F6F5)
     val PaperSoft = Color(0xFFE3ECEA)
     val PaperCard = Color(0xFFFFFFFF)
-    val Ink = Color(0xFFF2F8FF)
-    val Muted = Color(0xFF9AC5E0)
+    val Ink = Color(0xFFF2FCFF)
+    val Muted = Color(0xFFA7D8E8)
 
-    // Game Semantic Accents (Gold CTA, Emerald, Luminous Cyan, Coral)
-    val Honey = Color(0xFFF5C451)
-    val HoneyDark = Color(0xFFD4921E)
-    val Leaf = Color(0xFF22B565)
-    val LeafDark = Color(0xFF157D43)
-    val Sky = Color(0xFF4CC9F0)
-    val SkyDark = Color(0xFF0284C7)
-    val Coral = Color(0xFFF43F5E)
+    // Game Semantic Accents (100% Ocean Blue & Sea Glass — no yellow/gold/brown)
+    val Honey = Color(0xFF7DD3FC)
+    val HoneyDark = Color(0xFF0284C7)
+    val Leaf = Color(0xFF2ED489)
+    val LeafDark = Color(0xFF158A56)
+    val Sky = Color(0xFF67E8F9)
+    val SkyDark = Color(0xFF0891B2)
+    val Coral = Color(0xFFFB5875)
     val CoralDark = Color(0xFFBE123C)
-    val TankDeep = Color(0xFF051320)
+    val TankDeep = Color(0xFF051822)
 
     // Aquarium Jar Interior (Dark HUD / Soliter)
-    val JarWaterTop = Color(0xFF2485A1)
-    val JarWaterMid = Color(0xFF155B73)
-    val JarWaterBot = Color(0xFF0A3445)
-    val JarRim = Color(0xFF6CD2E3)
+    val JarWaterTop = Color(0xCC2485A1)
+    val JarWaterMid = Color(0xCC155B73)
+    val JarWaterBot = Color(0xCC0A3445)
+    val JarRim = Color(0xCC99F6E4)
 }
 
 val AveriaDisplayFont = FontFamily(
@@ -126,13 +127,13 @@ enum class CraftTone(
     val borderColor: Color,
     val fg: Color
 ) {
-    HONEY(Color(0xFFFFE07A), Color(0xFFE8A825), Color(0xFF9F6B10), Color(0xB3FFE8A3), Color(0xFF1B1406)),
+    HONEY(Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFF075985), Color(0xCCBAE6FD), Color(0xFF041B29)),
     LEAF(Color(0xFF34D399), Color(0xFF10B981), Color(0xFF047857), Color(0x886EE7B7), Color(0xFF032316)),
     SKY(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0369A1), Color(0x997DD3FC), Color(0xFFFFFFFF)),
     CORAL(Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF9F1239), Color(0x88FDA4AF), Color(0xFFFFFFFF)),
-    WOOD(Color(0xFF143854), Color(0xFF0B2236), Color(0xFF051320), Color(0x884CC9F0), Color(0xFFF0F8FF)),
-    PAPER(Color(0xFF1C3A48), Color(0xFF122833), Color(0xFF09171E), Color(0x5885C7D9), Color(0xFFF1F8FA)),
-    CATALOG(Color(0xFF12324B), Color(0xFF0A2033), Color(0xFF051320), Color(0x667DD3FC), Color(0xFFF0F8FF))
+    WOOD(Color(0x9E1B5E73), Color(0xAD0D3B4A), Color(0x66061D26), Color(0xB399F6E4), Color(0xFFF2FCFF)),
+    PAPER(Color(0x941E5A6B), Color(0xA6103845), Color(0x66061D26), Color(0x8899F6E4), Color(0xFFF2FCFF)),
+    CATALOG(Color(0x94185366), Color(0xA60B3543), Color(0x66061D26), Color(0x8899F6E4), Color(0xFFF2FCFF))
 }
 
 @Composable
@@ -242,35 +243,40 @@ fun CraftCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val isLight = (bgColor.red + bgColor.green + bgColor.blue) > 1.8f
-    val shadowLip = if (isLight) Color(0xFFBCCBC8) else Color(0xFF061117)
+    val frostRim = Brush.verticalGradient(listOf(Color(0xCCECFEFF), borderColor.copy(alpha = 0.72f)))
     Box(
         modifier = modifier
             .clip(shape)
-            .background(shadowLip)
-            .padding(bottom = elevationLip),
+            .background(bgColor),
         propagateMinConstraints = true
     ) {
+        // Internal blurred sea-glass mist diffusion layer (keeps foreground text/icons crisp)
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .blur(18.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x3DF0FDFA), Color(0x145EEAD4), Color(0x240E7490))
+                    )
+                )
+        )
         Column(
             modifier = Modifier
                 .clip(shape)
-                .background(bgColor)
-                .drawBehind {
-                    drawLine(
-                        color = if (isLight) Color(0x99FFFFFF) else Color(0x20FFFFFF),
-                        start = Offset(0f, 1.dp.toPx()),
-                        end = Offset(size.width, 1.dp.toPx()),
-                        strokeWidth = 1.dp.toPx()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x28FFFFFF), Color(0x08CCFBF1), Color(0x14061E29))
                     )
-                }
-                .border(1.1.dp, borderColor, shape)
+                )
+                .border(1.1.dp, frostRim, shape)
                 .padding(contentPadding),
             content = content
         )
     }
 }
 
-/** Tactile Teak & Brass Aquarium Stand Bar used for Cabinet Docks and Modal Headers. */
+/** Frosted Sea Glass Header Bar used for Modal Headers. */
 @Composable
 fun WoodPlankBar(
     modifier: Modifier = Modifier,
@@ -279,28 +285,20 @@ fun WoodPlankBar(
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    Box(
+    Row(
         modifier = modifier
+            .fillMaxWidth()
             .clip(shape)
-            .background(Color(0xFF100905))
-            .padding(bottom = 2.5.dp),
-        propagateMinConstraints = true
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(StudioColors.CabinetTop, StudioColors.CabinetMid, StudioColors.CabinetBot)))
-                .drawBehind {
-                    drawLine(Color(0x45FFDCA6), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
-                }
-                .border(1.1.dp, StudioColors.BrassSoft, shape)
-                .padding(contentPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            content = content
-        )
-    }
+            .background(Brush.verticalGradient(listOf(Color(0x9E195D70), Color(0xAD0D3B4A))))
+            .drawBehind {
+                drawLine(Color(0x55FFFFFF), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+            }
+            .border(1.1.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), Color(0x665EEAD4))), shape)
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        content = content
+    )
 }
 
 @Composable
@@ -315,8 +313,15 @@ fun CraftPill(
         modifier = modifier
             .defaultMinSize(minHeight = minHeight)
             .clip(RoundedCornerShape(999.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(bgColor.copy(alpha = (bgColor.alpha * 0.92f).coerceIn(0.35f, 0.85f)), bgColor)
+                )
+            )
+            .drawBehind {
+                drawLine(Color(0x45FFFFFF), Offset(size.width * 0.15f, 1.dp.toPx()), Offset(size.width * 0.85f, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+            }
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), borderColor)), RoundedCornerShape(999.dp))
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),

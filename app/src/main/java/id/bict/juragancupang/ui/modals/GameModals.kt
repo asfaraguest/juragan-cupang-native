@@ -186,7 +186,7 @@ fun ModalContainer(vm: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x99061217))
+            .background(Color(0x7A041821))
             .clickable(onClick = { vm.closeModal() })
             .safeDrawingPadding()
             .padding(if (isTallCatalog) 10.dp else 14.dp),
