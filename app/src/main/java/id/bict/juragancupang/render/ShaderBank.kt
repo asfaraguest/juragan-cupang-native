@@ -241,16 +241,16 @@ void main() {
     }
 
     if (uMythicElement > 0.5) {
-        // Subtle elemental aura & metallic shimmer on top of hand-drawn Mythic armor sprites
+        // Thin, delicate elemental aura along fin edges & silhouette per Mythic type
         vec3 elemAuraCol = uMythicElement < 1.5
-            ? vec3(0.12, 0.88, 1.0)
+            ? vec3(0.14, 0.82, 0.98)
             : uMythicElement < 2.5
-                ? vec3(1.0, 0.90, 0.52)
-                : vec3(1.0, 0.58, 0.22);
-        float elemFlow = 0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 4.4 + vUv.y * 11.0);
-        float elemArc = smoothstep(0.66, 0.98, elemFlow);
+                ? vec3(1.0, 0.90, 0.56)
+                : vec3(0.84, 0.44, 0.96);
+        float elemFlow = 0.5 + 0.5 * sin(vUv.x * 14.0 - uTime * 3.6 + vUv.y * 9.0);
+        float elemArc = smoothstep(0.64, 0.98, elemFlow);
         float finEdge = (1.0 - bodyMask) * smoothstep(0.04, 0.85, 1.0 - vUv.x * 0.22);
-        col += elemAuraCol * (finEdge * (0.14 + 0.24 * elemArc) + fres * 0.18 * (0.65 + 0.35 * sin(uTime * 3.5)));
+        col += elemAuraCol * (finEdge * (0.07 + 0.14 * elemArc) + fres * 0.10 * (0.65 + 0.35 * sin(uTime * 3.0)));
     }
 
     if (uSelected > 0.01) {

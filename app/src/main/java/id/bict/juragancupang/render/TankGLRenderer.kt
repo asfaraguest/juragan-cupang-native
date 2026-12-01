@@ -122,7 +122,8 @@ private data class FishVisualState(
     var lastWx: Float = 0f,
     var lastWy: Float = 0f,
     var lastWz: Float = 0f,
-    var lastScale: Float = 1f
+    var lastScale: Float = 1f,
+    var mythicTrailTimer: Float = 0f
 )
 
 private data class FxParticle(
@@ -1387,7 +1388,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uFlare"), if (f.isFlaring) 1f else 0f)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uGillFlare"), vs.smoothGillFlare)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uKetapang"), ketapangNorm)
-                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uMutantPrism"), if (f.rarity == "MYTHIC") 1.15f else if (f.isFictional) 0.95f else if (f.isMutantColor) 0.55f else 0f)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uMutantPrism"), if (f.rarity == "MYTHIC") 0.28f else if (f.isFictional) 0.95f else if (f.isMutantColor) 0.55f else 0f)
                 val mythicElemCode = when (f.mutationId) {
                     "mythic_leviathan" -> 1f
                     "mythic_celestial" -> 2f
@@ -1406,9 +1407,36 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uTailBeat"), if (f.aiState == "FLARE_LATERAL") 1f else if (f.isFlaring) 0.45f else 0f)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uPitchLag"), vs.smoothPitchLag)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uScullPhase"), vs.scullPhase)
-                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uRarityAura"), SpeciesCatalog.getRarityDef(f.rarity).auraLevel)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uRarityAura"), if (mythicElemCode > 0.5f) 0.45f else SpeciesCatalog.getRarityDef(f.rarity).auraLevel)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uSelected"), if (isSelected) 1f else 0f)
                 mesh.draw()
+
+                if (mythicElemCode > 0.5f) {
+                    vs.mythicTrailTimer += frameDt
+                    if (vs.mythicTrailTimer >= 0.11f && fxParticles.size < 90) {
+                        vs.mythicTrailTimer = 0f
+                        val dirX = if (vs.visualFlipX >= 0f) 1f else -1f
+                        val tailOff = (0.26f + Random.nextFloat() * 0.22f) * vs.lastScale
+                        val wispRgb = when (f.mutationId) {
+                            "mythic_leviathan" -> if (Random.nextFloat() < 0.7f) floatArrayOf(0.10f, 0.72f, 0.92f) else floatArrayOf(0.08f, 0.28f, 0.48f)
+                            "mythic_celestial" -> if (Random.nextFloat() < 0.7f) floatArrayOf(1.0f, 0.90f, 0.54f) else floatArrayOf(0.86f, 0.96f, 1.0f)
+                            else -> if (Random.nextFloat() < 0.55f) floatArrayOf(0.76f, 0.40f, 0.94f) else floatArrayOf(1.0f, 0.66f, 0.22f)
+                        }
+                        fxParticles.add(
+                            FxParticle(
+                                kind = "MYTHIC_WISP",
+                                x = wx - dirX * tailOff,
+                                y = wy + (Random.nextFloat() - 0.5f) * 0.16f * vs.lastScale,
+                                z = wz + (Random.nextFloat() - 0.5f) * 0.08f,
+                                vx = -dirX * (0.06f + Random.nextFloat() * 0.08f),
+                                vy = 0.05f + Random.nextFloat() * 0.08f,
+                                maxLife = 0.95f + Random.nextFloat() * 0.35f,
+                                baseOpacity = 0.22f,
+                                colorRgb = wispRgb
+                            )
+                        )
+                    }
+                }
 
                 // Twin gill-beard flaps parented to fish chin/opercle with (-0.042, -0.062, 0) hinge offset
                 val turnVis = ((abs(vs.visualFlipX) - 0.25f) / 0.75f).coerceAtLeast(0f)
@@ -1553,6 +1581,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 pt.x += pt.vx * frameDt
                 pt.y += pt.vy * frameDt
                 drawUnlit(bubbleSphere, 0, pt.x, pt.y, pt.z, 0f, 0f, 0f, 0.85f, 0.85f, 0.85f, pt.colorRgb[0], pt.colorRgb[1], pt.colorRgb[2], 0.78f * (1f - t), false)
+            } else if (pt.kind == "MYTHIC_WISP") {
+                pt.x += pt.vx * frameDt
+                pt.y += pt.vy * frameDt
+                val ws = 0.70f + t * 1.55f
+                val fade = (1f - t) * (1f - t)
+                drawUnlit(bubbleSphere, 0, pt.x, pt.y, pt.z, 0f, 0f, 0f, ws, ws, ws, pt.colorRgb[0], pt.colorRgb[1], pt.colorRgb[2], pt.baseOpacity * fade, false)
             } else {
                 val rs = 1f + t * 3.4f
                 drawUnlit(rippleRing, 0, pt.x, pt.y, pt.z, if (pt.rotY == 0f) -90f else 0f, pt.rotY, 0f, rs, rs, 1f, 0.87f, 0.98f, 1f, pt.baseOpacity * (1f - t), false)
