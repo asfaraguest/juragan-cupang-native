@@ -284,6 +284,7 @@ data class GameState(
     var ownedItems: MutableList<String> = mutableListOf(),
     var soliterLevel: Int = 0,
     var ownedPlants: MutableList<String> = mutableListOf(),
+    var ownedTankMates: MutableMap<String, Int> = mutableMapOf(),
     var shopReputation: Int = 20,
     var shopCustomers: MutableList<ShopCustomer> = mutableListOf(),
     var npcMemory: MutableMap<String, NpcMemoryEntry> = mutableMapOf(),

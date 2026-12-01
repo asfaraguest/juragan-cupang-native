@@ -96,7 +96,8 @@ data class RenderFrameSnapshot(
     val showMirror: Boolean = false,
     val selectedFishId: String? = null,
     val ownedPlants: Set<String> = emptySet(),
-    val ownedItems: Set<String> = emptySet()
+    val ownedItems: Set<String> = emptySet(),
+    val ownedTankMates: Map<String, Int> = emptyMap()
 )
 
 private data class FishVisualState(
@@ -839,6 +840,30 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 (p.x - 0.5f) * worldSpanX, (p.y - 0.5f) * worldSpanY, (p.z - 0.5f) * 1.8f,
                 0f, 0f, 0f, 1.2f, 1.2f, 1.2f, 0.76f, 0.40f, 0.15f, 1f
             )
+        }
+
+        // Tank Mates (shrimp, snails, and bottom-dwellers foraging along display_tank floor)
+        if (snap.tankId == "display_tank" && snap.ownedTankMates.isNotEmpty()) {
+            var mIdx = 0
+            for ((mateId, qty) in snap.ownedTankMates) {
+                val spec = when (mateId) {
+                    "mate_rcs" -> floatArrayOf(0.92f, 0.22f, 0.22f, 1.7f, 0.85f, 0.85f, 0.45f)
+                    "mate_amano" -> floatArrayOf(0.76f, 0.86f, 0.90f, 1.9f, 0.95f, 0.95f, 0.50f)
+                    "mate_nerite" -> floatArrayOf(0.78f, 0.52f, 0.14f, 1.4f, 1.4f, 1.4f, 0.12f)
+                    "mate_oto" -> floatArrayOf(0.45f, 0.55f, 0.62f, 2.3f, 1.05f, 0.95f, 0.65f)
+                    else -> floatArrayOf(0.84f, 0.88f, 0.92f, 2.6f, 1.25f, 1.15f, 0.58f) // cory panda
+                }
+                val mr = spec[0]; val mg = spec[1]; val mb = spec[2]
+                val sx = spec[3]; val sy = spec[4]; val sz = spec[5]; val spd = spec[6]
+                for (k in 0 until qty.coerceAtMost(5)) {
+                    val phase = mIdx * 1.73f + k * 2.11f
+                    val mx = sin(elapsed * spd + phase) * (worldSpanX * 0.36f)
+                    val my = -1.36f + (if (mateId == "mate_nerite") 0.02f else abs(sin(elapsed * 1.4f + phase)) * 0.14f)
+                    val mz = -0.35f + cos(elapsed * spd * 0.7f + phase) * 0.45f
+                    drawLitProp(bubbleSphere, null, mx, my, mz, 0f, 0f, 0f, sx, sy, sz, mr, mg, mb, 1f)
+                    mIdx++
+                }
+            }
         }
 
         // 3. Z-Sorted Fishes & Shadows (Enable alpha blending so shadows, halos, fin edges, and gill-beards never render opaque black boxes!)

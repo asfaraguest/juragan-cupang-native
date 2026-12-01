@@ -261,4 +261,28 @@ class SimulationAndPersistenceTest {
         assertEquals(prevKetapang + 18f, st.tanks["display_tank"]!!.ketapang, 0.01f)
         assertEquals(prevVelvet + 1, st.medStock["med_velvet"])
     }
+
+    @Test
+    fun `Automation equipment, tank mates, and ketapang affect water quality`() {
+        val st = GameSimulation.createNewState().apply { coins = 10000 }
+        val sim = GameSimulation(st)
+
+        // Buy Tank Mate up to cap
+        val rcs1 = sim.buyTankMate("mate_rcs")
+        assertTrue(rcs1.ok)
+        assertEquals(1, st.ownedTankMates["mate_rcs"])
+
+        // Buy Auto-Canister UV-C & Auto-Doser
+        assertTrue(sim.buySoliterItem("auto_canister").ok)
+        assertTrue(sim.buySoliterItem("auto_doser").ok)
+
+        val dTank = st.tanks["display_tank"]!!
+        dTank.waterQuality = 70f
+        dTank.ketapang = 15f
+        repeat(10) { sim.step(1f) }
+
+        // Auto-Canister + Tank Mate actively improve waterQuality, Auto-Doser raises ketapang
+        assertTrue(dTank.waterQuality > 70f)
+        assertTrue(dTank.ketapang > 15f)
+    }
 }

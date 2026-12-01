@@ -56,6 +56,20 @@ data class AquaticPlantDef(
     val colorHex: String
 )
 
+data class TankMateDef(
+    val id: String,
+    val name: String,
+    val category: String,
+    val desc: String,
+    val effectLabel: String,
+    val price: Int,
+    val maxQty: Int,
+    val colorHex: String,
+    val waterDecayReduction: Float,
+    val waterCleanPerSec: Float,
+    val stressReduction: Float
+)
+
 data class CustomerProfileDef(
     val id: String,
     val npcName: String,
@@ -80,10 +94,17 @@ data class EcosystemBonuses(
     val hasDivider: Boolean,
     val hasHeater: Boolean,
     val hasLedDisplay: Boolean,
+    val hasAutoFeeder: Boolean,
+    val hasAutoCanister: Boolean,
+    val hasAutoDoser: Boolean,
+    val hasAutoSkimmer: Boolean,
     val soliterStressMult: Float,
     val finHealPerSec: Float,
     val nestSpeedMult: Float,
     val waterDecayMult: Float,
+    val waterCleanPerSec: Float,
+    val wasteCleanMult: Float,
+    val diseaseSpreadMult: Float,
     val fryHealthBonus: Int,
     val plantStressMult: Float,
     val perchStressHealPerSec: Float,
@@ -168,7 +189,19 @@ object ShopCatalog {
         SoliterItemDef("soliter_rack_expand", "Ekspansi Rak Soliter (+2 Slot)", "Menambah 2 toples kaca baru di Rak Soliter (maks. 12 slot total).", "+2 Kapasitas Soliter", 280, 3, "RAK"),
         SoliterItemDef("soliter_divider", "Sekat Akrilik Anti-Agresif", "Sekat buram di antara toples soliter menjaga ikan tetap tenang.", "-40% Stres Soliter", 220, 1, "SKT"),
         SoliterItemDef("soliter_heater", "Mini Heater Presisi 27.5°C", "Menjaga suhu hangat stabil agar sirip pulih cepat & cepat siap pijah.", "+0.35/s Pulih Sirip · +25% Pijah", 320, 1, "HTR"),
-        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 420, 1, "LED")
+        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 420, 1, "LED"),
+        SoliterItemDef("auto_skimmer", "Smart Bio-Skimmer & Aerator", "Menyedot sisa pelet membusuk & menjaga oksigen permukaan otomatis.", "Otomatis Bersih Sisa Pakan · -30% Kotor", 1650, 1, "SKM"),
+        SoliterItemDef("auto_feeder", "Auto-Feeder Digital Pro", "Memberi pakan otomatis dari stok saat cupang mulai lapar (<42%).", "Auto-Pakan Otomatis", 1850, 1, "AUT"),
+        SoliterItemDef("auto_doser", "Auto-Doser Ketapang & Mineral", "Menjaga kadar tanin ketapang optimal (35%–55%) tanpa khawatir berlebih.", "Auto-Stabil Ketapang 35–55%", 2100, 1, "DOS"),
+        SoliterItemDef("auto_canister", "Filter Canister Pro UV-C", "Filtrasi biologis + sterilisasi UV-C berkapasitas tinggi untuk seluruh tank.", "+0.14/s Jernih Air · -50% Penularan", 2400, 1, "FLT")
+    )
+
+    val TANK_MATES: List<TankMateDef> = listOf(
+        TankMateDef("mate_rcs", "Udang Red Cherry (RCS)", "Udang Hias", "Udang merah mungil pembersih sisa pelet & lumut halus di dasar.", "-7% Kotor/ekor · Makan Sisa Pelet", 160, 5, "#EF4444", 0.07f, 0.010f, 0.02f),
+        TankMateDef("mate_amano", "Udang Amano", "Udang Hias", "Pengurai lumut & daun ketapang busuk paling rajin di Aquascape.", "-10% Kotor/ekor · +0.02/s Air", 240, 4, "#CBD5E1", 0.10f, 0.020f, 0.02f),
+        TankMateDef("mate_nerite", "Keong Tanduk (Nerite)", "Keong Hias", "Menggosok biofilm kaca & batu agar air tetap bening tanpa beranak-pinak.", "-9% Kotor/ekor · Kaca Bersih", 190, 4, "#F59E0B", 0.09f, 0.015f, 0.01f),
+        TankMateDef("mate_oto", "Otocinclus Mini", "Ikan Pembersih", "Pembersih daun tanaman yang damai & disukai cupang.", "-11% Kotor/ekor · -4% Stres", 340, 3, "#64748B", 0.11f, 0.022f, 0.04f),
+        TankMateDef("mate_cory", "Corydoras Panda", "Ikan Dasar", "Menyapu bersih sisa pakan tenggelam di pasir sebelum membusuk.", "-12% Kotor/ekor · Cepat Bersih Sisa", 390, 3, "#E2E8F0", 0.12f, 0.025f, 0.03f)
     )
 
     val AQUATIC_PLANTS: List<AquaticPlantDef> = listOf(
@@ -236,20 +269,50 @@ object ShopCatalog {
 
     fun getPlantItem(id: String?): AquaticPlantDef? = AQUATIC_PLANTS.find { it.id == id }
 
+    fun getTankMate(id: String?): TankMateDef? = TANK_MATES.find { it.id == id }
+
     fun computeEcosystemBonuses(state: GameState?): EcosystemBonuses {
         val items = state?.ownedItems?.toSet() ?: emptySet()
         val plants = state?.ownedPlants?.toSet() ?: emptySet()
+        val mates = state?.ownedTankMates ?: emptyMap()
         val hasLed = "shop_led_display" in items
+        val hasFeeder = "auto_feeder" in items
+        val hasCanister = "auto_canister" in items
+        val hasDoser = "auto_doser" in items
+        val hasSkimmer = "auto_skimmer" in items
+
+        var mateDecayRed = 0f
+        var mateCleanSec = 0f
+        var mateStressRed = 0f
+        for ((mId, qty) in mates) {
+            if (qty <= 0) continue
+            val def = getTankMate(mId) ?: continue
+            mateDecayRed += def.waterDecayReduction * qty
+            mateCleanSec += def.waterCleanPerSec * qty
+            mateStressRed += def.stressReduction * qty
+        }
+        val plantWaterMult = if ("plant_javamoss" in plants) 0.65f else 1.0f
+        val canisterMult = if (hasCanister) 0.65f else 1.0f
+        val skimmerMult = if (hasSkimmer) 0.70f else 1.0f
+        val mateWaterMult = (1.0f - mateDecayRed).coerceIn(0.35f, 1.0f)
+
         return EcosystemBonuses(
             hasDivider = "soliter_divider" in items,
             hasHeater = "soliter_heater" in items,
             hasLedDisplay = hasLed,
+            hasAutoFeeder = hasFeeder,
+            hasAutoCanister = hasCanister,
+            hasAutoDoser = hasDoser,
+            hasAutoSkimmer = hasSkimmer,
             soliterStressMult = if ("soliter_divider" in items) 0.60f else 1.0f,
             finHealPerSec = if ("soliter_heater" in items) 0.35f else 0.0f,
             nestSpeedMult = (if ("soliter_heater" in items) 1.25f else 1.0f) * (if ("plant_pistia" in plants) 1.45f else 1.0f),
-            waterDecayMult = if ("plant_javamoss" in plants) 0.65f else 1.0f,
+            waterDecayMult = (plantWaterMult * canisterMult * skimmerMult * mateWaterMult).coerceAtLeast(0.18f),
+            waterCleanPerSec = (if (hasCanister) 0.14f else 0f) + mateCleanSec,
+            wasteCleanMult = (if (hasSkimmer) 0.35f else 1.0f) * (1.0f - (mates.values.sum() * 0.05f).coerceAtMost(0.45f)),
+            diseaseSpreadMult = if (hasCanister) 0.50f else 1.0f,
             fryHealthBonus = if ("plant_javamoss" in plants) 12 else 0,
-            plantStressMult = if ("plant_pistia" in plants) 0.75f else 1.0f,
+            plantStressMult = (if ("plant_pistia" in plants) 0.75f else 1.0f) * (1.0f - mateStressRed).coerceIn(0.65f, 1.0f),
             perchStressHealPerSec = if ("plant_anubias" in plants) 0.20f else 0.0f,
             airDrainMult = if ("plant_vallisneria" in plants) 0.80f else 1.0f,
             shopPriceBonusMult = if (hasLed) 1.10f else 1.0f,

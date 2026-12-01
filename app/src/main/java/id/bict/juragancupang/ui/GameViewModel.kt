@@ -406,7 +406,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 showMirror = showMirror,
                 selectedFishId = selectedFishIdOverride,
                 ownedPlants = sim.state.ownedPlants.toSet(),
-                ownedItems = sim.state.ownedItems.toSet()
+                ownedItems = sim.state.ownedItems.toSet(),
+                ownedTankMates = sim.state.ownedTankMates.toMap()
             )
         )
     }

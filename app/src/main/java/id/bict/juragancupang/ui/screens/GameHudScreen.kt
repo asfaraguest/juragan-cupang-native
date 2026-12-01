@@ -117,9 +117,10 @@ fun GameHudScreen(vm: GameViewModel) {
             .fillMaxSize()
             .then(
                 if (isSoliter) {
+                    // Translucent Deep Ocean Blue frosted veil over live 3D water (no solid black)
                     Modifier.background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF100B08), Color(0xFF1A130E), Color(0xFF0E0906))
+                            listOf(Color(0x88062445), Color(0x9E041933), Color(0xAD031224))
                         )
                     )
                 } else {
@@ -127,6 +128,19 @@ fun GameHudScreen(vm: GameViewModel) {
                 }
             )
     ) {
+        if (isSoliter) {
+            // Soft blurred ocean-blue light diffusion behind the Soliter rack
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(40.dp)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(Color(0x4438BDF8), Color(0x220284C7), Color.Transparent)
+                        )
+                    )
+            )
+        }
         // Photo / Zen Mode: hides all HUD bars for unobstructed aquarium viewing
         if (vm.hudHidden && !isSoliter) {
             Box(
@@ -339,11 +353,11 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .background(
-                    Brush.verticalGradient(listOf(Color(0x9C145063), Color(0xAD0A303D)))
+                    Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x99051F3B)))
                 )
                 .border(
                     1.2.dp,
-                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCC99F6E4))),
+                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCC7DD3FC))),
                     RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -351,8 +365,8 @@ private fun TopCabinetDock(vm: GameViewModel) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .blur(18.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0x3DF0FDFA), Color(0x145EEAD4), Color(0x1E0E7490))))
+                    .blur(24.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x4038BDF8), Color(0x160284C7), Color(0x24075985))))
             )
             Column(
                 modifier = Modifier
@@ -579,8 +593,8 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(Color(0x9E1C667A), Color(0xAD0B3543))))
-                            .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6FFFFFF), StudioColors.Brass)), CircleShape),
+                            .background(Brush.verticalGradient(listOf(Color(0x8C0E467A), Color(0x9E062445))))
+                            .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.Brass)), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         icon()
@@ -1846,13 +1860,13 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Well-proportioned Frosted Sea Glass Room Switcher Pill above the bottom dock
+        // Well-proportioned Deep Ocean Blue Glass Room Switcher Pill above the bottom dock
         Row(
             modifier = Modifier
                 .padding(horizontal = 10.dp, vertical = 5.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Brush.verticalGradient(listOf(Color(0x9C165569), Color(0xAD092D3A))))
-                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), StudioColors.GlassBorder)), RoundedCornerShape(999.dp))
+                .background(Brush.verticalGradient(listOf(Color(0x8C0B3A69), Color(0x9E051E3B))))
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), StudioColors.GlassBorder)), RoundedCornerShape(999.dp))
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1900,20 +1914,20 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             }
         }
 
-        // Frosted Sea Glass Bottom Navigation Bar with Elevated Center Active Room
+        // Deep Ocean Blue Frosted Glass Bottom Navigation Bar with Elevated Center Active Room
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(Brush.verticalGradient(listOf(Color(0x9C145063), Color(0xB3082936))))
-                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), Color(0x557CE8F4))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x9E051D38))))
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), Color(0x5538BDF8))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .blur(18.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0x38F0FDFA), Color(0x145EEAD4), Color(0x1E0E7490))))
+                    .blur(24.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
             )
             Row(
                 modifier = Modifier

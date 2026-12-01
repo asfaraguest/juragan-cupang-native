@@ -380,9 +380,10 @@ private fun ShopModalBody(vm: GameViewModel) {
         ) {
             for ((id, lbl) in listOf(
                 "FISH" to "Cupang",
-                "MEDS" to if (totalSickFish > 0) "Pakan & Obat ($totalSickFish!)" else "Pakan & Obat",
+                "MEDS" to if (totalSickFish > 0) "Obat ($totalSickFish!)" else "Pakan",
                 "ITEMS" to "Alat",
-                "PLANTS" to "Tanaman"
+                "PLANTS" to "Tanam",
+                "MATES" to "Teman"
             )) {
                 val active = normalizedTab == id
                 val hasSickAlert = id == "MEDS" && totalSickFish > 0 && !active
@@ -605,6 +606,30 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 }
                                 CraftButton(if (owned) "Tumbuh" else "Beli ${plant.price}K", tone = if (owned) CraftTone.CATALOG else CraftTone.LEAF, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyAquaticPlant(plant.id) }, "coin")
+                                }
+                            }
+                        }
+                    }
+                }
+                "MATES" -> {
+                    items(ShopCatalog.TANK_MATES, key = { it.id }) { mate ->
+                        val ownedQty = st.ownedTankMates[mate.id] ?: 0
+                        val maxed = ownedQty >= mate.maxQty
+                        CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${mate.name} ($ownedQty/${mate.maxQty})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
+                                    Text("${mate.category} · ${mate.desc}", fontSize = 11.sp, color = StudioColors.CatalogMuted)
+                                    Text(mate.effectLabel, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.Sky)
+                                }
+                                CraftButton(
+                                    text = if (maxed) "Penuh" else "Beli ${mate.price}K",
+                                    tone = if (maxed) CraftTone.CATALOG else CraftTone.HONEY,
+                                    enabled = !maxed,
+                                    fontSize = 11.sp,
+                                    minHeight = 40.dp
+                                ) {
+                                    vm.runAndToast({ vm.sim.buyTankMate(mate.id) }, "coin")
                                 }
                             }
                         }

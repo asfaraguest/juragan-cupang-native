@@ -169,6 +169,8 @@ class GameSimulation(initialState: GameState) {
 
     private var motherSnapshot: FishEntity? = null
     private var pendingBreedRng: (() -> Double)? = null
+    private var autoFeedTimer: Float = 0f
+    private var wasteCleanTimer: Float = 0f
 
     companion object {
         val FOOD_SPECS: Map<String, FoodSpecDef> = linkedMapOf(
@@ -1073,6 +1075,16 @@ class GameSimulation(initialState: GameState) {
         return ActionResult(true, "${plant.name} ditanam! (${plant.effectLabel})")
     }
 
+    fun buyTankMate(mateId: String): ActionResult {
+        val mate = ShopCatalog.getTankMate(mateId) ?: return ActionResult(false, "Teman tank tidak ditemukan.")
+        val current = state.ownedTankMates[mateId] ?: 0
+        if (current >= mate.maxQty) return ActionResult(false, "${mate.name} sudah mencapai batas (${mate.maxQty})!")
+        if (!spendCoins(mate.price)) return ActionResult(false, "Butuh ${mate.price} Koin!")
+        state.ownedTankMates[mateId] = current + 1
+        addXp(18)
+        return ActionResult(true, "${mate.name} ditambahkan ke Aquascape! (${current + 1}/${mate.maxQty})")
+    }
+
     fun moveFish(fish: FishEntity, destTankId: String): ActionResult {
         if (fish.tankId == destTankId) return ActionResult(false, "Ikan sudah di wadah ini.")
         val tank = state.tanks[destTankId] ?: return ActionResult(false, "Wadah tidak valid.")
@@ -1808,10 +1820,68 @@ class GameSimulation(initialState: GameState) {
             val adultsLoad = inTank.count { it.stage == "ADULT" || it.stage == "SENIOR" }
             val juvLoad = inTank.count { it.stage == "JUVENILE" }
             val fryLoad = inTank.count { it.stage == "FRY" }
+            val sickLoad = inTank.count { it.disease != null }
+            val overcrowd = max(0, inTank.size - t.capacity)
             val pelletWaste = pellets.count { it.tankId == t.id }
-            val bioloadRate = 0.03f + adultsLoad * 0.038f + juvLoad * 0.025f + fryLoad * 0.014f + pelletWaste * 0.02f
-            t.waterQuality = max(25f, t.waterQuality - bioloadRate * bonuses.waterDecayMult * simDt)
-            t.ketapang = max(0f, t.ketapang - 0.04f * simDt)
+
+            // Ketapang tannin stabilizes water in optimal range (20..68%), but excess decaying leaves (>78%) murk water
+            val ketapangDecayMult = if (t.ketapang in 20f..68f) 0.82f else 1.0f
+            val excessKetapangDecay = if (t.ketapang > 78f) 0.045f else 0f
+
+            val bioloadRate = 0.03f +
+                adultsLoad * 0.038f +
+                juvLoad * 0.025f +
+                fryLoad * 0.014f +
+                pelletWaste * 0.035f * bonuses.wasteCleanMult +
+                sickLoad * 0.055f +
+                overcrowd * 0.08f +
+                excessKetapangDecay
+
+            t.waterQuality = (
+                t.waterQuality - bioloadRate * bonuses.waterDecayMult * ketapangDecayMult * simDt +
+                    bonuses.waterCleanPerSec * simDt
+                ).coerceIn(20f, 100f)
+
+            if (bonuses.hasAutoDoser) {
+                t.ketapang = when {
+                    t.ketapang < 38f -> min(48f, t.ketapang + 0.35f * simDt)
+                    t.ketapang > 62f -> max(50f, t.ketapang - 0.15f * simDt)
+                    else -> t.ketapang
+                }
+            } else {
+                t.ketapang = max(0f, t.ketapang - 0.04f * simDt)
+            }
+        }
+
+        // Automation: Auto-Feeder Digital feeds hungry fish from available foodStock
+        if (bonuses.hasAutoFeeder) {
+            autoFeedTimer -= simDt
+            if (autoFeedTimer <= 0f) {
+                autoFeedTimer = 14f
+                val hungry = state.fishes.filter { it.hunger < 42f }.take(2)
+                for (hf in hungry) {
+                    val fav = hf.favoriteFood
+                    val chosen = when {
+                        (state.foodStock[fav] ?: 0) > 0 -> fav
+                        (state.foodStock["PELLET"] ?: 0) > 0 -> "PELLET"
+                        (state.foodStock["MOSQUITO"] ?: 0) > 0 -> "MOSQUITO"
+                        (state.foodStock["WORMS"] ?: 0) > 0 -> "WORMS"
+                        else -> null
+                    }
+                    if (chosen != null) feedDirect(hf, chosen)
+                }
+            }
+        }
+
+        // Automation & Tank Mates: Skimmer + Shrimp/Cory clean uneaten sinking pellets
+        val hasScavengers = bonuses.hasAutoSkimmer || state.ownedTankMates.values.sum() > 0
+        if (hasScavengers && pellets.isNotEmpty()) {
+            wasteCleanTimer -= simDt
+            if (wasteCleanTimer <= 0f) {
+                wasteCleanTimer = if (bonuses.hasAutoSkimmer) 3.5f else 5.5f
+                val oldIdx = pellets.indexOfFirst { it.y <= 0.25f }
+                if (oldIdx >= 0) pellets.removeAt(oldIdx)
+            }
         }
 
         state.marketTrendTimer -= simDt
@@ -1882,7 +1952,7 @@ class GameSimulation(initialState: GameState) {
                 val envMult = if (wq < 55f) 1.55f else if (wq >= 82f) 0.65f else 1.0f
                 for (carrier in carriers) {
                     val def = ShopCatalog.getDiseaseDef(carrier.disease)
-                    if (def != null && Random.nextDouble() < def.contagionRate * envMult * simDt) {
+                    if (def != null && Random.nextDouble() < def.contagionRate * envMult * bonuses.diseaseSpreadMult * simDt) {
                         f.disease = carrier.disease
                         break
                     }

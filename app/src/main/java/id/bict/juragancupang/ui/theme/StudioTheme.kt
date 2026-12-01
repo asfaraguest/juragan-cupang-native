@@ -57,62 +57,62 @@ import id.bict.juragancupang.R
  * Storefront, Findex Encyclopedia, and Breeding Lab modals.
  */
 object StudioColors {
-    // 1. Frosted Sea Glass HUD & Seafoam Specular Rims
-    val HudPill = Color(0x8C0E3B4B)
-    val HudPillBorder = Color(0xBA99F6E4)
-    val GlassDeep = Color(0xA6092834)
-    val GlassSurface = Color(0x940F3E4E)
-    val GlassCard = Color(0x9E12485A)
-    val GlassCardLight = Color(0xB51D657A)
-    val GlassBorder = Color(0x997CE8F4)
-    val GlassBorderBright = Color(0xCCF0FDFA)
+    // 1. Deep Ocean Blue Frosted Glass & Luminous Ice-Blue Rims
+    val HudPill = Color(0x7D082D52)
+    val HudPillBorder = Color(0xB87DD3FC)
+    val GlassDeep = Color(0x94051D38)
+    val GlassSurface = Color(0x85092F54)
+    val GlassCard = Color(0x8A0B3661)
+    val GlassCardLight = Color(0xA6124B82)
+    val GlassBorder = Color(0x8C60C5FA)
+    val GlassBorderBright = Color(0xCCE0F2FE)
 
-    // 2. Frosted Sea Glass Dock & Header Tokens
-    val CabinetTop = Color(0x99134C5E)
-    val CabinetMid = Color(0xA60B3543)
-    val CabinetBot = Color(0x90072530)
-    val Brass = Color(0xAD99F6E4)
-    val BrassSoft = Color(0x6E7CE8F4)
+    // 2. Deep Ocean Blue Glass Dock & Header Tokens
+    val CabinetTop = Color(0x870B3866)
+    val CabinetMid = Color(0x99062445)
+    val CabinetBot = Color(0x85041A33)
+    val Brass = Color(0xAD7DD3FC)
+    val BrassSoft = Color(0x6E38BDF8)
 
-    // 3. Unified Sea Glass Modals & Inspector Surfaces
-    val CatalogBg = Color(0xBD0A2B38)
-    val CatalogSoft = Color(0x9407202B)
-    val CatalogCard = Color(0x8F124658)
-    val CatalogBorder = Color(0x8F99F6E4)
-    val CatalogInk = Color(0xFFF2FCFF)
-    val CatalogMuted = Color(0xFFA7D8E8)
+    // 3. Unified Deep Ocean Blue Glass Modals & Inspector Surfaces
+    val CatalogBg = Color(0xAD06213D)
+    val CatalogSoft = Color(0x8A04182E)
+    val CatalogCard = Color(0x800B3661)
+    val CatalogBorder = Color(0x887DD3FC)
+    val CatalogInk = Color(0xFFF0F8FF)
+    val CatalogMuted = Color(0xFFA5D8FA)
     // Rich deep-lagoon aqua backdrop for fish specimen thumbnails
-    val JarLightTop = Color(0xCC1E7A96)
-    val JarLightMid = Color(0xCC125469)
-    val JarLightBot = Color(0xCC0A3240)
+    val JarLightTop = Color(0xCC16669E)
+    val JarLightMid = Color(0xCC0D4673)
+    val JarLightBot = Color(0xCC062845)
 
-    // Back-compat aliases (mapped to Sea Glass)
-    val WoodDark = Color(0xFF061A24)
-    val WoodBar = Color(0xA60B3543)
-    val WoodMid = Color(0x9E144C5E)
-    val WoodLight = Color(0xB31E6378)
-    val Paper = Color(0xFFF2F6F5)
-    val PaperSoft = Color(0xFFE3ECEA)
+    // Back-compat aliases (mapped to Deep Ocean Blue Glass)
+    val WoodDark = Color(0xFF04182E)
+    val WoodBar = Color(0x99062445)
+    val WoodMid = Color(0x8C0D3E6E)
+    val WoodLight = Color(0xA614528C)
+    val Paper = Color(0xFFF0F8FF)
+    val PaperSoft = Color(0xFFE0F2FE)
     val PaperCard = Color(0xFFFFFFFF)
-    val Ink = Color(0xFFF2FCFF)
-    val Muted = Color(0xFFA7D8E8)
+    val Ink = Color(0xFFF0F8FF)
+    val Muted = Color(0xFFA5D8FA)
 
     // Game Semantic Accents (100% Ocean Blue & Sea Glass — no yellow/gold/brown)
     val Honey = Color(0xFF7DD3FC)
     val HoneyDark = Color(0xFF0284C7)
     val Leaf = Color(0xFF2ED489)
     val LeafDark = Color(0xFF158A56)
-    val Sky = Color(0xFF67E8F9)
-    val SkyDark = Color(0xFF0891B2)
+    val Sky = Color(0xFF60C5FA)
+    val SkyDark = Color(0xFF0284C7)
     val Coral = Color(0xFFFB5875)
     val CoralDark = Color(0xFFBE123C)
-    val TankDeep = Color(0xFF051822)
+    val TankDeep = Color(0xFF031426)
 
     // Aquarium Jar Interior (Dark HUD / Soliter)
-    val JarWaterTop = Color(0xCC2485A1)
-    val JarWaterMid = Color(0xCC155B73)
-    val JarWaterBot = Color(0xCC0A3445)
-    val JarRim = Color(0xCC99F6E4)
+    val JarWaterTop = Color(0xCC1872AD)
+    val JarWaterMid = Color(0xCC0E4D7A)
+    val JarWaterBot = Color(0xCC062A47)
+    val JarRim = Color(0xCC93C5FD)
 }
 
 val AveriaDisplayFont = FontFamily(
@@ -131,9 +131,9 @@ enum class CraftTone(
     LEAF(Color(0xFF34D399), Color(0xFF10B981), Color(0xFF047857), Color(0x886EE7B7), Color(0xFF032316)),
     SKY(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0369A1), Color(0x997DD3FC), Color(0xFFFFFFFF)),
     CORAL(Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF9F1239), Color(0x88FDA4AF), Color(0xFFFFFFFF)),
-    WOOD(Color(0x9E1B5E73), Color(0xAD0D3B4A), Color(0x66061D26), Color(0xB399F6E4), Color(0xFFF2FCFF)),
-    PAPER(Color(0x941E5A6B), Color(0xA6103845), Color(0x66061D26), Color(0x8899F6E4), Color(0xFFF2FCFF)),
-    CATALOG(Color(0x94185366), Color(0xA60B3543), Color(0x66061D26), Color(0x8899F6E4), Color(0xFFF2FCFF))
+    WOOD(Color(0x9410497A), Color(0xA6082C4F), Color(0x6604182E), Color(0xB37DD3FC), Color(0xFFF0F8FF)),
+    PAPER(Color(0x8F124D80), Color(0x9E092F54), Color(0x6604182E), Color(0x887DD3FC), Color(0xFFF0F8FF)),
+    CATALOG(Color(0x8C0E4373), Color(0x9E07284A), Color(0x6604182E), Color(0x887DD3FC), Color(0xFFF0F8FF))
 }
 
 @Composable
@@ -250,14 +250,14 @@ fun CraftCard(
             .background(bgColor),
         propagateMinConstraints = true
     ) {
-        // Internal blurred sea-glass mist diffusion layer (keeps foreground text/icons crisp)
+        // Internal blurred deep ocean-blue mist diffusion layer (keeps foreground text/icons crisp)
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .blur(18.dp)
+                .blur(24.dp)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x3DF0FDFA), Color(0x145EEAD4), Color(0x240E7490))
+                        listOf(Color(0x4238BDF8), Color(0x180284C7), Color(0x2E075985))
                     )
                 )
         )
@@ -266,7 +266,7 @@ fun CraftCard(
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x28FFFFFF), Color(0x08CCFBF1), Color(0x14061E29))
+                        listOf(Color(0x2CE0F2FE), Color(0x0A38BDF8), Color(0x1C041A33))
                     )
                 )
                 .border(1.1.dp, frostRim, shape)
