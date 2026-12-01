@@ -603,10 +603,20 @@ class GameSimulation(initialState: GameState) {
             if (stage == "FRY") "game/bettas/betta_fry_realistic.png" else "game/bettas/$speciesId.png"
 
         fun getTexturePath(fish: FishEntity): String =
-            fish.customSpritePath ?: getTexturePath(fish.speciesId, fish.stage)
+            fish.customSpritePath ?: if (fish.stage != "FRY" && fish.mutationId in GeneticsEngine.MYTHIC_BY_ID) {
+                "game/bettas/${fish.mutationId}.png"
+            } else {
+                getTexturePath(fish.speciesId, fish.stage)
+            }
 
         fun getDepthPath(fish: FishEntity): String =
-            fish.customDepthPath ?: if (fish.stage == "FRY") "game/bettas/depth/betta_fry_realistic.png" else "game/bettas/depth/${fish.speciesId}.png"
+            fish.customDepthPath ?: if (fish.stage != "FRY" && fish.mutationId in GeneticsEngine.MYTHIC_BY_ID) {
+                "game/bettas/${fish.mutationId}_depth.png"
+            } else if (fish.stage == "FRY") {
+                "game/bettas/depth/betta_fry_realistic.png"
+            } else {
+                "game/bettas/depth/${fish.speciesId}.png"
+            }
     }
 
     fun resetState(newState: GameState) {

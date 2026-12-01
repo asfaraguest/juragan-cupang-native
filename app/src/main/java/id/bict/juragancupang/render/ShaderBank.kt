@@ -241,38 +241,16 @@ void main() {
     }
 
     if (uMythicElement > 0.5) {
-        // Majestic segmented royal armor plates on body + opercle helm
-        float plateWave = sin(vUv.x * 40.0 - abs(vUv.y - 0.5) * 16.0);
-        float plateSeam = smoothstep(0.62, 0.94, abs(plateWave));
-        float helmZone = smoothstep(0.62, 0.74, vUv.x) * bodyMask;
-        float flankArmor = bodyMask * smoothstep(0.24, 0.42, vUv.x) * smoothstep(0.18, 0.36, 1.0 - abs(vUv.y - 0.5) * 2.0);
-        float armorMask = clamp(helmZone * 0.92 + flankArmor * (0.45 + 0.55 * plateSeam), 0.0, 1.0);
-
-        vec3 armorBase = uMythicElement < 1.5
-            ? vec3(0.08, 0.18, 0.28)
-            : uMythicElement < 2.5
-                ? vec3(0.86, 0.92, 0.98)
-                : vec3(0.22, 0.10, 0.34);
-        vec3 armorTrim = uMythicElement < 1.5
-            ? vec3(0.18, 0.92, 1.0)
-            : uMythicElement < 2.5
-                ? vec3(1.0, 0.84, 0.34)
-                : vec3(1.0, 0.62, 0.18);
+        // Subtle elemental aura & metallic shimmer on top of hand-drawn Mythic armor sprites
         vec3 elemAuraCol = uMythicElement < 1.5
             ? vec3(0.12, 0.88, 1.0)
             : uMythicElement < 2.5
-                ? vec3(0.95, 0.92, 0.58)
-                : vec3(0.86, 0.32, 1.0);
-
-        // Metallic armor shading & specular bevel
-        col = mix(col, armorBase * (0.78 + 0.45 * fres), armorMask * 0.68);
-        col += armorTrim * plateSeam * armorMask * (0.30 + 0.36 * fres);
-
-        // Flowing elemental aura around fins & silhouette
+                ? vec3(1.0, 0.90, 0.52)
+                : vec3(1.0, 0.58, 0.22);
         float elemFlow = 0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 4.4 + vUv.y * 11.0);
         float elemArc = smoothstep(0.66, 0.98, elemFlow);
         float finEdge = (1.0 - bodyMask) * smoothstep(0.04, 0.85, 1.0 - vUv.x * 0.22);
-        col += elemAuraCol * (finEdge * (0.16 + 0.28 * elemArc) + fres * 0.24 * (0.6 + 0.4 * sin(uTime * 3.5)));
+        col += elemAuraCol * (finEdge * (0.14 + 0.24 * elemArc) + fres * 0.18 * (0.65 + 0.35 * sin(uTime * 3.5)));
     }
 
     if (uSelected > 0.01) {

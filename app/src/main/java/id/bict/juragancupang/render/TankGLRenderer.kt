@@ -485,8 +485,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val mutSig = SpriteMutator.getMutantSignature(f.toFishEntityStub())
         texIds[mutSig]?.let { return mutSig to it }
 
-        val basePath = f.customSpritePath ?: GameSimulation.getTexturePath(f.speciesId, f.stage)
         val stub = f.toFishEntityStub()
+        val basePath = GameSimulation.getTexturePath(stub)
         if (!SpriteMutator.needsSpriteMutation(stub)) {
             texIds[basePath]?.let { return basePath to it }
             if (loadingMutSigs.add(basePath)) {
@@ -512,7 +512,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     private fun ensureDepthTextureAndMesh(f: RenderFishSnapshot): Pair<Int, GpuMesh> {
-        val depthPath = f.customDepthPath ?: if (f.stage == "FRY") "game/bettas/depth/betta_fry_realistic.png" else "game/bettas/depth/${f.speciesId}.png"
+        val depthPath = GameSimulation.getDepthPath(f.toFishEntityStub())
         val dTex = texIds[depthPath] ?: run {
             if (loadingDepthPaths.add("tex:$depthPath")) {
                 scope.launch {

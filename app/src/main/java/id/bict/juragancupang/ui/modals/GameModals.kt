@@ -935,7 +935,9 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                             isMutantColor = true,
                             isMutantTail = true,
                             isMutantFin = true,
-                            rarity = "MYTHIC"
+                            rarity = "MYTHIC",
+                            customSpritePath = "game/bettas/${mv.id}.png",
+                            customDepthPath = "game/bettas/${mv.id}_depth.png"
                         )
                     }
                     val mutatedImg = remember(mv.id) { vm.getFishImageBitmap(previewStub) }

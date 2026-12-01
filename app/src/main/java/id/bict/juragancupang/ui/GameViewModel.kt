@@ -153,6 +153,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 tankId = "display_tank",
                 slot = idx,
                 x = startX, y = startY, z = startZ,
+                customSpritePath = "game/bettas/${mv.id}.png",
+                customDepthPath = "game/bettas/${mv.id}_depth.png",
                 customBodyScale = mv.bodyScale
             ).apply {
                 tail = mv.tail

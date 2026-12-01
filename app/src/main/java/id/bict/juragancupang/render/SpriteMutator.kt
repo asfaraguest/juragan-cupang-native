@@ -44,6 +44,7 @@ object SpriteMutator {
 
     fun needsSpriteMutation(fish: FishEntity?): Boolean {
         if (fish == null || fish.stage == "FRY" || fish.customSpritePath != null) return false
+        if (fish.mutationId in GeneticsEngine.MYTHIC_BY_ID) return false
         if (fish.isFictional || fish.isMutantColor || fish.isMutantTail || fish.mutationId != null) return true
         val sp = SpeciesCatalog.getSpecies(fish.speciesId)
         return (fish.pri.isNotEmpty() && fish.pri != sp.pri) ||
