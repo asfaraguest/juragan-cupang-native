@@ -53,6 +53,9 @@ fun MainMenuScreen(vm: GameViewModel) {
 
     val lvl = GameSimulation.getJuraganLevel(st)
     val hasProgress = st.xp > 0 || st.fishes.size > 4 || st.tutorialDone
+    val mythicThumbs = remember(vm.menuMascots) {
+        vm.menuMascots.map { it to vm.getFishImageBitmap(it) }
+    }
 
     Box(
         modifier = Modifier
@@ -111,6 +114,38 @@ fun MainMenuScreen(vm: GameViewModel) {
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1.5f), blurRadius = 4f))
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for ((mFish, mBmp) in mythicThumbs) {
+                        val badgeCol = when (mFish.mutationId) {
+                            "mythic_leviathan" -> Color(0xFF22D3EE)
+                            "mythic_celestial" -> Color(0xFFFACC15)
+                            else -> Color(0xFFC084FC)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0x88081C2E))
+                                .border(1.dp, badgeCol.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (mBmp != null) {
+                                Image(bitmap = mBmp, contentDescription = mFish.name, modifier = Modifier.size(16.dp), contentScale = ContentScale.Fit)
+                            }
+                            Text(
+                                text = when (mFish.mutationId) {
+                                    "mythic_leviathan" -> "Abyssal"
+                                    "mythic_celestial" -> "Celestial"
+                                    else -> "Kronos"
+                                },
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = badgeCol
+                            )
+                        }
+                    }
+                }
             }
         }
 

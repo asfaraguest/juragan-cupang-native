@@ -132,6 +132,7 @@ data class FishEntity(
     var mirrorCooldown: Float = 0f,
     var contestCooldown: Float = 0f,
     var ageSeconds: Float = 240f,
+    var generation: Int = 1,
     var x: Float = 0.5f,
     var y: Float = 0.5f,
     var z: Float = 0.45f,
@@ -260,7 +261,9 @@ data class PlayerStats(
     var curedCount: Int = 0,
     var nationalWins: Int = 0,
     var worldWins: Int = 0,
-    var salesCount: Int = 0
+    var salesCount: Int = 0,
+    var mythicCount: Int = 0,
+    var mythicPityCount: Int = 0
 )
 
 @Serializable

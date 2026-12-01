@@ -61,14 +61,15 @@ object SpeciesCatalog {
         BASE_TAILS + GeneticsEngine.MUTANT_TAIL_DEFS
     }
 
-    val RARITY_ORDER = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY")
+    val RARITY_ORDER = listOf("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC")
 
     val RARITY_TIERS: Map<String, RarityDef> = linkedMapOf(
         "COMMON" to RarityDef("COMMON", "Umum", "#64748b", "#eef2f6", 1.00f, 0, 0.00f),
         "UNCOMMON" to RarityDef("UNCOMMON", "Unik", "#16a34a", "#dcfce7", 1.15f, 3, 0.15f),
         "RARE" to RarityDef("RARE", "Langka", "#2563eb", "#dbeafe", 1.38f, 6, 0.40f),
         "EPIC" to RarityDef("EPIC", "Epik", "#9333ea", "#f3e8ff", 1.72f, 10, 0.72f),
-        "LEGENDARY" to RarityDef("LEGENDARY", "Legendaris", "#d97706", "#fef3c7", 2.20f, 15, 1.00f)
+        "LEGENDARY" to RarityDef("LEGENDARY", "Legendaris", "#d97706", "#fef3c7", 2.20f, 15, 1.00f),
+        "MYTHIC" to RarityDef("MYTHIC", "Mitos", "#06b6d4", "#cffafe", 3.20f, 25, 1.40f)
     )
 
     fun getRarityDef(rarityId: String?): RarityDef = RARITY_TIERS[rarityId] ?: RARITY_TIERS.getValue("COMMON")
@@ -153,6 +154,7 @@ object SpeciesCatalog {
 
     fun computeFishRarity(f: FishEntity?): String {
         if (f == null) return "COMMON"
+        if (f.mutationId?.startsWith("mythic_") == true || f.rarity == "MYTHIC") return "MYTHIC"
         if (f.isFictional) return "LEGENDARY"
         val sp = getSpecies(f.speciesId)
         val base = f.baseRarity.ifEmpty { sp.rarity }

@@ -171,6 +171,7 @@ class GameSimulation(initialState: GameState) {
     private var pendingBreedRng: (() -> Double)? = null
     private var autoFeedTimer: Float = 0f
     private var wasteCleanTimer: Float = 0f
+    private var tankMateRiskTimer: Float = 12f
 
     companion object {
         val FOOD_SPECS: Map<String, FoodSpecDef> = linkedMapOf(
@@ -181,45 +182,51 @@ class GameSimulation(initialState: GameState) {
         private val FOOD_ORDER = listOf("PELLET", "MOSQUITO", "WORMS")
 
         val MISSION_CHAPTERS: List<MissionChapterDef> = listOf(
-            MissionChapterDef("ch1", 1, "Bab 1: Peternak Pemula", "Kuasai perawatan harian, pijah pertama, & buka kios.", 180),
-            MissionChapterDef("ch2", 2, "Bab 2: Karantina & Alam Liar", "Tangani biosekuriti penyakit & buru Wild Betta.", 280),
-            MissionChapterDef("ch3", 3, "Bab 3: Laboratorium Genetika", "Lahirkan mutasi warna/ekor & cetak kelas Grade A.", 420),
-            MissionChapterDef("ch4", 4, "Bab 4: Penjelajah & Dokter Farm", "Taklukkan habitat eksotis & kuasai pasar farm.", 580),
-            MissionChapterDef("ch5", 5, "Bab 5: Juara Nasional & Grade S", "Raih piala Nasional IBCA & bina galur elit Grade S.", 800),
-            MissionChapterDef("ch6", 6, "Bab 6: Legenda Juragan Dunia", "Kuasai Panggung Dunia, Grade S+, & 50 Spesies.", 1400)
+            MissionChapterDef("ch1", 1, "Bab 1: Peternak Pemula", "Kuasai perawatan harian, pijah pertama, & buka kios.", 200),
+            MissionChapterDef("ch2", 2, "Bab 2: Karantina & Alam Liar", "Tangani biosekuriti penyakit & buru Wild Betta.", 340),
+            MissionChapterDef("ch3", 3, "Bab 3: Laboratorium Genetika", "Lahirkan mutasi warna/ekor & cetak kelas Grade A.", 520),
+            MissionChapterDef("ch4", 4, "Bab 4: Penjelajah & Dokter Farm", "Taklukkan habitat eksotis & kuasai pasar farm.", 750),
+            MissionChapterDef("ch5", 5, "Bab 5: Juara Nasional & Grade S", "Raih piala Nasional IBCA & bina galur elit Grade S.", 1100),
+            MissionChapterDef("ch6", 6, "Bab 6: Legenda Juragan Dunia", "Kuasai Panggung Dunia, Grade S+, & 50 Spesies.", 1800),
+            MissionChapterDef("ch7", 7, "Bab 7: Sang Pemulia Mitos", "Tempa galur Legendary F4+ demi melahirkan Cupang Mitos ber-Armor Elemental.", 2800)
         )
 
         val MISSIONS: List<MissionDef> = listOf(
             // Bab 1
-            MissionDef("feed_3", 1, "Juragan Telaten", "Beri makan cupang 3 kali", "fedCount", 3, 90),
-            MissionDef("train_2", 1, "Mental Baja", "Latih cermin cupang 2 kali", "trainedCount", 2, 120),
-            MissionDef("sell_1", 1, "Transaksi Pertama", "Selesaikan 1 penjualan ke pembeli NPC di Kios", "salesCount", 1, 150),
-            MissionDef("breed_1", 1, "Peternak Baru", "Tetaskan burayak 1 kali di Breeding", "bredCount", 1, 220),
+            MissionDef("feed_3", 1, "Juragan Telaten", "Beri makan cupang 5 kali", "fedCount", 5, 100),
+            MissionDef("train_2", 1, "Mental Baja", "Latih cermin cupang 3 kali", "trainedCount", 3, 130),
+            MissionDef("sell_1", 1, "Transaksi Pertama", "Selesaikan 2 penjualan ke pembeli NPC di Kios", "salesCount", 2, 170),
+            MissionDef("breed_1", 1, "Peternak Baru", "Tetaskan burayak 1 kali di Breeding", "bredCount", 1, 240),
             // Bab 2
-            MissionDef("collect_6", 2, "Kolektor Pemula", "Buka minimal 6 spesies berbeda", "unlockedCount", 6, 240),
-            MissionDef("cure_1", 2, "Klinik Karantina", "Sembuhkan 1 cupang sakit dengan obat yang tepat", "curedCount", 1, 260),
-            MissionDef("explore_1", 2, "Penjelajah Rimba", "Taklukkan 1 habitat Wild Betta di Petualangan", "expeditionsCount", 1, 240),
-            MissionDef("contest_1", 2, "Juara Panggung Lokal", "Menangkan Kontes IBCA minimal 1 kali", "contestsWon", 1, 280),
+            MissionDef("collect_6", 2, "Kolektor Pemula", "Buka minimal 8 spesies berbeda", "unlockedCount", 8, 280),
+            MissionDef("cure_1", 2, "Klinik Karantina", "Sembuhkan 2 cupang sakit dengan obat yang tepat", "curedCount", 2, 300),
+            MissionDef("explore_1", 2, "Penjelajah Rimba", "Taklukkan 2 habitat Wild Betta di Petualangan", "expeditionsCount", 2, 290),
+            MissionDef("contest_1", 2, "Juara Panggung Lokal", "Menangkan Kontes IBCA minimal 2 kali", "contestsWon", 2, 340),
             // Bab 3
-            MissionDef("mutate_1", 3, "Peneliti Mutasi", "Munculkan 1 mutasi genetik / warna langka", "mutationsCount", 1, 340),
-            MissionDef("breed_4", 3, "Galur Selektif", "Tetaskan total 4 batch burayak F1/F2", "bredCount", 4, 360),
-            MissionDef("collect_rare", 3, "Kolektor Langka", "Miliki cupang berstatus Rare/Epic/Legendary", "rareCount", 1, 340),
-            MissionDef("grade_a_1", 3, "Standar Kontes Grade A", "Cetak minimal 1 cupang dewasa Grade A atau lebih tinggi", "gradeACount", 1, 400),
+            MissionDef("mutate_1", 3, "Peneliti Mutasi", "Munculkan 2 mutasi genetik / warna langka", "mutationsCount", 2, 400),
+            MissionDef("breed_4", 3, "Galur Selektif", "Tetaskan total 5 batch burayak F1/F2+", "bredCount", 5, 420),
+            MissionDef("collect_rare", 3, "Kolektor Langka", "Miliki 2 cupang berstatus Rare/Epic/Legendary", "rareCount", 2, 420),
+            MissionDef("grade_a_1", 3, "Standar Kontes Grade A", "Cetak minimal 2 cupang dewasa Grade A atau lebih tinggi", "gradeACount", 2, 480),
             // Bab 4
-            MissionDef("explore_4", 4, "Kartografer Nusantara", "Selesaikan 4 ekspedisi habitat Wild Betta", "expeditionsCount", 4, 460),
-            MissionDef("cure_3", 4, "Pakar Biosekuriti", "Sembuhkan total 3 kasus penyakit ikan di studio", "curedCount", 3, 440),
-            MissionDef("collect_16", 4, "Ensiklopedia Hidup", "Buka minimal 16 spesies cupang berbeda", "unlockedCount", 16, 520),
-            MissionDef("sell_6", 4, "Saudagar Kios", "Jual 6 ekor cupang melalui negosiasi NPC", "salesCount", 6, 480),
+            MissionDef("explore_4", 4, "Kartografer Nusantara", "Selesaikan 6 ekspedisi habitat Wild Betta", "expeditionsCount", 6, 560),
+            MissionDef("cure_3", 4, "Pakar Biosekuriti", "Sembuhkan total 4 kasus penyakit ikan di studio", "curedCount", 4, 540),
+            MissionDef("collect_16", 4, "Ensiklopedia Hidup", "Buka minimal 22 spesies cupang berbeda", "unlockedCount", 22, 620),
+            MissionDef("sell_6", 4, "Saudagar Kios", "Jual 10 ekor cupang melalui negosiasi NPC", "salesCount", 10, 600),
             // Bab 5
-            MissionDef("mutate_4", 5, "Arsitek Fenotipe", "Temukan total 4 kejadian mutasi genetik", "mutationsCount", 4, 650),
-            MissionDef("national_1", 5, "Kampiun Nasional", "Juara 1 Kelas NASIONAL di Kontes IBCA", "nationalWins", 1, 720),
-            MissionDef("grade_s_1", 5, "Elit Kelas S", "Cetak cupang dewasa berperingkat Grade S (>=86)", "gradeSCount", 1, 780),
-            MissionDef("collect_30", 5, "Kurator Raksasa", "Buka 30 spesies cupang berbeda di Koleksi", "unlockedCount", 30, 820),
+            MissionDef("mutate_4", 5, "Arsitek Fenotipe", "Temukan total 6 kejadian mutasi genetik", "mutationsCount", 6, 820),
+            MissionDef("national_1", 5, "Kampiun Nasional", "Juara 1 Kelas NASIONAL minimal 2 kali di Kontes IBCA", "nationalWins", 2, 920),
+            MissionDef("grade_s_1", 5, "Elit Kelas S", "Cetak 2 cupang dewasa berperingkat Grade S (>=86)", "gradeSCount", 2, 980),
+            MissionDef("collect_30", 5, "Kurator Raksasa", "Buka 35 spesies cupang berbeda di Koleksi", "unlockedCount", 35, 1050),
             // Bab 6
-            MissionDef("world_1", 6, "Mahkota Dunia", "Juara 1 Kelas DUNIA (S/S+) di Kontes IBCA", "worldWins", 1, 1200),
-            MissionDef("grade_sp_1", 6, "Kesempurnaan S+", "Hasilkan cupang Grand Champion Grade S+ (>=94)", "gradeSPlusCount", 1, 1500),
-            MissionDef("breed_12", 6, "Dinasti Pemuliaan", "Selesaikan total 12 pemijahan selektif", "bredCount", 12, 1100),
-            MissionDef("collect_all", 6, "Master 50 Spesies", "Buka seluruh ${SpeciesCatalog.SPECIES_LIST.size} spesies Betta di Koleksi", "unlockedCount", SpeciesCatalog.SPECIES_LIST.size, 2200)
+            MissionDef("world_1", 6, "Mahkota Dunia", "Juara 1 Kelas DUNIA (S/S+) minimal 2 kali di Kontes IBCA", "worldWins", 2, 1500),
+            MissionDef("grade_sp_1", 6, "Kesempurnaan S+", "Hasilkan 2 cupang Grand Champion Grade S+ (>=94)", "gradeSPlusCount", 2, 1800),
+            MissionDef("breed_12", 6, "Dinasti Pemuliaan", "Selesaikan total 16 pemijahan selektif", "bredCount", 16, 1400),
+            MissionDef("collect_all", 6, "Master 50 Spesies", "Buka seluruh ${SpeciesCatalog.SPECIES_LIST.size} spesies Betta di Koleksi", "unlockedCount", SpeciesCatalog.SPECIES_LIST.size, 2400),
+            // Bab 7 (End-Game Mitos)
+            MissionDef("legend_3", 7, "Kolektor Legendaris", "Miliki minimal 3 cupang berstatus Legendary/Mitos", "legendaryCount", 3, 1800),
+            MissionDef("gen_f4", 7, "Dinasti Silsilah F4+", "Cetak minimal 2 cupang dewasa generasi F4 atau lebih tinggi", "gen4Count", 2, 2100),
+            MissionDef("mythic_1", 7, "Kelahiran Mitos", "Lahirkan 1 Cupang Mitos ber-Armor Elemental lewat breeding Legendary F4+", "mythicCount", 1, 3200),
+            MissionDef("mythic_all", 7, "Penguasa 3 Elemen", "Ungkap seluruh 3 Garis Mitos End-Game di Lab Mutasi", "mythicDiscoveredCount", 3, 5000)
         )
 
         val CONTRACT_TEMPLATES: List<ContractTemplateDef> = listOf(
@@ -367,6 +374,7 @@ class GameSimulation(initialState: GameState) {
             "curedCount" -> state.stats.curedCount
             "nationalWins" -> state.stats.nationalWins
             "worldWins" -> state.stats.worldWins
+            "mythicCount" -> state.stats.mythicCount
             else -> 0
         }
 
@@ -515,7 +523,11 @@ class GameSimulation(initialState: GameState) {
                 geneticQuality = geneticQualityOverride ?: bredSpec?.geneticQuality ?: GeneticQuality(),
                 mutationId = bredSpec?.mutationId,
                 baseRarity = bredSpec?.baseRarity ?: sp.rarity,
-                rarity = sp.rarity,
+                rarity = when {
+                    bredSpec?.isMythic == true -> "MYTHIC"
+                    bredSpec?.isFictional == true -> "LEGENDARY"
+                    else -> sp.rarity
+                },
                 isFictional = bredSpec?.isFictional == true,
                 isMutantColor = bredSpec?.isMutantColor == true,
                 isMutantTail = bredSpec?.isMutantTail == true,
@@ -534,6 +546,7 @@ class GameSimulation(initialState: GameState) {
                 finDamage = finDamageOverride ?: 0f,
                 disease = diseaseOverride,
                 spawnCooldown = spawnCooldownOverride ?: 0f,
+                generation = bredSpec?.generation ?: 1,
                 ageSeconds = when (stage) {
                     "FRY" -> 0f
                     "JUVENILE" -> 55f
@@ -686,7 +699,10 @@ class GameSimulation(initialState: GameState) {
 
     fun getMissionProgress(m: MissionDef): Int = when (m.field) {
         "unlockedCount" -> state.unlockedSpecies.size
-        "rareCount" -> state.fishes.count { SpeciesCatalog.computeFishRarity(it) in setOf("RARE", "EPIC", "LEGENDARY") }
+        "rareCount" -> state.fishes.count { SpeciesCatalog.computeFishRarity(it) in setOf("RARE", "EPIC", "LEGENDARY", "MYTHIC") }
+        "legendaryCount" -> state.fishes.count { SpeciesCatalog.computeFishRarity(it) in setOf("LEGENDARY", "MYTHIC") }
+        "gen4Count" -> state.fishes.count { it.stage == "ADULT" && it.generation >= 4 }
+        "mythicDiscoveredCount" -> GeneticsEngine.MYTHIC_VARIANTS.count { it.id in state.discoveredMutations }
         "gradeACount" -> state.fishes.count { it.stage == "ADULT" && GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(it).grade) >= GradingEngine.getGradeRank("A") }
         "gradeSCount" -> state.fishes.count { it.stage == "ADULT" && GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(it).grade) >= GradingEngine.getGradeRank("S") }
         "gradeSPlusCount" -> state.fishes.count { it.stage == "ADULT" && GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(it).grade) >= GradingEngine.getGradeRank("S+") }
@@ -1083,6 +1099,25 @@ class GameSimulation(initialState: GameState) {
         state.ownedTankMates[mateId] = current + 1
         addXp(18)
         return ActionResult(true, "${mate.name} ditambahkan ke Aquascape! (${current + 1}/${mate.maxQty})")
+    }
+
+    private fun removeOneTankMate(mateId: String): Boolean {
+        val current = state.ownedTankMates[mateId] ?: 0
+        if (current <= 0) return false
+        if (current == 1) {
+            state.ownedTankMates.remove(mateId)
+        } else {
+            state.ownedTankMates[mateId] = current - 1
+        }
+        return true
+    }
+
+    fun sellTankMate(mateId: String): ActionResult {
+        val mate = ShopCatalog.getTankMate(mateId) ?: return ActionResult(false, "Teman tank tidak ditemukan.")
+        if (!removeOneTankMate(mateId)) return ActionResult(false, "Tidak ada ${mate.name} di Aquascape.")
+        val refund = max(1, (mate.price * 0.65f).toInt())
+        state.coins += refund
+        return ActionResult(true, "${mate.name} dilepas/dijual (+${refund} Koin).")
     }
 
     fun moveFish(fish: FishEntity, destTankId: String): ActionResult {
@@ -1582,7 +1617,9 @@ class GameSimulation(initialState: GameState) {
         val male = pair.find { it.sex == "MALE" } ?: return null
         val female = pair.find { it.sex == "FEMALE" } ?: return null
         val usingCat = state.useLabCatalyst && state.labCatalystStock > 0
-        val pred = GeneticsEngine.predictOffspringProfile(male, female, SpeciesCatalog::getSpecies, usingCat)
+        val pred = GeneticsEngine.predictOffspringProfile(
+            male, female, SpeciesCatalog::getSpecies, usingCat, state.stats.mythicPityCount
+        )
         return Triple(male, female, pred)
     }
 
@@ -1688,12 +1725,19 @@ class GameSimulation(initialState: GameState) {
         val fryCount = min(maxSlots, max(4, if (tank.eggCount > 0) tank.eggCount else (4 + (rng() * 3).toInt())))
         val spawned = mutableListOf<FishEntity>()
         var mutHits = 0
+        var mythicHits = 0
         val fictionalHits = mutableListOf<String>()
+        val bothLegendParents = SpeciesCatalog.computeFishRarity(male) in setOf("LEGENDARY", "MYTHIC") &&
+            SpeciesCatalog.computeFishRarity(female) in setOf("LEGENDARY", "MYTHIC")
+        val mythicEligible = tank.waterQuality >= 90f &&
+            tank.ketapang in 35f..65f &&
+            GeneticsEngine.predictOffspringProfile(male, female, SpeciesCatalog::getSpecies, usingCatalyst, state.stats.mythicPityCount).potentialMythics.isNotEmpty()
 
         for (i in 0 until fryCount) {
             val outcome = GeneticsEngine.breedGenomes(
                 male, female, SpeciesCatalog::getSpecies,
-                tank.waterQuality, tank.ketapang, usingCatalyst, rng
+                tank.waterQuality, tank.ketapang, usingCatalyst, rng,
+                mythicPityCount = state.stats.mythicPityCount
             )
             unlockSpecies(outcome.speciesId)
             if (outcome.mutationId != null) {
@@ -1703,6 +1747,7 @@ class GameSimulation(initialState: GameState) {
                     state.discoveredMutations.add(outcome.mutationId)
                 }
                 if (outcome.isFictional) fictionalHits.add(outcome.name)
+                if (outcome.isMythic) mythicHits++
             }
 
             val id = "betta_${state.nextIdCounter++}"
@@ -1732,6 +1777,20 @@ class GameSimulation(initialState: GameState) {
             spawned.add(fry)
         }
 
+        // Guarantee at least 1 Legendary offspring per batch when breeding Legendary x Legendary
+        if (bothLegendParents && spawned.isNotEmpty() && spawned.none { SpeciesCatalog.computeFishRarity(it) in setOf("LEGENDARY", "MYTHIC") }) {
+            val chosen = spawned[0]
+            chosen.baseRarity = "LEGENDARY"
+            chosen.rarity = "LEGENDARY"
+        }
+
+        if (mythicHits > 0) {
+            state.stats.mythicCount += mythicHits
+            state.stats.mythicPityCount = 0
+        } else if (mythicEligible) {
+            state.stats.mythicPityCount++
+        }
+
         val mStrat = getReproStrategy(male)
         tank.breedingStrategy = mStrat
         tank.breedingPhase = "FRY_FREE_SWIM"
@@ -1756,7 +1815,8 @@ class GameSimulation(initialState: GameState) {
         addXp(40 + mutHits * 20)
 
         val msg = when {
-            fictionalHits.isNotEmpty() -> "PENEMUAN FIKSI! Menetas ${fictionalHits.first()} (+${fryCount - 1} saudara F1)!"
+            mythicHits > 0 -> "KELAHIRAN MITOS! Menetas ${fictionalHits.first()} ber-Armor Elemental!"
+            fictionalHits.isNotEmpty() -> "PENEMUAN FIKSI! Menetas ${fictionalHits.first()} (+${fryCount - 1} saudara)!"
             mutHits > 0 -> "MUTASI GENETIK! $mutHits dari $fryCount burayak membawa mutasi warna/ekor baru!"
             else -> "Telur menetas! Lahir $fryCount burayak siap pilah."
         }
@@ -1882,6 +1942,38 @@ class GameSimulation(initialState: GameState) {
                 val oldIdx = pellets.indexOfFirst { it.y <= 0.25f }
                 if (oldIdx >= 0) pellets.removeAt(oldIdx)
             }
+        }
+
+        // Ecological tank mate loss: hungry Betta predation on unprotected shrimp, or poor water quality
+        if (state.ownedTankMates.isNotEmpty()) {
+            tankMateRiskTimer -= simDt
+            if (tankMateRiskTimer <= 0f) {
+                tankMateRiskTimer = 12f
+                val displayTank = state.tanks["display_tank"]
+                val hasJavaMoss = "plant_javamoss" in state.ownedPlants
+                val hungryPredator = state.fishes.any {
+                    it.tankId == "display_tank" &&
+                        (it.stage == "ADULT" || it.stage == "SENIOR") &&
+                        it.hunger < 28f
+                }
+                val shrimpId = listOf("mate_rcs", "mate_amano").firstOrNull { (state.ownedTankMates[it] ?: 0) > 0 }
+                if (hungryPredator && !hasJavaMoss && shrimpId != null) {
+                    if (Random.nextFloat() < 0.25f && removeOneTankMate(shrimpId)) {
+                        val mateName = ShopCatalog.getTankMate(shrimpId)?.name ?: shrimpId
+                        fxEvents.add(FxEvent("TANK_MATE_LOST", "display_tank", msg = "$mateName dimangsa cupang yang lapar! (Beri pakan / tanam Java Moss)"))
+                    }
+                } else if (displayTank != null && displayTank.waterQuality < 32f) {
+                    val delicateId = listOf("mate_oto", "mate_rcs", "mate_amano", "mate_cory").firstOrNull {
+                        (state.ownedTankMates[it] ?: 0) > 0
+                    }
+                    if (delicateId != null && Random.nextFloat() < 0.20f && removeOneTankMate(delicateId)) {
+                        val mateName = ShopCatalog.getTankMate(delicateId)?.name ?: delicateId
+                        fxEvents.add(FxEvent("TANK_MATE_LOST", "display_tank", msg = "$mateName tidak bertahan karena kualitas air buruk!"))
+                    }
+                }
+            }
+        } else {
+            tankMateRiskTimer = 12f
         }
 
         state.marketTrendTimer -= simDt

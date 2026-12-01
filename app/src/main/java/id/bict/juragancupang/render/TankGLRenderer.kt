@@ -234,9 +234,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         var z: Float,
         var vx: Float = 0.08f,
         var vy: Float = 0f,
+        var smoothVx: Float = 0f,
+        var smoothVy: Float = 0f,
         var state: String = "IDLE",
         var timer: Float = 2.0f,
-        var facingRight: Boolean = true
+        var facingRight: Boolean = true,
+        var turnYawDeg: Float = 0f,
+        var smoothPitchDeg: Float = 0f,
+        var phase: Float = 0f
     )
 
     private fun ensureAssetTex(path: String): Int {
@@ -868,7 +873,17 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
 
         // Tank Mates (real-life species behaviors + clean extracted sprite poses in display_tank)
+        if (snap.ownedTankMates.isEmpty()) {
+            tankMateActors.clear()
+        }
         if (snap.tankId == "display_tank" && snap.ownedTankMates.isNotEmpty()) {
+            val activeKeys = HashSet<String>()
+            for ((mateId, qty) in snap.ownedTankMates) {
+                for (k in 0 until qty.coerceAtMost(5)) {
+                    activeKeys.add("${mateId}_$k")
+                }
+            }
+            tankMateActors.keys.retainAll(activeKeys)
             GLES30.glEnable(GLES30.GL_BLEND)
             GLES30.glDepthMask(false)
             val schoolX = sin(elapsed * 0.24f) * (worldSpanX * 0.24f)
@@ -902,6 +917,11 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
 
                     actor.timer -= frameDt
+                    val prevState = actor.state
+                    var targetVx = 0f
+                    var targetVy = 0f
+                    var accelRate = 4.5f
+
                     when (mateId) {
                         "mate_nerite" -> {
                             // Nerite Snail: slow steady crawler on sand or climbing front glass to rasp algae
@@ -922,31 +942,32 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             }
                             when (actor.state) {
                                 "CRAWL" -> {
-                                    actor.x += actor.vx * frameDt
+                                    targetVx = actor.vx
                                     actor.y += (-1.34f - actor.y) * frameDt * 2.5f
                                     actor.z += (0.15f - actor.z) * frameDt
                                     actor.facingRight = actor.vx >= 0f
                                 }
                                 "CLIMB" -> {
-                                    actor.y = (actor.y + 0.14f * frameDt).coerceAtMost(0.35f)
+                                    targetVy = 0.14f
                                     actor.z += (0.55f - actor.z) * frameDt * 2f
                                 }
                                 "GLASS_EAT" -> {
-                                    actor.x += sin(elapsed * 0.4f + k) * 0.03f * frameDt
-                                    actor.z = 0.55f
+                                    targetVx = sin(elapsed * 0.4f + k) * 0.03f
+                                    actor.z += (0.55f - actor.z) * frameDt * 3f
                                 }
                                 else -> {
                                     actor.y += (-1.34f - actor.y) * frameDt * 2f
                                 }
                             }
+                            accelRate = 2.5f
                         }
                         "mate_rcs", "mate_amano" -> {
                             // Shrimp: walk & graze on sand/moss, occasional short swim hops, backward dart when startled by Betta
                             if (nearestBettaDist < 0.52f && actor.state != "DART") {
                                 actor.state = "DART"
-                                actor.timer = 0.45f
-                                actor.vx = awayDir * 1.15f
-                                actor.vy = 0.35f
+                                actor.timer = 0.52f
+                                actor.vx = awayDir * 1.25f
+                                actor.vy = 0.36f
                                 actor.facingRight = awayDir < 0f // shrimp darts tail-first (backward)!
                             } else if (actor.timer <= 0f) {
                                 actor.state = when (Random.nextFloat()) {
@@ -958,26 +979,30 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                 val spd = if (mateId == "mate_amano") 0.24f else 0.18f
                                 actor.vx = (if (Random.nextBoolean()) 1f else -1f) * spd
                                 actor.vy = if (actor.state == "SWIM") 0.14f else 0f
-                                actor.facingRight = actor.vx >= 0f
+                                if (actor.state != "IDLE") actor.facingRight = actor.vx >= 0f
                             }
                             when (actor.state) {
                                 "DART" -> {
-                                    actor.x += actor.vx * frameDt
-                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.35f, -0.35f)
-                                    actor.vy -= 0.45f * frameDt
+                                    if (prevState != "DART") { actor.smoothVx = actor.vx; actor.smoothVy = actor.vy }
+                                    targetVx = actor.vx * 0.15f
+                                    targetVy = -0.25f
+                                    accelRate = 3.2f
                                 }
                                 "SWIM" -> {
-                                    actor.x += actor.vx * 1.4f * frameDt
-                                    actor.y = (actor.y + actor.vy * frameDt + sin(elapsed * 4f + k) * 0.08f * frameDt).coerceIn(-1.32f, -0.55f)
-                                    actor.facingRight = actor.vx >= 0f
+                                    targetVx = actor.vx * 1.35f
+                                    targetVy = actor.vy + sin(elapsed * 3.8f + k) * 0.09f
+                                    actor.facingRight = targetVx >= 0f
+                                    accelRate = 4.2f
                                 }
                                 "WALK" -> {
-                                    actor.x += actor.vx * frameDt
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3f
-                                    actor.facingRight = actor.vx >= 0f
+                                    targetVx = actor.vx
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    actor.facingRight = targetVx >= 0f
+                                    accelRate = 5.5f
                                 }
                                 else -> {
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3f
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    accelRate = 6.0f
                                 }
                             }
                         }
@@ -986,12 +1011,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             if (nearestBettaDist < 0.45f && actor.state != "DART") {
                                 actor.state = "DART"
                                 actor.timer = 0.55f
-                                actor.vx = awayDir * 1.1f
+                                actor.vx = awayDir * 1.15f
                                 actor.facingRight = actor.vx >= 0f
                             } else if (actor.timer <= 0f) {
                                 val r = Random.nextFloat()
                                 actor.state = when {
-                                    r < 0.52f -> "SCAVENGE"
+                                    r < 0.54f -> "SCAVENGE"
                                     r < 0.80f -> "IDLE"
                                     else -> "SWIM"
                                 }
@@ -1000,22 +1025,31 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                     ?: (schoolX + (k - 1) * 0.28f)
                                 val dir = if (targetX >= actor.x) 1f else -1f
                                 actor.vx = dir * (0.26f + Random.nextFloat() * 0.10f)
-                                actor.vy = if (actor.state == "SWIM") 0.55f else 0f
-                                actor.facingRight = actor.vx >= 0f
+                                actor.vy = if (actor.state == "SWIM") 0.58f else 0f
+                                if (actor.state != "IDLE") actor.facingRight = actor.vx >= 0f
                             }
                             when (actor.state) {
                                 "SWIM" -> {
-                                    actor.x += actor.vx * 1.2f * frameDt
-                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.34f, 0.45f)
-                                    if (actor.y >= 0.40f) actor.vy = -0.65f
+                                    targetVx = actor.vx * 1.2f
+                                    if (actor.y >= 0.35f) actor.vy = -0.62f
+                                    targetVy = actor.vy
+                                    accelRate = 4.5f
                                 }
                                 "DART" -> {
-                                    actor.x += actor.vx * frameDt
+                                    if (prevState != "DART") actor.smoothVx = actor.vx
+                                    targetVx = actor.vx * 0.25f
                                     actor.y += (-1.30f - actor.y) * frameDt * 3f
+                                    accelRate = 3.8f
+                                }
+                                "SCAVENGE" -> {
+                                    targetVx = actor.vx * 0.72f
+                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    accelRate = 4.5f
                                 }
                                 else -> {
-                                    actor.x += actor.vx * (if (actor.state == "SCAVENGE") 0.7f else 0.15f) * frameDt
+                                    targetVx = actor.vx * 0.08f
                                     actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    accelRate = 5.0f
                                 }
                             }
                             coryPositions.add(actor.x to actor.y)
@@ -1037,29 +1071,45 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                 actor.timer = if (actor.state == "SWIM") 1.5f else 3.4f + Random.nextFloat() * 2.5f
                                 actor.vx = (if (Random.nextBoolean()) 1f else -1f) * 0.30f
                                 actor.vy = (Random.nextFloat() - 0.4f) * 0.28f
-                                actor.facingRight = actor.vx >= 0f
+                                if (actor.state != "IDLE") actor.facingRight = actor.vx >= 0f
                             }
                             when (actor.state) {
                                 "SUCK_GLASS" -> {
                                     actor.z += (0.52f - actor.z) * frameDt * 2.5f
                                     actor.y = actor.y.coerceIn(-1.10f, 0.35f)
+                                    accelRate = 6.0f
                                 }
                                 "SWIM", "DART" -> {
-                                    actor.x += actor.vx * frameDt
-                                    actor.y = (actor.y + actor.vy * frameDt).coerceIn(-1.28f, 0.35f)
+                                    if (actor.state == "DART" && prevState != "DART") actor.smoothVx = actor.vx
+                                    targetVx = actor.vx
+                                    targetVy = actor.vy
                                     actor.z += (0.05f - actor.z) * frameDt * 2f
+                                    accelRate = 5.0f
                                 }
                                 else -> {
-                                    actor.y += (-1.18f - actor.y) * frameDt * 2f
+                                    actor.y += (-1.18f - actor.y) * frameDt * 2.5f
+                                    accelRate = 5.5f
                                 }
                             }
                         }
                     }
 
+                    // Smooth velocity & position integration
+                    val kSmooth = 1f - exp(-accelRate * frameDt)
+                    actor.smoothVx += (targetVx - actor.smoothVx) * kSmooth
+                    actor.smoothVy += (targetVy - actor.smoothVy) * kSmooth
+                    actor.x += actor.smoothVx * frameDt
+                    actor.y = (actor.y + actor.smoothVy * frameDt).coerceIn(-1.36f, 0.45f)
+                    actor.phase += frameDt * (1.8f + abs(actor.smoothVx) * 6f)
+
+                    // Smooth 3D Y-axis turnaround (no instant 180-deg flip snap)
+                    val targetYaw = if (actor.facingRight) 0f else 180f
+                    actor.turnYawDeg += (targetYaw - actor.turnYawDeg) * (1f - exp(-10f * frameDt))
+
                     // Keep inside tank horizontal bounds
                     val maxX = worldSpanX * 0.44f
-                    if (actor.x < -maxX) { actor.x = -maxX; actor.vx = abs(actor.vx); actor.facingRight = true }
-                    if (actor.x > maxX) { actor.x = maxX; actor.vx = -abs(actor.vx); actor.facingRight = false }
+                    if (actor.x < -maxX) { actor.x = -maxX; actor.vx = abs(actor.vx); actor.smoothVx = abs(actor.smoothVx); actor.facingRight = true }
+                    if (actor.x > maxX) { actor.x = maxX; actor.vx = -abs(actor.vx); actor.smoothVx = -abs(actor.smoothVx); actor.facingRight = false }
 
                     val (texPath, spriteFacesRight, baseSize) = when (mateId) {
                         "mate_nerite" -> when (actor.state) {
@@ -1094,15 +1144,74 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         }
                     }
 
+                    // Organic per-species micro-motion (bob, pitch, stretch)
+                    var bobY = 0f
+                    var targetPitchDeg = 0f
+                    var stretchX = 1f
+                    var stretchY = 1f
+                    when (mateId) {
+                        "mate_nerite" -> {
+                            stretchX = 1f + sin(actor.phase * 2.2f) * 0.03f
+                            stretchY = 1f - sin(actor.phase * 2.2f) * 0.025f
+                            if (actor.state == "CLIMB") targetPitchDeg = 16f
+                        }
+                        "mate_rcs", "mate_amano" -> when (actor.state) {
+                            "WALK" -> {
+                                bobY = abs(sin(actor.phase * 7.5f)) * 0.014f
+                                targetPitchDeg = sin(actor.phase * 7.5f) * 2.8f
+                            }
+                            "SWIM" -> {
+                                bobY = sin(actor.phase * 4.5f) * 0.025f
+                                targetPitchDeg = (actor.smoothVy * 22f).coerceIn(-18f, 18f)
+                                stretchX = 1f + sin(actor.phase * 10f) * 0.03f
+                            }
+                            "DART" -> {
+                                targetPitchDeg = sin(actor.phase * 16f) * 14f
+                            }
+                            else -> {
+                                stretchY = 1f + sin(actor.phase * 2.5f) * 0.02f
+                            }
+                        }
+                        "mate_cory" -> when (actor.state) {
+                            "SCAVENGE" -> {
+                                bobY = abs(sin(actor.phase * 9.5f)) * 0.012f
+                                targetPitchDeg = -5f + sin(actor.phase * 9.5f) * 5.0f
+                                stretchX = 1f + sin(actor.phase * 9.5f) * 0.025f
+                            }
+                            "SWIM", "DART" -> {
+                                targetPitchDeg = (actor.smoothVy * 26f).coerceIn(-22f, 22f)
+                                stretchX = 1f + sin(actor.phase * 13f) * 0.04f
+                            }
+                            else -> {
+                                stretchY = 1f + sin(actor.phase * 3f) * 0.02f
+                            }
+                        }
+                        else -> when (actor.state) {
+                            "SUCK_GLASS" -> {
+                                targetPitchDeg = sin(actor.phase * 6f) * 4.5f
+                                stretchY = 1f + sin(actor.phase * 6f) * 0.03f
+                            }
+                            "SWIM", "DART" -> {
+                                targetPitchDeg = (actor.smoothVy * 25f).coerceIn(-20f, 20f)
+                                stretchX = 1f + sin(actor.phase * 12f) * 0.035f
+                            }
+                            else -> {
+                                bobY = sin(actor.phase * 2.5f) * 0.008f
+                            }
+                        }
+                    }
+                    actor.smoothPitchDeg += (targetPitchDeg - actor.smoothPitchDeg) * (1f - exp(-8f * frameDt))
+
                     val mTex = ensureAssetTex(texPath)
                     if (mTex != 0) {
-                        val flipX = if (actor.state == "SUCK_GLASS" || actor.state == "GLASS_EAT") 1f
-                        else if (actor.facingRight == spriteFacesRight) 1f else -1f
+                        val isFrontGlass = actor.state == "SUCK_GLASS" || actor.state == "GLASS_EAT"
+                        val baseSpriteSign = if (isFrontGlass || spriteFacesRight) 1f else -1f
+                        val yaw = if (isFrontGlass) 0f else actor.turnYawDeg
                         drawUnlit(
                             haloPlane, mTex,
-                            actor.x, actor.y, actor.z,
-                            0f, 0f, 0f,
-                            baseSize * 1.33f * flipX, baseSize, 1f,
+                            actor.x, actor.y + bobY, actor.z,
+                            0f, yaw, actor.smoothPitchDeg,
+                            baseSize * 1.33f * baseSpriteSign * stretchX, baseSize * stretchY, 1f,
                             1f, 1f, 1f, 1f,
                             additive = false
                         )
@@ -1278,7 +1387,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uFlare"), if (f.isFlaring) 1f else 0f)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uGillFlare"), vs.smoothGillFlare)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uKetapang"), ketapangNorm)
-                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uMutantPrism"), if (f.isFictional) 0.95f else if (f.isMutantColor) 0.55f else 0f)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uMutantPrism"), if (f.rarity == "MYTHIC") 1.15f else if (f.isFictional) 0.95f else if (f.isMutantColor) 0.55f else 0f)
+                val mythicElemCode = when (f.mutationId) {
+                    "mythic_leviathan" -> 1f
+                    "mythic_celestial" -> 2f
+                    "mythic_chronos" -> 3f
+                    else -> 0f
+                }
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uMythicElement"), mythicElemCode)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uFinSpread"), f.finSpread)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uBuccalSwell"), f.buccalSwell)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(fishProg, "uStressPallor"), f.stressPallor)

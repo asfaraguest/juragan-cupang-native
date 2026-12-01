@@ -73,7 +73,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     val renderer = TankGLRenderer(app)
 
     val sim: GameSimulation
-    private val menuMascot: FishEntity
+    val menuMascots: List<FishEntity>
 
     // Reactive UI State
     var uiTick by mutableIntStateOf(0)
@@ -141,24 +141,35 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         audio.musicEnabled = sim.state.musicEnabled
         audio.start()
 
-        menuMascot = GameSimulation.makeFishFromSpecies(
-            speciesId = "alien_royal",
-            id = "menu_mascot_1",
-            customName = "Crowntail Abyssal Alien",
-            sex = "MALE",
-            tankId = "display_tank",
-            slot = 0,
-            x = 0.58f, y = 0.52f, z = 0.36f,
-            customSpritePath = "game/ui/mascot_crowntail_abyssal_alien.png",
-            customDepthPath = "game/ui/mascot_crowntail_abyssal_alien_depth.png",
-            customBodyScale = 1.02f
-        ).apply {
-            tail = "CROWNTAIL"
-            pri = "OBSIDIAN_AURORA"
-            sec = "BIOLUM_CYAN"
-            pat = "ALIEN_WEB"
-            vx = 0.04f
-            facing = 1
+        menuMascots = id.bict.juragancupang.domain.genetics.GeneticsEngine.MYTHIC_VARIANTS.mapIndexed { idx, mv ->
+            val startX = listOf(0.32f, 0.56f, 0.74f)[idx % 3]
+            val startY = listOf(0.60f, 0.46f, 0.66f)[idx % 3]
+            val startZ = listOf(0.28f, 0.46f, 0.64f)[idx % 3]
+            GameSimulation.makeFishFromSpecies(
+                speciesId = mv.baseSpriteId,
+                id = "menu_mascot_${idx + 1}",
+                customName = mv.name,
+                sex = "MALE",
+                tankId = "display_tank",
+                slot = idx,
+                x = startX, y = startY, z = startZ,
+                customBodyScale = mv.bodyScale
+            ).apply {
+                tail = mv.tail
+                pec = mv.pec
+                pri = mv.pri
+                sec = mv.sec
+                pat = mv.pat
+                mutationId = mv.id
+                baseRarity = "MYTHIC"
+                rarity = "MYTHIC"
+                isFictional = true
+                isMutantColor = true
+                isMutantTail = true
+                isMutantFin = true
+                vx = if (idx % 2 == 0) 0.04f else -0.04f
+                facing = if (idx % 2 == 0) 1 else -1
+            }
         }
 
         syncSceneBgm()
@@ -285,7 +296,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 when (screenMode) {
                     ScreenMode.MENU -> {
                         stepMenuMascot(dt)
-                        pushRendererSnapshot(listOf(menuMascot), "display_tank", showMirror = false)
+                        pushRendererSnapshot(menuMascots, "display_tank", showMirror = false)
                     }
                     ScreenMode.PLAYING, ScreenMode.PAUSED -> {
                         sim.paused = (screenMode == ScreenMode.PAUSED)
@@ -351,23 +362,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun stepMenuMascot(dt: Float) {
         val elapsed = System.currentTimeMillis() / 1000.0
-        val minX = if (renderer.isPortrait) 0.16f else 0.38f
-        val minY = if (renderer.isPortrait) 0.46f else 0.24f
-        if (abs(menuMascot.x - menuMascot.targetX) < 0.06f && abs(menuMascot.y - menuMascot.targetY) < 0.06f) {
-            val spanX = maxOf(0.16f, 0.86f - minX)
-            val spanY = maxOf(0.18f, 0.82f - minY)
-            menuMascot.targetX = minX + 0.06f + ((sin(elapsed * 0.7) * 0.5 + 0.5).toFloat() * spanX * 0.88f)
-            menuMascot.targetY = minY + 0.06f + ((cos(elapsed * 0.5) * 0.5 + 0.5).toFloat() * spanY * 0.86f)
-            menuMascot.targetZ = 0.25f + ((sin(elapsed * 0.4) * 0.5 + 0.5).toFloat() * 0.5f)
+        val minX = if (renderer.isPortrait) 0.14f else 0.34f
+        val minY = if (renderer.isPortrait) 0.44f else 0.22f
+        for ((idx, mascot) in menuMascots.withIndex()) {
+            val phase = idx * 2.15
+            if (abs(mascot.x - mascot.targetX) < 0.06f && abs(mascot.y - mascot.targetY) < 0.06f) {
+                val spanX = maxOf(0.18f, 0.86f - minX)
+                val spanY = maxOf(0.20f, 0.82f - minY)
+                mascot.targetX = minX + 0.06f + ((sin(elapsed * 0.65 + phase) * 0.5 + 0.5).toFloat() * spanX * 0.88f)
+                mascot.targetY = minY + 0.06f + ((cos(elapsed * 0.48 + phase) * 0.5 + 0.5).toFloat() * spanY * 0.86f)
+                mascot.targetZ = 0.22f + ((sin(elapsed * 0.38 + phase) * 0.5 + 0.5).toFloat() * 0.54f)
+            }
+            SwimKinematics.stepSwimKinematics(
+                mascot,
+                SwimTarget(mascot.targetX, mascot.targetY, mascot.targetZ),
+                dt,
+                SwimConfig(minX = minX, maxX = 0.86f, minY = minY, maxY = 0.84f, maxSpeed = 0.072f, maxTurnRate = 1.45f)
+            )
+            mascot.x = mascot.x.coerceIn(minX, 0.89f)
+            mascot.y = mascot.y.coerceIn(minY, 0.87f)
         }
-        SwimKinematics.stepSwimKinematics(
-            menuMascot,
-            SwimTarget(menuMascot.targetX, menuMascot.targetY, menuMascot.targetZ),
-            dt,
-            SwimConfig(minX = minX, maxX = 0.86f, minY = minY, maxY = 0.84f, maxSpeed = 0.075f, maxTurnRate = 1.45f)
-        )
-        menuMascot.x = menuMascot.x.coerceIn(minX, 0.89f)
-        menuMascot.y = menuMascot.y.coerceIn(minY, 0.87f)
     }
 
     private fun pushRendererSnapshot(

@@ -4,6 +4,8 @@ import id.bict.juragancupang.audio.BgmCatalog
 import id.bict.juragancupang.data.SaveRepository
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
+import id.bict.juragancupang.domain.genetics.GeneticsEngine
+import id.bict.juragancupang.domain.model.GeneticQuality
 import id.bict.juragancupang.domain.sim.ExpeditionFoodLoot
 import id.bict.juragancupang.domain.sim.GameSimulation
 import id.bict.juragancupang.render.Fish25DMeshBuilder
@@ -284,5 +286,144 @@ class SimulationAndPersistenceTest {
         // Auto-Canister + Tank Mate actively improve waterQuality, Auto-Doser raises ketapang
         assertTrue(dTank.waterQuality > 70f)
         assertTrue(dTank.ketapang > 15f)
+    }
+
+    @Test
+    fun `sellTankMate refunds coins and removes entry at zero`() {
+        val st = GameSimulation.createNewState().apply { coins = 2000 }
+        val sim = GameSimulation(st)
+
+        assertFalse(sim.sellTankMate("mate_rcs").ok)
+        assertTrue(sim.buyTankMate("mate_rcs").ok)
+        assertTrue(sim.buyTankMate("mate_rcs").ok)
+        assertEquals(2, st.ownedTankMates["mate_rcs"])
+        val coinsAfterBuy = st.coins
+
+        val res1 = sim.sellTankMate("mate_rcs")
+        assertTrue(res1.ok)
+        assertEquals(1, st.ownedTankMates["mate_rcs"])
+        assertTrue(st.coins > coinsAfterBuy)
+
+        val res2 = sim.sellTankMate("mate_rcs")
+        assertTrue(res2.ok)
+        assertFalse("mate_rcs" in st.ownedTankMates)
+        assertFalse(sim.sellTankMate("mate_rcs").ok)
+    }
+
+    @Test
+    fun `Ecological tank mate loss triggers on hungry betta or poor water unless protected`() {
+        // 1) Hungry betta without Java Moss predates unprotected shrimp
+        val st1 = GameSimulation.createNewState().apply { coins = 2000 }
+        val sim1 = GameSimulation(st1)
+        assertTrue(sim1.buyTankMate("mate_rcs").ok)
+        st1.fishes.first { it.tankId == "display_tank" }.apply {
+            stage = "ADULT"
+            hunger = 5f
+        }
+        st1.tanks["display_tank"]!!.waterQuality = 90f
+        repeat(300) {
+            st1.fishes.firstOrNull { it.tankId == "display_tank" }?.hunger = 5f
+            st1.tanks["display_tank"]!!.waterQuality = 90f
+            sim1.step(1f)
+        }
+        assertFalse("mate_rcs" in st1.ownedTankMates)
+
+        // 2) Java Moss protects shrimp from hungry betta when waterQuality is healthy
+        val st2 = GameSimulation.createNewState().apply { coins = 2000 }
+        val sim2 = GameSimulation(st2)
+        assertTrue(sim2.buyTankMate("mate_rcs").ok)
+        st2.ownedPlants.add("plant_javamoss")
+        st2.fishes.first { it.tankId == "display_tank" }.apply {
+            stage = "ADULT"
+            hunger = 5f
+        }
+        repeat(60) {
+            st2.fishes.firstOrNull { it.tankId == "display_tank" }?.hunger = 5f
+            st2.tanks["display_tank"]!!.waterQuality = 90f
+            sim2.step(1f)
+        }
+        assertEquals(1, st2.ownedTankMates["mate_rcs"])
+
+        // 3) Poor waterQuality (<32) causes delicate tank mate loss
+        val st3 = GameSimulation.createNewState().apply { coins = 2000 }
+        val sim3 = GameSimulation(st3)
+        assertTrue(sim3.buyTankMate("mate_oto").ok)
+        repeat(300) {
+            st3.fishes.firstOrNull { it.tankId == "display_tank" }?.hunger = 90f
+            st3.tanks["display_tank"]!!.waterQuality = 24f
+            sim3.step(1f)
+        }
+        assertFalse("mate_oto" in st3.ownedTankMates)
+    }
+
+    @Test
+    fun `Mythic breeding requires Legendary F4+ Grade S-S+ and guarantees 1 Legendary per Legendary batch`() {
+        val st = GameSimulation.createNewState().apply { coins = 50000 }
+        val sim = GameSimulation(st)
+
+        // Create two Legendary F1 parents -> breeding guarantees at least 1 Legendary F2, but NOT Mythic yet (< F4)
+        val m1 = GameSimulation.makeFishFromSpecies("alien_emerald", "leg_m1", sex = "MALE", tankId = "breeding_tank").apply {
+            baseRarity = "LEGENDARY"
+            rarity = "LEGENDARY"
+            isFictional = true
+            isMutantColor = true
+            isMutantTail = true
+            generation = 1
+            ageSeconds = 420f
+            colorIntensity = 100f
+            mental = 100f
+            health = 100f
+            stress = 0f
+            geneticQuality = GeneticQuality("SELECTIVE", 6f, 6f, 6f, 6f, listOf("S+", "S+"), "CONSISTENT_CHAMPION")
+        }
+        val f1 = GameSimulation.makeFishFromSpecies("splendens_rosetail", "leg_f1", sex = "FEMALE", tankId = "breeding_tank").apply {
+            baseRarity = "LEGENDARY"
+            rarity = "LEGENDARY"
+            generation = 1
+            ageSeconds = 420f
+            colorIntensity = 98f
+            mental = 98f
+            health = 100f
+            stress = 0f
+            geneticQuality = GeneticQuality("SELECTIVE", 5f, 5f, 5f, 5f, listOf("S", "S+"), "CONSISTENT_CHAMPION")
+        }
+        st.fishes.clear()
+        st.fishes.addAll(listOf(m1, f1))
+        st.tanks["breeding_tank"]!!.apply {
+            waterQuality = 95f
+            ketapang = 50f
+            nestSize = 100f
+            breedingPhase = "READY_TO_RELEASE"
+        }
+
+        val predF2 = GeneticsEngine.predictOffspringProfile(m1, f1)
+        assertTrue(predF2.potentialMythics.isEmpty())
+        assertEquals(2, predF2.nextGeneration)
+
+        val hatchF2 = sim.releaseBarrierAndSpawn(rng = { 0.99 }, immediate = true)
+        assertTrue(hatchF2.ok)
+        assertTrue(hatchF2.spawned.all { it.generation == 2 })
+        assertTrue(hatchF2.spawned.any { SpeciesCatalog.computeFishRarity(it) == "LEGENDARY" })
+
+        // Now test F3 x F3 -> F4+ with pity >= 30 guarantees Mythic
+        m1.generation = 3
+        f1.generation = 3
+        m1.spawnCooldown = 0f
+        f1.spawnCooldown = 0f
+        st.fishes.removeAll { it.stage == "FRY" }
+        st.tanks["breeding_tank"]!!.breedingPhase = "READY_TO_RELEASE"
+        st.stats.mythicPityCount = 30
+
+        val predF4 = GeneticsEngine.predictOffspringProfile(m1, f1, mythicPityCount = 30)
+        assertTrue(predF4.potentialMythics.isNotEmpty())
+        assertEquals("MYTHIC", predF4.maxPotentialRarity)
+        assertEquals(1.0, predF4.mythicChance, 0.001)
+
+        val hatchMythic = sim.releaseBarrierAndSpawn(rng = { 0.5 }, immediate = true)
+        assertTrue(hatchMythic.ok)
+        assertTrue(hatchMythic.spawned.any { SpeciesCatalog.computeFishRarity(it) == "MYTHIC" })
+        assertTrue(st.stats.mythicCount >= 1)
+        assertEquals(0, st.stats.mythicPityCount)
+        assertEquals(7, GameSimulation.MISSION_CHAPTERS.size)
     }
 }

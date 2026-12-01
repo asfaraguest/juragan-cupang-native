@@ -642,14 +642,27 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("${mate.category} · ${mate.desc}", fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
                                     Text(mate.effectLabel, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.Sky)
                                 }
-                                CraftButton(
-                                    text = if (maxed) "Penuh" else "Beli ${mate.price}K",
-                                    tone = if (maxed) CraftTone.CATALOG else CraftTone.HONEY,
-                                    enabled = !maxed,
-                                    fontSize = 11.sp,
-                                    minHeight = 40.dp
-                                ) {
-                                    vm.runAndToast({ vm.sim.buyTankMate(mate.id) }, "coin")
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.End) {
+                                    CraftButton(
+                                        text = if (maxed) "Penuh" else "Beli ${mate.price}K",
+                                        tone = if (maxed) CraftTone.CATALOG else CraftTone.HONEY,
+                                        enabled = !maxed,
+                                        fontSize = 11.sp,
+                                        minHeight = 38.dp
+                                    ) {
+                                        vm.runAndToast({ vm.sim.buyTankMate(mate.id) }, "coin")
+                                    }
+                                    if (ownedQty > 0) {
+                                        val refund = maxOf(1, (mate.price * 0.65f).toInt())
+                                        CraftButton(
+                                            text = "Jual +${refund}K",
+                                            tone = CraftTone.CORAL,
+                                            fontSize = 10.5.sp,
+                                            minHeight = 34.dp
+                                        ) {
+                                            vm.runAndToast({ vm.sim.sellTankMate(mate.id) }, "coin")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -886,7 +899,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                     vm.encyFilter = g.id
                 }
             }
-            CraftButton("Lab Mutasi (${GeneticsEngine.FICTIONAL_VARIANTS.size})", tone = if (vm.encyFilter == "MUTATIONS") CraftTone.HONEY else CraftTone.CATALOG, fontSize = 10.sp, minHeight = 36.dp) {
+            CraftButton("Lab Mutasi (${GeneticsEngine.FICTIONAL_VARIANTS.size + GeneticsEngine.MYTHIC_VARIANTS.size})", tone = if (vm.encyFilter == "MUTATIONS") CraftTone.HONEY else CraftTone.CATALOG, fontSize = 10.sp, minHeight = 36.dp) {
                 vm.encyFilter = "MUTATIONS"
             }
         }
@@ -898,6 +911,67 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             if (vm.encyFilter == "MUTATIONS") {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("3 Spesies Mitos End-Game (Armor Elemental)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, color = Color(0xFF22D3EE))
+                        Text("Resonansi Mitos (Pity Breeding): ${st.stats.mythicPityCount}/30 batch memenuhi syarat", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.CatalogMuted)
+                    }
+                }
+                items(GeneticsEngine.MYTHIC_VARIANTS, key = { it.id }) { mv ->
+                    val found = mv.id in st.discoveredMutations
+                    val previewStub = remember(mv.id) {
+                        FishEntity(
+                            id = "preview_${mv.id}",
+                            name = mv.name,
+                            speciesId = mv.baseSpriteId,
+                            stage = "ADULT",
+                            tail = mv.tail,
+                            pec = mv.pec,
+                            pri = mv.pri,
+                            sec = mv.sec,
+                            pat = mv.pat,
+                            mutationId = mv.id,
+                            isFictional = true,
+                            isMutantColor = true,
+                            isMutantTail = true,
+                            isMutantFin = true,
+                            rarity = "MYTHIC"
+                        )
+                    }
+                    val mutatedImg = remember(mv.id) { vm.getFishImageBitmap(previewStub) }
+                    CraftCard(bgColor = if (found) Color(0xFF0E2F44) else StudioColors.CatalogCard, borderColor = if (found) Color(0xFF22D3EE) else StudioColors.CatalogBorder, contentPadding = PaddingValues(9.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(60.dp).clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (mutatedImg != null) {
+                                    Image(
+                                        bitmap = mutatedImg,
+                                        contentDescription = mv.name,
+                                        modifier = Modifier.fillMaxSize().padding(3.dp).alpha(if (found) 1f else 0.65f),
+                                        contentScale = ContentScale.Fit,
+                                        colorFilter = if (found) null else grayFilter
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(mv.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = StudioColors.CatalogInk)
+                                    Text(
+                                        if (found) "MITOS TERUNGKAP" else "TERSEMBUNYI",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (found) Color(0xFF22D3EE) else Color(0xFFFFB4BE)
+                                    )
+                                }
+                                Text(mv.sci, fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                                Text("Syarat: ${mv.recipeHint}", fontSize = 10.sp, color = StudioColors.CatalogInk)
+                                Text(mv.scienceNote, fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                            }
+                        }
+                    }
+                }
                 item {
                     Text("6 Varian Fiksi Ilmiah (Breeding Transgresif & Gacha)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, color = StudioColors.CatalogInk)
                 }
@@ -1552,7 +1626,7 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(role, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StudioColors.SkyDark)
-                            Text(parent.name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${parent.name} (F${parent.generation})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(GeneticsEngine.formatGenotype(parent.genome), fontSize = 9.sp, color = StudioColors.CatalogMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -1568,6 +1642,18 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
                 Text("Lokus Iridesen (Bl): Turquoise ${pred.pTurq}% · Royal Blue ${pred.pRoyal}% · Steel Blue ${pred.pSteel}%", fontSize = 11.sp, color = StudioColors.CatalogInk)
                 Text("Lokus Sirip: Crowntail ${pred.pCrown}% · Halfsun ${pred.pHalfsun}% · Doubletail ${pred.pDoubletail}% · Dumbo ${pred.pDumbo}%", fontSize = 11.sp, color = StudioColors.CatalogInk)
                 Text("Peluang Mutasi Nyata: ${pred.mutPct}% · Gacha Fiksi: ${pred.fictionalPct}% (Maks ${SpeciesCatalog.getRarityDef(pred.maxPotentialRarity).label})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7E22CE))
+                if (pred.potentialMythics.isNotEmpty()) {
+                    Text("Peluang Mitos (F${pred.nextGeneration}): ${pred.mythicPct}% · Resonansi ${st.stats.mythicPityCount}/30", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF06B6D4))
+                } else if (pred.mythicBlockerHint != null) {
+                    Text(pred.mythicBlockerHint, fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                }
+            }
+        }
+
+        if (pred.potentialMythics.isNotEmpty()) {
+            Text("Kandidat Mitos End-Game Aktif (Armor Elemental):", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF22D3EE))
+            for (mv in pred.potentialMythics) {
+                Text("• ${mv.name}: ${mv.recipeHint}", fontSize = 10.sp, color = StudioColors.CatalogInk)
             }
         }
 

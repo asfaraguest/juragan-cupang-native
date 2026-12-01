@@ -664,7 +664,7 @@ object GradingEngine {
     }
 
     private val RARITY_SHOW_POISE = mapOf(
-        "COMMON" to 0.0f, "UNCOMMON" to 0.4f, "RARE" to 0.9f, "EPIC" to 1.5f, "LEGENDARY" to 2.2f
+        "COMMON" to 0.0f, "UNCOMMON" to 0.4f, "RARE" to 0.9f, "EPIC" to 1.5f, "LEGENDARY" to 2.2f, "MYTHIC" to 3.0f
     )
 
     fun evaluateContestHeat(fish: FishEntity, tierId: String = "LOKAL", rng: () -> Double = { Random.nextDouble() }): ContestHeatResult {

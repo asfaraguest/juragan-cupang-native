@@ -27,7 +27,10 @@ data class FictionalVariantDef(
     val bodyScale: Float,
     val price: Int,
     val recipeHint: String,
-    val scienceNote: String
+    val scienceNote: String,
+    val pec: String = "NORMAL",
+    val isMythic: Boolean = false,
+    val elementId: String = ""
 )
 
 data class OffspringPrediction(
@@ -46,7 +49,12 @@ data class OffspringPrediction(
     val fictionalPct: Double,
     val maxPotentialRarity: String,
     val potentialFictionals: List<FictionalVariantDef>,
-    val gradeInheritance: GradeInheritancePrediction
+    val gradeInheritance: GradeInheritancePrediction,
+    val potentialMythics: List<FictionalVariantDef> = emptyList(),
+    val mythicChance: Double = 0.0,
+    val mythicPct: Double = 0.0,
+    val mythicBlockerHint: String? = null,
+    val nextGeneration: Int = 2
 )
 
 data class BredOffspringSpec(
@@ -70,7 +78,9 @@ data class BredOffspringSpec(
     val inbreedingRisk: Boolean,
     val scienceNote: String,
     val irid: Float,
-    val heterosisHealth: Float
+    val heterosisHealth: Float,
+    val isMythic: Boolean = false,
+    val generation: Int = 1
 )
 
 object GeneticsEngine {
@@ -199,6 +209,67 @@ object GeneticsEngine {
 
     val FICTIONAL_BY_ID: Map<String, FictionalVariantDef> = FICTIONAL_VARIANTS.associateBy { it.id }
 
+    val MYTHIC_VARIANTS: List<FictionalVariantDef> = listOf(
+        FictionalVariantDef(
+            id = "mythic_leviathan",
+            name = "Betta Leviathan Abyssal",
+            sci = "B. × leviathan (Mitos · Armor Abyssal)",
+            origin = "Breeding Legendary F4+ × Introgresi Wild/Alien",
+            baseSpriteId = "alien_emerald",
+            tail = "FEATHER_OVERHM",
+            pri = "OBSIDIAN_AURORA",
+            sec = "BIOLUM_CYAN",
+            pat = "ALIEN_WEB",
+            irid = 1.00f,
+            bodyScale = 1.16f,
+            price = 2850,
+            recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) dengan garis Wild/Alien (air >=90%, ketapang 35–65%).",
+            scienceNote = "Sisik zirah guanin-obsidian berlapis baja memancarkan aura petir & arus palung samudra.",
+            isMythic = true,
+            elementId = "ABYSSAL"
+        ),
+        FictionalVariantDef(
+            id = "mythic_celestial",
+            name = "Betta Seraphim Celestial",
+            sci = "B. × caelestis (Mitos · Armor Surgawi)",
+            origin = "Breeding Legendary F4+ × Galur Dumbo/Doubletail",
+            baseSpriteId = "splendens_rosetail",
+            tail = "SERAPHIM_CROWN",
+            pri = "PRISM_NACRE",
+            sec = "IMPERIAL_GOLD_FOIL",
+            pat = "BUTTERFLY",
+            irid = 1.00f,
+            bodyScale = 1.10f,
+            price = 3000,
+            recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) pembawa gen Dumbo (pe) atau Doubletail (dt).",
+            scienceNote = "Pelat zirah nacre-emas berukir menyalurkan aura cahaya aether di tepi mahkota Seraphim.",
+            pec = "DUMBO_EAR",
+            isMythic = true,
+            elementId = "CELESTIAL"
+        ),
+        FictionalVariantDef(
+            id = "mythic_chronos",
+            name = "Betta Naga Kronos",
+            sci = "B. × draco-chronos (Mitos · Armor Naga)",
+            origin = "Breeding Legendary F4+ × Transposon Ganda Marble",
+            baseSpriteId = "splendens_giant",
+            tail = "SPADE_DRAGONSPIKE",
+            pri = "AMETHYST_IRID",
+            sec = "SOLAR_AMBER",
+            pat = "SAMURAI",
+            irid = 1.00f,
+            bodyScale = 1.24f,
+            price = 3150,
+            recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) dengan kedua induk membawa transposon Marble/Samurai/Avatar.",
+            scienceNote = "Zirah naga ametis-emas bermutasi dengan kobaran aura api waktu di sirip tombaknya.",
+            isMythic = true,
+            elementId = "CHRONOS"
+        )
+    )
+
+    val MYTHIC_BY_ID: Map<String, FictionalVariantDef> = MYTHIC_VARIANTS.associateBy { it.id }
+    val ALL_SPECIAL_BY_ID: Map<String, FictionalVariantDef> = FICTIONAL_BY_ID + MYTHIC_BY_ID
+
     private val SPLENDENS_COMPLEX_IDS = setOf(
         "wild_splendens", "wild_imbellis", "wild_smaragdina", "wild_mahachaiensis",
         "wild_stiktos", "wild_siamorientalis", "alien_emerald", "alien_royal", "alien_mahachai_cobalt"
@@ -318,7 +389,8 @@ object GeneticsEngine {
         male: FishEntity,
         female: FishEntity,
         getSpeciesFn: (String?) -> SpeciesDef = SpeciesCatalog::getSpecies,
-        useCatalyst: Boolean = false
+        useCatalyst: Boolean = false,
+        mythicPityCount: Int = 0
     ): OffspringPrediction {
         val mSp = getSpeciesFn(male.speciesId)
         val fSp = getSpeciesFn(female.speciesId)
@@ -400,8 +472,10 @@ object GeneticsEngine {
             FICTIONAL_BY_ID["fictional_valkyrie"]?.let { potentialFictionals.add(it) }
         }
 
-        val parentGradeOk = GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(male).grade) >= GradingEngine.getGradeRank("A") ||
-            GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(female).grade) >= GradingEngine.getGradeRank("A")
+        val mRank = GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(male).grade)
+        val fRank = GradingEngine.getGradeRank(GradingEngine.evaluateFishGrade(female).grade)
+        val parentGradeOk = mRank >= GradingEngine.getGradeRank("A") ||
+            fRank >= GradingEngine.getGradeRank("A")
         val fictionalChance = if (potentialFictionals.isEmpty()) 0.0 else {
             (if (useCatalyst) 0.025 else 0.004) +
                 (if (isWildDomestic) 0.005 else 0.0) +
@@ -410,15 +484,51 @@ object GeneticsEngine {
         }
         val fictionalPct = (fictionalChance * 1000.0).roundToInt() / 10.0
 
+        val nextGeneration = maxOf(male.generation, female.generation) + 1
+        val bothLegend = SpeciesCatalog.computeFishRarity(male) in setOf("LEGENDARY", "MYTHIC") &&
+            SpeciesCatalog.computeFishRarity(female) in setOf("LEGENDARY", "MYTHIC")
+        val mythicGradeOk = minOf(mRank, fRank) >= 3 && maxOf(mRank, fRank) >= 4
+        val mythicGenOk = nextGeneration >= 4
+
+        val potentialMythics = mutableListOf<FictionalVariantDef>()
+        if (bothLegend && mythicGradeOk && mythicGenOk) {
+            if (ids.any { "wild" in it || "alien" in it } || male.pat == "ALIEN_WEB" || female.pat == "ALIEN_WEB") {
+                MYTHIC_BY_ID["mythic_leviathan"]?.let { potentialMythics.add(it) }
+            }
+            if ("pe" in mG.pectoral || "pe" in fG.pectoral || male.pec == "DUMBO_EAR" || female.pec == "DUMBO_EAR" ||
+                "dt" in mG.dt || "dt" in fG.dt || "DOUBLETAIL" in tails || "ROSETAIL" in tails
+            ) {
+                MYTHIC_BY_ID["mythic_celestial"]?.let { potentialMythics.add(it) }
+            }
+            if (mG.mb != 0 && fG.mb != 0) {
+                MYTHIC_BY_ID["mythic_chronos"]?.let { potentialMythics.add(it) }
+            }
+        }
+        val mythicBlockerHint: String? = if (potentialMythics.isNotEmpty()) null else when {
+            !bothLegend -> "Syarat Mitos: kedua indukan harus Legendary"
+            !mythicGenOk -> "Syarat Mitos: perlu generasi F4+ (saat ini akan jadi F$nextGeneration)"
+            !mythicGradeOk -> "Syarat Mitos: kedua induk min. Grade S & minimal 1 Grade S+"
+            else -> "Syarat Mitos: padukan gen Wild/Alien, Dumbo/DT, atau Marble Ganda"
+        }
+        val mythicChance = if (potentialMythics.isEmpty()) 0.0 else if (mythicPityCount >= 30) 1.0 else {
+            min(
+                0.95,
+                0.015 + (if (useCatalyst) 0.015 else 0.0) +
+                    (if (minOf(mRank, fRank) >= 4) 0.010 else 0.0) +
+                    mythicPityCount * 0.005
+            )
+        }
+        val mythicPct = (mythicChance * 1000.0).roundToInt() / 10.0
+
         val baseOrder = SpeciesCatalog.RARITY_ORDER
         val maxParentIdx = maxOf(
             baseOrder.indexOf(mSp.rarity).coerceAtLeast(0),
             baseOrder.indexOf(fSp.rarity).coerceAtLeast(0)
         )
-        val maxPotentialRarity = if (potentialFictionals.isNotEmpty() || maxParentIdx >= 4) {
-            "LEGENDARY"
-        } else {
-            baseOrder[min(4, maxParentIdx + 1)]
+        val maxPotentialRarity = when {
+            potentialMythics.isNotEmpty() -> "MYTHIC"
+            potentialFictionals.isNotEmpty() || maxParentIdx >= 4 -> "LEGENDARY"
+            else -> baseOrder[min(4, maxParentIdx + 1)]
         }
 
         val gradeInheritance = GradingEngine.predictGradeInheritance(male, female)
@@ -443,7 +553,12 @@ object GeneticsEngine {
             fictionalPct = fictionalPct,
             maxPotentialRarity = maxPotentialRarity,
             potentialFictionals = potentialFictionals,
-            gradeInheritance = gradeInheritance
+            gradeInheritance = gradeInheritance,
+            potentialMythics = potentialMythics,
+            mythicChance = mythicChance,
+            mythicPct = mythicPct,
+            mythicBlockerHint = mythicBlockerHint,
+            nextGeneration = nextGeneration
         )
     }
 
@@ -457,7 +572,8 @@ object GeneticsEngine {
         tankQuality: Float = 90f,
         ketapang: Float = 50f,
         useCatalyst: Boolean = false,
-        rng: () -> Double = { Random.nextDouble() }
+        rng: () -> Double = { Random.nextDouble() },
+        mythicPityCount: Int = 0
     ): BredOffspringSpec {
         val mSp = getSpeciesFn(male.speciesId)
         val fSp = getSpeciesFn(female.speciesId)
@@ -536,16 +652,35 @@ object GeneticsEngine {
 
         var mutationId: String? = null
         var isFictional = false
+        var isMythic = false
         var isMutantColor = false
         var isMutantTail = false
         var isMutantFin = false
         var scienceNote = "Segregasi Mendel normal (${formatGenotype(childG)})."
-        var displayName = "${baseSpecies.name} F1"
+        var displayName = "${baseSpecies.name} F${maxOf(male.generation, female.generation) + 1}"
         var baseSpriteId = baseSpecies.id
         var irid = min(0.99f, (mSp.irid + fSp.irid) * 0.5f + (if (outcrossBonus > 0) 0.05f else 0f))
 
-        val pred = predictOffspringProfile(male, female, getSpeciesFn, useCatalyst)
-        if (pred.potentialFictionals.isNotEmpty() && rng() < pred.fictionalChance) {
+        val pred = predictOffspringProfile(male, female, getSpeciesFn, useCatalyst, mythicPityCount)
+        val mythicEnvOk = tankQuality >= 90f && ketapang in 35f..65f
+        if (mythicEnvOk && pred.potentialMythics.isNotEmpty() && rng() < pred.mythicChance) {
+            val picked = pred.potentialMythics[(rng() * pred.potentialMythics.size).toInt().coerceIn(0, pred.potentialMythics.lastIndex)]
+            mutationId = picked.id
+            isMythic = true
+            isFictional = true
+            isMutantColor = true
+            isMutantTail = true
+            isMutantFin = true
+            baseSpriteId = picked.baseSpriteId
+            tail = picked.tail
+            pec = picked.pec
+            pri = picked.pri
+            sec = picked.sec
+            pat = picked.pat
+            irid = picked.irid
+            displayName = picked.name
+            scienceNote = "[Kelahiran Mitos F${pred.nextGeneration}] ${picked.scienceNote}"
+        } else if (pred.potentialFictionals.isNotEmpty() && rng() < pred.fictionalChance) {
             val picked = pred.potentialFictionals[(rng() * pred.potentialFictionals.size).toInt().coerceIn(0, pred.potentialFictionals.lastIndex)]
             mutationId = picked.id
             isFictional = true
@@ -626,7 +761,7 @@ object GeneticsEngine {
 
         return BredOffspringSpec(
             speciesId = baseSpriteId,
-            baseRarity = baseSpecies.rarity,
+            baseRarity = if (isMythic) "MYTHIC" else baseSpecies.rarity,
             name = displayName,
             tail = tail,
             pec = pec,
@@ -645,7 +780,9 @@ object GeneticsEngine {
             inbreedingRisk = inbreedingRisk,
             scienceNote = "$scienceNote ${breedQual.inheritanceNote}",
             irid = irid,
-            heterosisHealth = min(100f, (if (inbreedingRisk) 80f else 92f) + outcrossBonus)
+            heterosisHealth = min(100f, (if (inbreedingRisk) 80f else 92f) + outcrossBonus),
+            isMythic = isMythic,
+            generation = pred.nextGeneration
         )
     }
 }
