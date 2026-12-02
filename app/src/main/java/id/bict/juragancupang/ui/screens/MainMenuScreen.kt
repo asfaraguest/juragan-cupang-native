@@ -191,17 +191,17 @@ fun MainMenuScreen(vm: GameViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StudioIcons.Trophy(StudioColors.Honey, 15.dp)
+                    StudioIcons.Trophy(StudioColors.Gold, 15.dp)
                     Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        StudioIcons.Coin(StudioColors.Honey, 14.dp)
+                        StudioIcons.Coin(StudioColors.Gold, 14.dp)
                         Text(
                             if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = StudioColors.Honey,
+                            color = StudioColors.GoldBright,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }

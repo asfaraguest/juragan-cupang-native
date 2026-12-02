@@ -144,18 +144,18 @@ object StudioIcons {
     }
 
     @Composable
-    fun Feed(color: Color = StudioColors.Ink, size: Dp = 18.dp) {
+    fun Feed(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
-            drawCircle(color, radius = w * 0.13f, center = Offset(w * 0.34f, h * 0.34f))
-            drawCircle(color, radius = w * 0.14f, center = Offset(w * 0.66f, h * 0.36f))
-            drawCircle(color, radius = w * 0.15f, center = Offset(w * 0.50f, h * 0.68f))
-            drawCircle(color.copy(alpha = 0.5f), radius = w * 0.08f, center = Offset(w * 0.50f, h * 0.18f))
+            drawCircle(color, radius = w * 0.13f, center = Offset(w * 0.34f, h * 0.36f))
+            drawCircle(color, radius = w * 0.14f, center = Offset(w * 0.66f, h * 0.38f))
+            drawCircle(color, radius = w * 0.15f, center = Offset(w * 0.50f, h * 0.70f))
+            drawCircle(accent, radius = w * 0.095f, center = Offset(w * 0.50f, h * 0.18f))
         }
     }
 
     @Composable
-    fun WaterDrop(color: Color = StudioColors.Sky, size: Dp = 18.dp) {
+    fun WaterDrop(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val p = Path().apply {
@@ -165,7 +165,7 @@ object StudioIcons {
                 close()
             }
             drawPath(p, color)
-            drawCircle(Color.White.copy(alpha = 0.55f), radius = w * 0.07f, center = Offset(w * 0.42f, h * 0.60f))
+            drawCircle(accent.copy(alpha = 0.85f), radius = w * 0.085f, center = Offset(w * 0.41f, h * 0.59f))
         }
     }
 
@@ -203,29 +203,35 @@ object StudioIcons {
     }
 
     @Composable
-    fun Compass(color: Color = StudioColors.Ink, size: Dp = 18.dp) {
+    fun Compass(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
-            drawCircle(color, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(width = w * 0.10f))
-            val needle = Path().apply {
-                moveTo(w * 0.68f, h * 0.30f)
-                lineTo(w * 0.44f, h * 0.44f)
-                lineTo(w * 0.32f, h * 0.70f)
-                lineTo(w * 0.56f, h * 0.56f)
+            drawCircle(color, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(width = w * 0.105f))
+            val northNeedle = Path().apply {
+                moveTo(w * 0.69f, h * 0.31f)
+                lineTo(w * 0.43f, h * 0.43f)
+                lineTo(w * 0.57f, h * 0.57f)
                 close()
             }
-            drawPath(needle, color)
+            val southNeedle = Path().apply {
+                moveTo(w * 0.31f, h * 0.69f)
+                lineTo(w * 0.43f, h * 0.43f)
+                lineTo(w * 0.57f, h * 0.57f)
+                close()
+            }
+            drawPath(northNeedle, accent)
+            drawPath(southNeedle, color.copy(alpha = 0.78f))
         }
     }
 
     @Composable
-    fun MenuGrid(color: Color = StudioColors.Ink, size: Dp = 18.dp) {
+    fun MenuGrid(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val s = w * 0.28f
             val r = CornerRadius(w * 0.06f, w * 0.06f)
             drawRoundRect(color, Offset(w * 0.17f, h * 0.17f), Size(s, s), r)
-            drawRoundRect(color, Offset(w * 0.55f, h * 0.17f), Size(s, s), r)
+            drawRoundRect(accent, Offset(w * 0.55f, h * 0.17f), Size(s, s), r)
             drawRoundRect(color, Offset(w * 0.17f, h * 0.55f), Size(s, s), r)
             drawRoundRect(color, Offset(w * 0.55f, h * 0.55f), Size(s, s), r)
         }

@@ -483,6 +483,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun switchTank(tankId: String) {
         sim.state.activeTankId = tankId
         activePopover = ActivePopover.NONE
+        inspVisible = false
         val fishesInTank = sim.state.fishes.filter { it.tankId == tankId }
         if (fishesInTank.isNotEmpty() && fishesInTank.none { it.id == sim.state.selectedFishId }) {
             sim.state.selectedFishId = fishesInTank.first().id
