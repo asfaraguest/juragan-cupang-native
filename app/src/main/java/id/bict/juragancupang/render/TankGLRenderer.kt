@@ -722,14 +722,15 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val edgeX = if (isPortrait) 1.08f else min(worldSpanX * 0.52f, 2.30f)
             val sScale = if (isPortrait) 0.86f else 1.0f
 
+            // Subtle rear aquarium glass top rim so clip-on LED lamp rests physically on the tank frame
+            val rearRimY = if (isPortrait) 1.73f else 1.69f
+            drawLitProp(boxMesh, null, 0f, rearRimY, -1.46f, 0f, 0f, 0f, edgeX * 2.45f, 0.026f, 0.04f, 0.14f, 0.34f, 0.44f, 0.85f)
+            drawLitProp(boxMesh, null, 0f, rearRimY + 0.015f, -1.45f, 0f, 0f, 0f, edgeX * 2.45f, 0.008f, 0.045f, 0.72f, 0.92f, 0.99f, 0.90f, lightBoost = 0.25f)
+
             // Aquarium Equipment (Rear corners, aspect-correct, clear of plants & swim zone)
             texIds["game/env/equip_sponge_filter.png"]?.let { sfTex ->
                 val fx = edgeX * 0.95f
                 drawLitProp(unitPlane, sfTex, fx, -0.92f, -1.52f, 0f, 0f, 0f, 0.34f * sScale, 0.88f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
-                texIds["game/env/water_churn_foam.png"]?.let { cfTex ->
-                    val foamPulse = 0.94f + sin(elapsed * 4.0f) * 0.06f
-                    drawLitProp(unitPlane, cfTex, fx - 0.03f, 1.43f, -1.48f, -50f, 0f, 0f, 0.26f * sScale * foamPulse, 0.14f * sScale * foamPulse, 1f, 0.92f, 0.98f, 1f, 0.72f, alphaTest = 0.14f)
-                }
             }
             if ("soliter_heater" in snap.ownedItems || isBreeding) {
                 texIds["game/env/equip_heater.png"]?.let { htTex ->
@@ -738,8 +739,10 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
             if (isAquascape && "shop_led_display" in snap.ownedItems) {
                 texIds["game/env/equip_led_lamp.png"]?.let { ledTex ->
-                    // Clamp sits cleanly at the tank top rim; lamp head arches above water surface
-                    drawLitProp(unitPlane, ledTex, -edgeX * 0.44f, 1.54f, -1.40f, 0f, 0f, 0f, 0.38f * sScale, 0.57f * sScale, 1f, 0.98f, 0.99f, 1f, 1f, alphaTest = 0.14f, lightBoost = 0.6f)
+                    // Clamp grips the rear glass top rim; gooseneck & LED bar rise cleanly above water
+                    val lampW = 0.36f * sScale
+                    val lampH = 0.54f * sScale
+                    drawLitProp(unitPlane, ledTex, -edgeX * 0.72f, rearRimY + lampH * 0.37f, -1.43f, 0f, 0f, 0f, lampW, lampH, 1f, 0.98f, 0.99f, 1f, 1f, alphaTest = 0.14f, lightBoost = 0.6f)
                 }
             }
 
@@ -803,9 +806,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // Carpet Cushions framing outer foreground edges in Aquascape
             if (isAquascape) {
                 val carpetTex = texIds["game/env/plant_carpet.png"]
-                val carpetX = floatArrayOf(-edgeX * 0.82f, edgeX * 0.82f)
-                val carpetZ = floatArrayOf(-0.42f, -0.42f)
-                val carpetS = (if (isPortrait) 0.74f else 0.88f)
+                val carpetX = floatArrayOf(-edgeX * 0.78f, edgeX * 0.78f)
+                val carpetZ = floatArrayOf(-0.62f, -0.62f)
+                val carpetS = (if (isPortrait) 0.62f else 0.76f)
                 for (i in 0..1) {
                     val sway = sin(elapsed * 1.3f + i * 1.2f) * 1.0f
                     drawLitProp(carpetCushionMesh, carpetTex, carpetX[i], -1.53f, carpetZ[i], 0f, if (i == 1) -20f else 18f, sway, carpetS, carpetS, carpetS, 0.94f, 1f, 0.90f, 1f, alphaTest = 0.08f)
