@@ -144,7 +144,7 @@ object StudioIcons {
     }
 
     @Composable
-    fun Feed(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
+    fun Feed(color: Color = StudioColors.Honey, size: Dp = 18.dp, accent: Color = StudioColors.CyanIce) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             drawCircle(color, radius = w * 0.13f, center = Offset(w * 0.34f, h * 0.36f))
@@ -155,7 +155,7 @@ object StudioIcons {
     }
 
     @Composable
-    fun WaterDrop(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
+    fun WaterDrop(color: Color = StudioColors.Sky, size: Dp = 18.dp, accent: Color = StudioColors.CyanIce) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val p = Path().apply {
@@ -203,7 +203,7 @@ object StudioIcons {
     }
 
     @Composable
-    fun Compass(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
+    fun Compass(color: Color = StudioColors.Honey, size: Dp = 18.dp, accent: Color = StudioColors.CyanIce) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             drawCircle(color, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(width = w * 0.105f))
@@ -225,7 +225,7 @@ object StudioIcons {
     }
 
     @Composable
-    fun MenuGrid(color: Color = StudioColors.CyanIce, size: Dp = 18.dp, accent: Color = StudioColors.Gold) {
+    fun MenuGrid(color: Color = StudioColors.Honey, size: Dp = 18.dp, accent: Color = StudioColors.CyanIce) {
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val s = w * 0.28f

@@ -87,7 +87,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                     .size(58.dp)
                     .clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0x8022BCE0), Color(0xD90A2033))))
-                    .border(1.8.dp, Brush.linearGradient(listOf(Color(0xFF7DD3FC), Color(0xFFE5C17B))), CircleShape)
+                    .border(1.8.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
                     .padding(6.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -185,23 +185,23 @@ fun MainMenuScreen(vm: GameViewModel) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xD9071A2B))
-                    .border(1.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, Color(0xAAE5C17B))), RoundedCornerShape(10.dp))
+                    .border(1.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright)), RoundedCornerShape(10.dp))
                     .padding(horizontal = 11.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StudioIcons.Trophy(StudioColors.Gold, 15.dp)
+                    StudioIcons.Trophy(StudioColors.Honey, 15.dp)
                     Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        StudioIcons.Coin(StudioColors.Gold, 14.dp)
+                        StudioIcons.Coin(StudioColors.Honey, 14.dp)
                         Text(
                             if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = StudioColors.GoldBright,
+                            color = StudioColors.CyanIce,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }

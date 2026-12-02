@@ -97,10 +97,9 @@ object StudioColors {
     val Ink = Color(0xFFF0F8FF)
     val Muted = Color(0xFFA5D8FA)
 
-    // Game Semantic Accents (Ocean Blue, Sea Glass & Signature Metallic Gold)
-    val Gold = Color(0xFFE8C57B)
-    val GoldBright = Color(0xFFF6D992)
-    val CyanIce = Color(0xFF93E2FD)
+    // Game Semantic Accents (100% Deep Ocean Blue & Luminous Sea Glass)
+    val CyanIce = Color(0xFFBAE6FD)
+    val OceanAccent = Color(0xFF38BDF8)
     val Honey = Color(0xFF7DD3FC)
     val HoneyDark = Color(0xFF0284C7)
     val Leaf = Color(0xFF2ED489)

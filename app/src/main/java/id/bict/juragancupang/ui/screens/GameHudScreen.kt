@@ -359,8 +359,8 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x99051F3B)))
                 )
                 .border(
-                    1.3.dp,
-                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCCE5C17B))),
+                    1.2.dp,
+                    Brush.verticalGradient(listOf(StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
                     RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -394,7 +394,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(StudioColors.JarLightTop, StudioColors.GlassDeep)))
-                            .border(1.6.dp, Brush.linearGradient(listOf(Color(0xFFE8C57B), StudioColors.Sky)), CircleShape)
+                            .border(1.6.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
                             .padding(3.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -433,15 +433,15 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 ) {
                     CraftPill(
                         bgColor = StudioColors.CabinetBot,
-                        borderColor = StudioColors.Gold.copy(alpha = 0.72f),
+                        borderColor = StudioColors.GlassBorder,
                         minHeight = 32.dp
                     ) {
-                        StudioIcons.Coin(StudioColors.Gold, 14.dp)
+                        StudioIcons.Coin(StudioColors.Honey, 14.dp)
                         Text(
                             coinsTxt,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = StudioColors.GoldBright,
+                            color = StudioColors.CyanIce,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
@@ -449,10 +449,10 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     val repLow = st.shopReputation < 15
                     CraftPill(
                         bgColor = if (repLow) Color(0xFF4A1822) else StudioColors.CabinetBot,
-                        borderColor = if (repLow) StudioColors.Coral else StudioColors.Gold.copy(alpha = 0.58f),
+                        borderColor = if (repLow) StudioColors.Coral else StudioColors.GlassBorderBright,
                         minHeight = 32.dp
                     ) {
-                        StudioIcons.Star(if (repLow) StudioColors.Coral else StudioColors.Gold, 12.dp)
+                        StudioIcons.Star(if (repLow) StudioColors.Coral else StudioColors.Honey, 12.dp)
                         Text(
                             "${st.shopReputation}",
                             fontSize = 11.5.sp,
@@ -467,7 +467,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(StudioColors.CabinetBot)
-                            .border(1.2.dp, Brush.linearGradient(listOf(StudioColors.Gold, StudioColors.Sky)), CircleShape)
+                            .border(1.1.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
                             .clickable {
                                 vm.audio.playSfx("click")
                                 vm.pauseGame()
@@ -483,7 +483,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                                 .size(34.dp)
                                 .clip(CircleShape)
                                 .background(StudioColors.CabinetBot)
-                                .border(1.2.dp, Brush.linearGradient(listOf(StudioColors.Gold, StudioColors.Sky)), CircleShape)
+                                .border(1.1.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
                                 .clickable {
                                     vm.audio.playSfx("click")
                                     vm.activePopover = ActivePopover.NONE
@@ -551,7 +551,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 if (activeFish != null && !vm.inspVisible) {
                     CraftPill(
                         bgColor = if (sickAny) Color(0xFF4A1822) else StudioColors.CabinetBot,
-                        borderColor = if (sickAny) StudioColors.Coral else StudioColors.Gold.copy(alpha = 0.62f),
+                        borderColor = if (sickAny) StudioColors.Coral else StudioColors.GlassBorderBright,
                         minHeight = 28.dp,
                         modifier = Modifier
                             .widthIn(max = 220.dp)
@@ -663,7 +663,7 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                         .widthIn(min = 46.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(StudioColors.GlassDeep.copy(alpha = 0.86f))
-                        .border(0.9.dp, Brush.horizontalGradient(listOf(Color(0x887DD3FC), StudioColors.Gold.copy(alpha = 0.82f))), RoundedCornerShape(999.dp))
+                        .border(0.9.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright)), RoundedCornerShape(999.dp))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 )
             }
@@ -1086,7 +1086,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                     .height(102.dp)
                                     .clip(RoundedCornerShape(11.dp))
                                     .background(Brush.verticalGradient(listOf(Color(0x551A6B82), Color(0x88092334))))
-                                    .border(1.dp, Brush.verticalGradient(listOf(StudioColors.GlassBorder, Color(0x66D4AF6A))), RoundedCornerShape(11.dp)),
+                                    .border(1.dp, Brush.verticalGradient(listOf(StudioColors.GlassBorderBright, StudioColors.GlassBorder)), RoundedCornerShape(11.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
@@ -1927,7 +1927,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Compact Separated Floating Tank Dock (slim footprint, high-clarity cyan-gold UX)
+        // Compact Separated Floating Tank Dock (100% Deep Ocean Blue frosted glass)
         Row(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -1937,7 +1937,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                 .background(Brush.verticalGradient(listOf(Color(0xBD093259), Color(0xD9051C36))))
                 .border(
                     1.0.dp,
-                    Brush.horizontalGradient(listOf(Color(0x887DD3FC), StudioColors.Gold.copy(alpha = 0.90f), Color(0x887DD3FC))),
+                    Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
                     RoundedCornerShape(999.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -1951,7 +1951,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     (tid == "sell_tank" && kiosCount > 0 && !active)
                 val tint = when {
                     active -> StudioColors.WoodDark
-                    hasAlert -> StudioColors.GoldBright
+                    hasAlert -> StudioColors.CyanIce
                     else -> StudioColors.Ink.copy(alpha = 0.92f)
                 }
                 Box(
@@ -1961,12 +1961,12 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                         .then(
                             if (active) {
                                 Modifier
-                                    .background(Brush.verticalGradient(listOf(StudioColors.CyanIce, StudioColors.Sky)))
-                                    .border(0.85.dp, StudioColors.Gold.copy(alpha = 0.92f), RoundedCornerShape(999.dp))
+                                    .background(Brush.verticalGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)))
+                                    .border(0.85.dp, StudioColors.GlassBorderBright, RoundedCornerShape(999.dp))
                             } else if (hasAlert) {
                                 Modifier
-                                    .background(Color(0x2EE8C57B))
-                                    .border(0.7.dp, StudioColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                    .background(Color(0x3D124B82))
+                                    .border(0.75.dp, StudioColors.GlassBorder, RoundedCornerShape(999.dp))
                             } else {
                                 Modifier.background(Color(0x2E0B2945))
                             }
@@ -2013,7 +2013,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             }
         }
 
-        // Grounded Slim Frosted Ocean-Glass Bottom Action Dock (4 balanced MainUI-matched tools)
+        // Grounded Slim Frosted Ocean-Glass Bottom Action Dock (4 balanced Deep Ocean Blue tools)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2021,7 +2021,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                 .background(Brush.verticalGradient(listOf(Color(0xBA09345E), Color(0xE004182E))))
                 .border(
                     1.1.dp,
-                    Brush.horizontalGradient(listOf(Color(0x557DD3FC), StudioColors.Gold.copy(alpha = 0.85f), Color(0x557DD3FC))),
+                    Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
                     dockShape
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -2047,9 +2047,9 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     modifier = Modifier.weight(1f),
                     icon = {
                         StudioIcons.Feed(
-                            color = if (lowFood) StudioColors.Coral else if (vm.activePopover == ActivePopover.FOOD) StudioColors.GoldBright else StudioColors.CyanIce,
+                            color = if (lowFood) StudioColors.Coral else if (vm.activePopover == ActivePopover.FOOD) StudioColors.CyanIce else StudioColors.Sky,
                             size = 20.dp,
-                            accent = if (lowFood) StudioColors.Coral else StudioColors.Gold
+                            accent = if (lowFood) StudioColors.Coral else StudioColors.CyanIce
                         )
                     },
                     onClick = {
@@ -2064,9 +2064,9 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     modifier = Modifier.weight(1f),
                     icon = {
                         StudioIcons.WaterDrop(
-                            color = if (waterNeedsCare) StudioColors.Coral else if (vm.activePopover == ActivePopover.WATER_CARE) StudioColors.GoldBright else StudioColors.CyanIce,
+                            color = if (waterNeedsCare) StudioColors.Coral else if (vm.activePopover == ActivePopover.WATER_CARE) StudioColors.CyanIce else StudioColors.Sky,
                             size = 20.dp,
-                            accent = if (waterNeedsCare) StudioColors.Coral else StudioColors.Gold
+                            accent = if (waterNeedsCare) StudioColors.Coral else StudioColors.CyanIce
                         )
                     },
                     onClick = {
@@ -2080,9 +2080,9 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     modifier = Modifier.weight(1f),
                     icon = {
                         StudioIcons.Compass(
-                            color = StudioColors.CyanIce,
+                            color = StudioColors.Sky,
                             size = 20.dp,
-                            accent = StudioColors.Gold
+                            accent = StudioColors.CyanIce
                         )
                     },
                     onClick = {
@@ -2097,9 +2097,9 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     modifier = Modifier.weight(1f),
                     icon = {
                         StudioIcons.MenuGrid(
-                            color = if (vm.activePopover == ActivePopover.FEATURES) StudioColors.GoldBright else StudioColors.CyanIce,
+                            color = if (vm.activePopover == ActivePopover.FEATURES) StudioColors.CyanIce else StudioColors.Sky,
                             size = 20.dp,
-                            accent = StudioColors.Gold
+                            accent = StudioColors.CyanIce
                         )
                     },
                     onClick = {
@@ -2125,7 +2125,7 @@ private fun DockTabButton(
 ) {
     val textCol = when {
         isHero -> StudioColors.WoodDark
-        active -> StudioColors.GoldBright
+        active -> StudioColors.CyanIce
         alert -> Color(0xFFFFB0BA)
         else -> StudioColors.Ink
     }
@@ -2138,7 +2138,7 @@ private fun DockTabButton(
                 if (active) {
                     Modifier
                         .background(Color(0x4738BDF8))
-                        .border(0.9.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.Gold)), RoundedCornerShape(12.dp))
+                        .border(0.9.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), RoundedCornerShape(12.dp))
                 } else {
                     Modifier.background(Color.Transparent)
                 }
