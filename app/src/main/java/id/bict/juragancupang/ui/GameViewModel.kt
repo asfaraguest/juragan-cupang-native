@@ -756,7 +756,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     audio.playSfx(if (res.accepted) "coin" else "click")
                     val popText = if (res.accepted) {
                         val d = res.cust?.lastDelta ?: 0
-                        if (res.isPartialCounter) "Nego Ketat (+$d K)" else "+$d K!"
+                        if (res.isPartialCounter) "Nego Ketat (+${CurrencyFmt.compact(d)})" else "+${CurrencyFmt.compact(d)}!"
                     } else {
                         "Tolak!"
                     }

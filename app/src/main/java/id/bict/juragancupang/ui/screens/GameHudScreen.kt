@@ -1565,8 +1565,8 @@ private fun InspectorPanel(
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Audit (${valuation.finalPrice}K)", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(0.9f)) { vm.openModal(ActiveModal.APPRAISAL, fish.id) }
-                    CraftButton("Jual Cepat 72% (+${quickPrice}K)", tone = CraftTone.CORAL, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1.4f)) { vm.runAndToast({ vm.sim.sellFish(fish) }, "coin") }
+                    CraftButton("Audit (${CurrencyFmt.compact(valuation.finalPrice)})", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(0.9f)) { vm.openModal(ActiveModal.APPRAISAL, fish.id) }
+                    CraftButton("Jual Cepat 72% (+${CurrencyFmt.compact(quickPrice)})", tone = CraftTone.CORAL, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1.4f)) { vm.runAndToast({ vm.sim.sellFish(fish) }, "coin") }
                 }
             }
         }
@@ -2313,9 +2313,9 @@ private fun PopoverMenuOverlay(vm: GameViewModel, modifier: Modifier = Modifier)
                 Text("Perawatan Air & Cermin", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = StudioColors.Ink)
                 Spacer(Modifier.height(7.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val cleanCost = if (st.activeTankId == "soliter_rack") 20 else 35
-                    CraftButton("Kuras Air 100% (-$cleanCost K)", tone = CraftTone.SKY, modifier = Modifier.fillMaxWidth()) { vm.runAndToast({ vm.sim.cleanWater(st.activeTankId) }, "splash") }
-                    CraftButton("Beri Daun Ketapang (-30 K)", tone = CraftTone.LEAF, modifier = Modifier.fillMaxWidth()) { vm.runAndToast({ vm.sim.addKetapang(st.activeTankId) }, "splash") }
+                    val cleanCost = GameSimulation.getCleanWaterCost(st.activeTankId)
+                    CraftButton("Kuras Air 100% (-${CurrencyFmt.compact(cleanCost)})", tone = CraftTone.SKY, modifier = Modifier.fillMaxWidth()) { vm.runAndToast({ vm.sim.cleanWater(st.activeTankId) }, "splash") }
+                    CraftButton("Beri Daun Ketapang (-${CurrencyFmt.compact(GameSimulation.KETAPANG_COST)})", tone = CraftTone.LEAF, modifier = Modifier.fillMaxWidth()) { vm.runAndToast({ vm.sim.addKetapang(st.activeTankId) }, "splash") }
                     if (st.activeTankId != "soliter_rack") {
                         CraftButton(
                             if (st.mirrorActive) "Tutup Cermin Aquascape" else "Pasang Cermin (Ngedok)",

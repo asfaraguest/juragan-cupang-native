@@ -525,4 +525,37 @@ class SimulationAndPersistenceTest {
         assertEquals("Rp 4jt", CurrencyFmt.compact(4000))
         assertEquals("Rp 1,2jt", CurrencyFmt.compact(1250))
     }
+
+    @Test
+    fun `game economy balance normalizes market prices, ensures positive contest runner-up payout, and blocks instant flip exploit`() {
+        val st = GameSimulation.createNewState()
+        assertEquals(150, st.coins)
+        assertEquals(10, GameSimulation.FOOD_SPECS.getValue("PELLET").cost)
+        assertEquals(55, SpeciesCatalog.getSpecies("splendens_halfmoon").price)
+
+        // All contest tiers must yield positive runner-up payout above registration fee
+        for (tier in GradingEngine.CONTEST_TIERS.values) {
+            val runnerUpReward = kotlin.math.round(tier.reward * 0.45f).toInt()
+            assertTrue(runnerUpReward > tier.fee, "Runner-up for ${tier.id} ($runnerUpReward) must exceed fee (${tier.fee})")
+        }
+
+        // Buying a fish from the shop and immediately quick-selling or un-groomed grading must not yield instant profit
+        val sim = GameSimulation(st).apply { st.coins = 5000 }
+        val sp = SpeciesCatalog.getSpecies("splendens_halfmoon")
+        val bought = sim.buySpecies(sp.id)
+        assertTrue(bought.ok)
+        val boughtFish = bought.fish!!
+        val valPrice = GameSimulation.computeSellPrice(boughtFish)
+        val quickSell = GameSimulation.getQuickSellPrice(boughtFish)
+        assertTrue(valPrice < sp.price, "Ungroomed shop fish base valuation ($valPrice) should stay below retail (${sp.price})")
+        assertTrue(quickSell < sp.price, "Quick sell ($quickSell) must never exceed shop price (${sp.price})")
+
+        // Progressive XP level curve requires more XP per higher level
+        st.xp = 100
+        assertEquals(2, GameSimulation.getJuraganLevel(st))
+        st.xp = 500
+        assertTrue(GameSimulation.getJuraganLevel(st) < 6, "Lv.6 should require >500 XP")
+        st.xp = 1200
+        assertTrue(GameSimulation.getJuraganLevel(st) >= 6)
+    }
 }

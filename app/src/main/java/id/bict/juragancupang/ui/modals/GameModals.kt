@@ -377,8 +377,8 @@ private fun ShopModalBody(vm: GameViewModel) {
         }
 
         val totalFood = st.foodStock.values.sum()
-        if (!st.betaUnlimitedCoins && st.coins < 25 && totalFood <= 0) {
-            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +Rp 45.000)", tone = CraftTone.HONEY, minHeight = 40.dp, modifier = Modifier.fillMaxWidth()) {
+        if (!st.betaUnlimitedCoins && st.coins < GameSimulation.EMERGENCY_AID_THRESHOLD && totalFood <= 0) {
+            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +${CurrencyFmt.full(GameSimulation.EMERGENCY_AID_COINS)})", tone = CraftTone.HONEY, minHeight = 40.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.runAndToast({ vm.sim.claimEmergencyAid() }, "coin")
             }
         }
@@ -584,7 +584,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("Katalis Bio-Lab (Stok: ${st.labCatalystStock})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
                                     Text("Melipatgandakan peluang mutasi nyata & 6 varian fiksi saat breeding.", fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton("Beli ${CurrencyFmt.compact(320)}", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton("Beli ${CurrencyFmt.compact(GameSimulation.CATALYST_COST)}", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
                                 }
                             }

@@ -149,17 +149,17 @@ object GradingEngine {
     val GRADE_ORDER = listOf("C", "B", "A", "S", "S+")
 
     val GRADE_TIERS: Map<String, GradeTierDef> = linkedMapOf(
-        "C" to GradeTierDef("C", 0, 0, "Pet / Fault Grade", "#64748b", 0.65f, "Belum layak kontes (burayak di bawah ukuran IBC atau terdapat cacat/stres serius)."),
-        "B" to GradeTierDef("B", 1, 58, "Standard Grade", "#16a34a", 1.00f, "Standar hobi & siap turun di Kontes Lokal; latih cermin dan pakan hidup untuk naik ke A."),
-        "A" to GradeTierDef("A", 2, 74, "Superior / Breeder", "#2563eb", 1.45f, "Unggul untuk Kejuaraan Nasional IBCA & indukan pemuliaan dengan keturunan konsisten."),
-        "S" to GradeTierDef("S", 3, 86, "Show Quality", "#7c3aed", 1.95f, "Kualitas panggung internasional & Grand Champion Dunia; membutuhkan seleksi galur indukan & perawatan prima."),
-        "S+" to GradeTierDef("S+", 4, 94, "Grand Champion", "#d97706", 2.60f, "Puncak standar IBC: simetri sirip penuh, pigmen & guanin murni dari seleksi multi-generasi, serta flare sempurna.")
+        "C" to GradeTierDef("C", 0, 0, "Pet / Fault Grade", "#64748b", 0.60f, "Belum layak kontes (burayak di bawah ukuran IBC atau terdapat cacat/stres serius)."),
+        "B" to GradeTierDef("B", 1, 58, "Standard Grade", "#16a34a", 0.92f, "Standar hobi & siap turun di Kontes Lokal; latih cermin dan pakan hidup untuk naik ke A."),
+        "A" to GradeTierDef("A", 2, 74, "Superior / Breeder", "#2563eb", 1.32f, "Unggul untuk Kejuaraan Nasional IBCA & indukan pemuliaan dengan keturunan konsisten."),
+        "S" to GradeTierDef("S", 3, 86, "Show Quality", "#7c3aed", 1.78f, "Kualitas panggung internasional & Grand Champion Dunia; membutuhkan seleksi galur indukan & perawatan prima."),
+        "S+" to GradeTierDef("S+", 4, 94, "Grand Champion", "#d97706", 2.35f, "Puncak standar IBC: simetri sirip penuh, pigmen & guanin murni dari seleksi multi-generasi, serta flare sempurna.")
     )
 
     val CONTEST_TIERS: Map<String, ContestTierDef> = linkedMapOf(
-        "LOKAL" to ContestTierDef("LOKAL", "Kelas LOKAL", "Kompetisi Komunitas Daerah", "B", 58, 24f, 50f, 75f, 50f, 10f, 30, 60, 35, 130),
-        "NASIONAL" to ContestTierDef("NASIONAL", "Kelas NASIONAL", "Kejuaraan Nasional IBCA", "A", 74, 14f, 65f, 60f, 75f, 12f, 45, 76, 90, 340),
-        "DUNIA" to ContestTierDef("DUNIA", "Kelas DUNIA", "World Grand Champion IBCA", "S", 86, 7f, 80f, 45f, 100f, 15f, 70, 88, 200, 720)
+        "LOKAL" to ContestTierDef("LOKAL", "Kelas LOKAL", "Kompetisi Komunitas Daerah", "B", 58, 24f, 50f, 75f, 50f, 10f, 40, 60, 50, 250),
+        "NASIONAL" to ContestTierDef("NASIONAL", "Kelas NASIONAL", "Kejuaraan Nasional IBCA", "A", 74, 14f, 65f, 60f, 75f, 12f, 70, 76, 100, 600),
+        "DUNIA" to ContestTierDef("DUNIA", "Kelas DUNIA", "World Grand Champion IBCA", "S", 86, 7f, 80f, 45f, 100f, 15f, 120, 88, 200, 1500)
     )
 
     val DEFAULT_GENETIC_QUALITY = GeneticQuality()
@@ -375,7 +375,7 @@ object GradingEngine {
         val rarityId = SpeciesCatalog.computeFishRarity(fish)
         val rarDef = SpeciesCatalog.getRarityDef(rarityId)
 
-        val speciesBase = (sp.price * 0.68f).roundToInt()
+        val speciesBase = (sp.price * 0.52f).roundToInt()
         val baseSpRarMult = maxOf(1f, SpeciesCatalog.getRarityDef(sp.rarity).priceMult)
         val rarityMult = ((maxOf(1f, rarDef.priceMult / baseSpRarMult)) * 100f).roundToInt() / 100f
         val gradeMult = gradeDef.priceMult
@@ -394,10 +394,10 @@ object GradingEngine {
         }
         val genMult = 1.0f + ((fish.generation - 1).coerceIn(0, 4) * 0.05f)
         val effTrophies = fish.trophies.coerceAtMost(3)
-        val trophyBonus = effTrophies * 80
+        val trophyBonus = effTrophies * 35
 
         val rawComputed = speciesBase * rarityMult * gradeMult * scorePrecisionMult * mutMult * ageMult * genMult + trophyBonus
-        val finalPrice = maxOf(35, rawComputed.roundToInt())
+        val finalPrice = maxOf(18, rawComputed.roundToInt())
 
         val reasons = mutableListOf(
             LabelValue("Basis Spesies (${sp.name})", CurrencyFmt.full(speciesBase)),

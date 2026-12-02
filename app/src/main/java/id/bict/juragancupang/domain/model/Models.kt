@@ -269,7 +269,7 @@ data class PlayerStats(
 @Serializable
 data class GameState(
     var version: String = "1.0.8-native",
-    var coins: Int = 420,
+    var coins: Int = 150,
     var xp: Int = 0,
     var speedMultiplier: Int = 1,
     var soundEnabled: Boolean = true,

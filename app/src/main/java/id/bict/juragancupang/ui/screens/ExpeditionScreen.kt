@@ -627,7 +627,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     bonusCoins += 10
                     shakeIntensity = 6f
                     vm.triggerHaptic(strong = true)
-                    floatTexts.add(PondFloatText("PERFECT! +Rp 10rb", sx, sy - 0.05f, Color(0xFF22D3EE)))
+                    floatTexts.add(PondFloatText("PERFECT! +${CurrencyFmt.compact(10)}", sx, sy - 0.05f, Color(0xFF22D3EE)))
                 } else {
                     vm.triggerHaptic(strong = false)
                     floatTexts.add(PondFloatText("+1 Wild Betta!", sx, sy - 0.04f, Color(0xFFFDE047)))

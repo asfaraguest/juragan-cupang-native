@@ -99,11 +99,11 @@ object HabitatCatalog {
     )
 
     val EXPEDITION_DIFFICULTY: Map<String, ExpeditionDifficultyDef> = linkedMapOf(
-        "COMMON" to ExpeditionDifficultyDef(45, 1.00f, 1150, 1, 0.86f, 7, 0.92, 0.24, 0.10, 2, 1, 0.160f, 0f, "Mudah", 45),
-        "UNCOMMON" to ExpeditionDifficultyDef(95, 1.25f, 950, 1, 1.12f, 6, 0.84, 0.18, 0.15, 2, 2, 0.145f, 3.8f, "Sedang", 70),
-        "RARE" to ExpeditionDifficultyDef(175, 1.45f, 800, 1, 1.42f, 6, 0.74, 0.12, 0.20, 2, 2, 0.132f, 2.7f, "Sulit", 105),
-        "EPIC" to ExpeditionDifficultyDef(280, 1.70f, 650, 1, 1.75f, 5, 0.64, 0.08, 0.24, 1, 3, 0.120f, 2.0f, "Ekstrem", 150),
-        "LEGENDARY" to ExpeditionDifficultyDef(440, 1.95f, 540, 1, 2.10f, 5, 0.54, 0.05, 0.28, 1, 3, 0.110f, 1.55f, "Sangat Sulit", 240)
+        "COMMON" to ExpeditionDifficultyDef(25, 1.00f, 1150, 1, 0.86f, 7, 0.92, 0.24, 0.10, 2, 1, 0.160f, 0f, "Mudah", 45),
+        "UNCOMMON" to ExpeditionDifficultyDef(50, 1.25f, 950, 1, 1.12f, 6, 0.84, 0.18, 0.15, 2, 2, 0.145f, 3.8f, "Sedang", 70),
+        "RARE" to ExpeditionDifficultyDef(90, 1.45f, 800, 1, 1.42f, 6, 0.74, 0.12, 0.20, 2, 2, 0.132f, 2.7f, "Sulit", 105),
+        "EPIC" to ExpeditionDifficultyDef(160, 1.70f, 650, 1, 1.75f, 5, 0.64, 0.08, 0.24, 1, 3, 0.120f, 2.0f, "Ekstrem", 150),
+        "LEGENDARY" to ExpeditionDifficultyDef(300, 1.95f, 540, 1, 2.10f, 5, 0.54, 0.05, 0.28, 1, 3, 0.110f, 1.55f, "Sangat Sulit", 240)
     )
 
     val HABITAT_MAP: Map<String, HabitatMeta> = mapOf(
@@ -216,7 +216,7 @@ object HabitatCatalog {
             }
             "LOOT" -> when {
                 r < 0.28 -> {
-                    val coins = 20 + (rng() * 16).toInt()
+                    val coins = 10 + (rng() * 14).toInt()
                     ScoopOutcome("LOOT_COINS", coins, 0, "+${CurrencyFmt.compact(coins)}", "Harta Rawa! Menemukan +${CurrencyFmt.full(coins)}!")
                 }
                 r < 0.54 -> ScoopOutcome("LOOT_REPAIR", 1, 0, "+1 Perbaikan Jaring", "Menemukan tambalan jaring (+1 Serok)!")

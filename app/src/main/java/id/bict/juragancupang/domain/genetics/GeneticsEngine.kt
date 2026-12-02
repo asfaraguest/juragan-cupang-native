@@ -169,7 +169,7 @@ object GeneticsEngine {
             pat = "ALIEN_WEB",
             irid = 0.99f,
             bodyScale = 1.05f,
-            price = 1280,
+            price = 1050,
             recipeHint = "Silangkan Wild Bubble (Mahachaiensis/Smaragdina/Persephone) dengan Domestic Melano/Avatar/Alien.",
             scienceNote = "Introgresi sub-spesies air hitam (heterosis) memadukan melanofora pekat (M/M) dengan jarak kisi iridofora sian terang."
         ),
@@ -185,7 +185,7 @@ object GeneticsEngine {
             pat = "BUTTERFLY",
             irid = 0.95f,
             bodyScale = 1.00f,
-            price = 1320,
+            price = 1150,
             recipeHint = "Silangkan indukan Doubletail atau pembawa alel dt dengan Gold/Copper/Nemo (dibantu Katalis Lab).",
             scienceNote = "Mutasi penguat ko-enhancer zic1/zic4 menduplikasi sumbu ekor ke-3 membentuk tiga lobus simetris berlapis xantofil."
         ),
@@ -201,7 +201,7 @@ object GeneticsEngine {
             pat = "CRESCENT_RIM",
             irid = 0.96f,
             bodyScale = 0.98f,
-            price = 1120,
+            price = 950,
             recipeHint = "Silangkan Betta imbellis / Siamorientalis dengan Veiltail / Halfmoon / Delta.",
             scienceNote = "Hibridisasi sub-kompleks fertil memadukan margin merah sabit B. imbellis dengan pemanjangan ekstrem lokus kcnj15."
         )
@@ -222,7 +222,7 @@ object GeneticsEngine {
             pat = "ALIEN_WEB",
             irid = 1.00f,
             bodyScale = 1.16f,
-            price = 2850,
+            price = 2200,
             recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) dengan garis Wild/Alien (air >=90%, ketapang 35–65%).",
             scienceNote = "Sisik zirah guanin-obsidian berlapis baja memancarkan aura petir & arus palung samudra.",
             isMythic = true,
@@ -240,7 +240,7 @@ object GeneticsEngine {
             pat = "BUTTERFLY",
             irid = 1.00f,
             bodyScale = 1.10f,
-            price = 3000,
+            price = 2400,
             recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) pembawa gen Dumbo (pe) atau Doubletail (dt).",
             scienceNote = "Pelat zirah nacre-emas berukir menyalurkan aura cahaya aether di tepi mahkota Seraphim.",
             pec = "DUMBO_EAR",
@@ -259,7 +259,7 @@ object GeneticsEngine {
             pat = "SAMURAI",
             irid = 1.00f,
             bodyScale = 1.24f,
-            price = 3150,
+            price = 2600,
             recipeHint = "Silangkan 2 Indukan Legendary F3+ (Grade S & S+) dengan kedua induk membawa transposon Marble/Samurai/Avatar.",
             scienceNote = "Zirah naga ametis-emas bermutasi dengan kobaran aura api waktu di sirip tombaknya.",
             isMythic = true,

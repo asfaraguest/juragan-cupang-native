@@ -176,10 +176,10 @@ object ShopCatalog {
     )
 
     val MEDICINE_ITEMS: List<MedicineItemDef> = listOf(
-        MedicineItemDef("med_acriflavine", "Acriflavine Cair", "ACR", 65, listOf("FIN_ROT"), "Antiseptik sirip untuk menghentikan Busuk Sirip (Fin Rot) & regenerasi sirip."),
-        MedicineItemDef("med_methylene", "Methylene Blue", "MBL", 85, listOf("ICH"), "Pembasmi White Spot (Ich), mandi karantina ikan sehat (kebal 180 dtk), & anti-jamur telur breeding."),
-        MedicineItemDef("med_velvet", "Kapsul Anti-Velvet", "VLV", 140, listOf("VELVET"), "Formula tembaga ringan penghancur parasit Velvet / Bintik Emas."),
-        MedicineItemDef("med_antibiotic", "Antibiotik Spektrum", "ABX", 220, listOf("FIN_ROT", "ICH", "VELVET", "DROPSY"), "Terapi intensif penyembuh Dropsy serta seluruh penyakit lain + kebal 240 dtk.")
+        MedicineItemDef("med_acriflavine", "Acriflavine Cair", "ACR", 15, listOf("FIN_ROT"), "Antiseptik sirip untuk menghentikan Busuk Sirip (Fin Rot) & regenerasi sirip."),
+        MedicineItemDef("med_methylene", "Methylene Blue", "MBL", 20, listOf("ICH"), "Pembasmi White Spot (Ich), mandi karantina ikan sehat (kebal 180 dtk), & anti-jamur telur breeding."),
+        MedicineItemDef("med_velvet", "Kapsul Anti-Velvet", "VLV", 35, listOf("VELVET"), "Formula tembaga ringan penghancur parasit Velvet / Bintik Emas."),
+        MedicineItemDef("med_antibiotic", "Antibiotik Spektrum", "ABX", 55, listOf("FIN_ROT", "ICH", "VELVET", "DROPSY"), "Terapi intensif penyembuh Dropsy serta seluruh penyakit lain + kebal 240 dtk.")
     )
 
     fun getDiseaseDef(id: String?): DiseaseDef? = if (id != null) DISEASE_DEFS[id] else null
@@ -187,29 +187,29 @@ object ShopCatalog {
     fun getMedicineItem(id: String?): MedicineItemDef? = MEDICINE_ITEMS.find { it.id == id }
 
     val SOLITER_ITEMS: List<SoliterItemDef> = listOf(
-        SoliterItemDef("soliter_rack_expand", "Ekspansi Rak Soliter (+2 Slot)", "Menambah 2 toples kaca baru di Rak Soliter (maks. 12 slot total).", "+2 Kapasitas Soliter", 480, 3, "RAK"),
-        SoliterItemDef("soliter_divider", "Sekat Akrilik Anti-Agresif", "Sekat buram di antara toples soliter menjaga ikan tetap tenang.", "-40% Stres Soliter", 380, 1, "SKT"),
-        SoliterItemDef("soliter_heater", "Mini Heater Presisi 27.5°C", "Menjaga suhu hangat stabil agar sirip pulih cepat & cepat siap pijah.", "+0.35/s Pulih Sirip · +25% Pijah", 560, 1, "HTR"),
-        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 780, 1, "LED"),
-        SoliterItemDef("auto_skimmer", "Smart Bio-Skimmer & Aerator", "Menyedot sisa pelet membusuk & menjaga oksigen permukaan otomatis.", "Otomatis Bersih Sisa Pakan · -30% Kotor", 2600, 1, "SKM"),
-        SoliterItemDef("auto_feeder", "Auto-Feeder Digital Pro", "Memberi pakan otomatis dari stok saat cupang mulai lapar (<42%).", "Auto-Pakan Otomatis", 3000, 1, "AUT"),
-        SoliterItemDef("auto_doser", "Auto-Doser Ketapang & Mineral", "Menjaga kadar tanin ketapang optimal (35%–55%) tanpa khawatir berlebih.", "Auto-Stabil Ketapang 35–55%", 3400, 1, "DOS"),
-        SoliterItemDef("auto_canister", "Filter Canister Pro UV-C", "Filtrasi biologis + sterilisasi UV-C berkapasitas tinggi untuk seluruh tank.", "+0.14/s Jernih Air · -50% Penularan", 4000, 1, "FLT")
+        SoliterItemDef("soliter_rack_expand", "Ekspansi Rak Soliter (+2 Slot)", "Menambah 2 toples kaca baru di Rak Soliter (maks. 12 slot total).", "+2 Kapasitas Soliter", 120, 3, "RAK"),
+        SoliterItemDef("soliter_divider", "Sekat Akrilik Anti-Agresif", "Sekat buram di antara toples soliter menjaga ikan tetap tenang.", "-40% Stres Soliter", 45, 1, "SKT"),
+        SoliterItemDef("soliter_heater", "Mini Heater Presisi 27.5°C", "Menjaga suhu hangat stabil agar sirip pulih cepat & cepat siap pijah.", "+0.35/s Pulih Sirip · +25% Pijah", 85, 1, "HTR"),
+        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 160, 1, "LED"),
+        SoliterItemDef("auto_skimmer", "Smart Bio-Skimmer & Aerator", "Menyedot sisa pelet membusuk & menjaga oksigen permukaan otomatis.", "Otomatis Bersih Sisa Pakan · -30% Kotor", 450, 1, "SKM"),
+        SoliterItemDef("auto_feeder", "Auto-Feeder Digital Pro", "Memberi pakan otomatis dari stok saat cupang mulai lapar (<42%).", "Auto-Pakan Otomatis", 550, 1, "AUT"),
+        SoliterItemDef("auto_doser", "Auto-Doser Ketapang & Mineral", "Menjaga kadar tanin ketapang optimal (35%–55%) tanpa khawatir berlebih.", "Auto-Stabil Ketapang 35–55%", 750, 1, "DOS"),
+        SoliterItemDef("auto_canister", "Filter Canister Pro UV-C", "Filtrasi biologis + sterilisasi UV-C berkapasitas tinggi untuk seluruh tank.", "+0.14/s Jernih Air · -50% Penularan", 1200, 1, "FLT")
     )
 
     val TANK_MATES: List<TankMateDef> = listOf(
-        TankMateDef("mate_rcs", "Udang Red Cherry (RCS)", "Udang Hias", "Udang merah mungil pembersih sisa pelet & lumut halus di dasar.", "-7% Kotor/ekor · Makan Sisa Pelet", 280, 5, "#EF4444", 0.07f, 0.010f, 0.02f),
-        TankMateDef("mate_amano", "Udang Amano", "Udang Hias", "Pengurai lumut & daun ketapang busuk paling rajin di Aquascape.", "-10% Kotor/ekor · +0.02/s Air", 420, 4, "#CBD5E1", 0.10f, 0.020f, 0.02f),
-        TankMateDef("mate_nerite", "Keong Tanduk (Nerite)", "Keong Hias", "Menggosok biofilm kaca & batu agar air tetap bening tanpa beranak-pinak.", "-9% Kotor/ekor · Kaca Bersih", 340, 4, "#F59E0B", 0.09f, 0.015f, 0.01f),
-        TankMateDef("mate_oto", "Otocinclus Mini", "Ikan Pembersih", "Pembersih daun tanaman yang damai & disukai cupang.", "-11% Kotor/ekor · -4% Stres", 580, 3, "#64748B", 0.11f, 0.022f, 0.04f),
-        TankMateDef("mate_cory", "Corydoras Panda", "Ikan Dasar", "Menyapu bersih sisa pakan tenggelam di pasir sebelum membusuk.", "-12% Kotor/ekor · Cepat Bersih Sisa", 660, 3, "#E2E8F0", 0.12f, 0.025f, 0.03f)
+        TankMateDef("mate_rcs", "Udang Red Cherry (RCS)", "Udang Hias", "Udang merah mungil pembersih sisa pelet & lumut halus di dasar.", "-7% Kotor/ekor · Makan Sisa Pelet", 15, 5, "#EF4444", 0.07f, 0.010f, 0.02f),
+        TankMateDef("mate_amano", "Udang Amano", "Udang Hias", "Pengurai lumut & daun ketapang busuk paling rajin di Aquascape.", "-10% Kotor/ekor · +0.02/s Air", 30, 4, "#CBD5E1", 0.10f, 0.020f, 0.02f),
+        TankMateDef("mate_nerite", "Keong Tanduk (Nerite)", "Keong Hias", "Menggosok biofilm kaca & batu agar air tetap bening tanpa beranak-pinak.", "-9% Kotor/ekor · Kaca Bersih", 20, 4, "#F59E0B", 0.09f, 0.015f, 0.01f),
+        TankMateDef("mate_oto", "Otocinclus Mini", "Ikan Pembersih", "Pembersih daun tanaman yang damai & disukai cupang.", "-11% Kotor/ekor · -4% Stres", 45, 3, "#64748B", 0.11f, 0.022f, 0.04f),
+        TankMateDef("mate_cory", "Corydoras Panda", "Ikan Dasar", "Menyapu bersih sisa pakan tenggelam di pasir sebelum membusuk.", "-12% Kotor/ekor · Cepat Bersih Sisa", 55, 3, "#E2E8F0", 0.12f, 0.025f, 0.03f)
     )
 
     val AQUATIC_PLANTS: List<AquaticPlantDef> = listOf(
-        AquaticPlantDef("plant_pistia", "Kiambang (Pistia stratiotes)", "Pistia stratiotes", "Tanaman apung alami tempat menempelnya sarang busa pejantan.", "+45% Sarang Busa · -25% Stres", 280, "#63b84d"),
-        AquaticPlantDef("plant_javamoss", "Java Moss (Taxiphyllum)", "Taxiphyllum barbieri", "Biofilter lumut alami penstabil amonia & pelindung burayak menetas.", "-35% Kotor Air · +15% Sehat Burayak", 360, "#2f823f"),
-        AquaticPlantDef("plant_anubias", "Anubias Nana (Wood-Mounted)", "Anubias barteri var. nana", "Daun tebal tempat cupang bertengger istirahat dekat permukaan.", "+0.20/s Pulih Stres Bertengger", 420, "#267844"),
-        AquaticPlantDef("plant_vallisneria", "Vallisneria Spiralis", "Vallisneria spiralis", "Pita rumput oksigenator terlarut agar napas labirin lebih awet.", "-20% Kuras O2 Labirin", 380, "#48a856")
+        AquaticPlantDef("plant_pistia", "Kiambang (Pistia stratiotes)", "Pistia stratiotes", "Tanaman apung alami tempat menempelnya sarang busa pejantan.", "+45% Sarang Busa · -25% Stres", 15, "#63b84d"),
+        AquaticPlantDef("plant_javamoss", "Java Moss (Taxiphyllum)", "Taxiphyllum barbieri", "Biofilter lumut alami penstabil amonia & pelindung burayak menetas.", "-35% Kotor Air · +15% Sehat Burayak", 25, "#2f823f"),
+        AquaticPlantDef("plant_anubias", "Anubias Nana (Wood-Mounted)", "Anubias barteri var. nana", "Daun tebal tempat cupang bertengger istirahat dekat permukaan.", "+0.20/s Pulih Stres Bertengger", 35, "#267844"),
+        AquaticPlantDef("plant_vallisneria", "Vallisneria Spiralis", "Vallisneria spiralis", "Pita rumput oksigenator terlarut agar napas labirin lebih awet.", "-20% Kuras O2 Labirin", 20, "#48a856")
     )
 
     val CUSTOMER_PROFILES: List<CustomerProfileDef> = listOf(
@@ -477,8 +477,8 @@ object ShopCatalog {
         if (fish.trophies > 0) conditionMult += (fish.trophies * 0.06f).coerceAtMost(0.18f)
         if (bonuses.hasLedDisplay) conditionMult += 0.05f
 
-        val repBonus = 1.0f + state.shopReputation * 0.0022f
-        val trustBonus = 1.0f + ((mem?.trust ?: 0) * 0.025f).coerceAtMost(0.18f)
+        val repBonus = 1.0f + state.shopReputation * 0.0016f
+        val trustBonus = 1.0f + ((mem?.trust ?: 0) * 0.022f).coerceAtMost(0.16f)
         val matchBoost = if (isPreferred) 1.12f else 0.94f
         val trendDef = getMarketTrendDef(state.marketTrend)
         val trendMatch = trendDef.matchFn(fish, grade, rarity)
@@ -493,23 +493,20 @@ object ShopCatalog {
             grade == "B" -> 0.48f
             else -> 0.20f
         }
-        val minRoom = when (grade) {
-            "C" -> 4
-            "B" -> 7
-            else -> 12
-        }
-
         val (mMin, mMax) = profile.priceMult
         val midMult = (mMin + mMax) * 0.5f
         val ceilingMult = mMax + profile.flexibility * gradeFlexScale * (if (isPreferred || profile.id == "hobbyist") 1.15f else 0.60f)
 
         val appraisedMid = maxOf(
-            35,
+            15,
             (basePrice * midMult * conditionMult * matchBoost * trendMult * bonuses.shopPriceBonusMult * repBonus).roundToInt()
         )
+        val minRoom = maxOf(3, (appraisedMid * 0.06f).roundToInt())
+        val rawMaxOffer = (basePrice * ceilingMult * maxOf(0.78f, conditionMult) * matchBoost * trendMult * bonuses.shopPriceBonusMult * repBonus * trustBonus).roundToInt()
+        val maxOfferCap = (basePrice * 2.25f).roundToInt()
         val maxOffer = maxOf(
             appraisedMid + minRoom,
-            (basePrice * ceilingMult * maxOf(0.78f, conditionMult) * matchBoost * trendMult * bonuses.shopPriceBonusMult * repBonus * trustBonus).roundToInt()
+            minOf(rawMaxOffer, maxOfferCap)
         )
 
         val dealsDone = mem?.dealsDone ?: 0
