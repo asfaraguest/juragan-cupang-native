@@ -94,6 +94,9 @@ import id.bict.juragancupang.ui.theme.CraftButton
 import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftPill
 import id.bict.juragancupang.ui.theme.CraftTone
+import id.bict.juragancupang.ui.theme.MythicAuraSpriteBackdrop
+import id.bict.juragancupang.ui.theme.OceanCircleMedallion
+import id.bict.juragancupang.ui.theme.OceanSegmentTab
 import id.bict.juragancupang.ui.theme.StudioColors
 import id.bict.juragancupang.ui.theme.StudioIcons
 import id.bict.juragancupang.ui.theme.WoodPlankBar
@@ -124,7 +127,7 @@ fun PauseOverlay(vm: GameViewModel) {
         ) {
             CompositionLocalProvider(LocalContentColor provides StudioColors.CatalogInk) {
                 WoodPlankBar(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("Studio Dijeda", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFFFF5E4))
+                    Text("Studio Dijeda", fontFamily = AveriaDisplayFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = StudioColors.Ink)
                     Box(modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(StudioColors.Honey).padding(horizontal = 8.dp, vertical = 2.dp)) {
                         Text("JEDA", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
                     }
@@ -227,20 +230,19 @@ fun ModalContainer(vm: GameViewModel) {
                     fontFamily = AveriaDisplayFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.5.sp,
-                    color = Color(0xFFFFF5E4),
+                    color = StudioColors.Ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
-                CraftButton(
-                    text = "",
-                    tone = CraftTone.WOOD,
-                    minHeight = 32.dp,
-                    contentPadding = PaddingValues(7.dp),
-                    leading = { StudioIcons.CloseX(Color(0xFFFFF5E4), 12.dp) }
+                OceanCircleMedallion(
+                    size = 34.dp,
+                    onClick = {
+                        vm.audio.playSfx("click")
+                        vm.closeModal()
+                    }
                 ) {
-                    vm.audio.playSfx("click")
-                    vm.closeModal()
+                    StudioIcons.CloseX(StudioColors.Ink, 13.dp)
                 }
             }
             Spacer(Modifier.height(9.dp))
@@ -387,8 +389,9 @@ private fun ShopModalBody(vm: GameViewModel) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(11.dp))
                 .background(StudioColors.CatalogSoft)
+                .border(1.dp, StudioColors.CatalogBorder.copy(alpha = 0.7f), RoundedCornerShape(11.dp))
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -401,32 +404,40 @@ private fun ShopModalBody(vm: GameViewModel) {
             )) {
                 val active = normalizedTab == id
                 val hasSickAlert = id == "MEDS" && totalSickFish > 0 && !active
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            when {
-                                active -> StudioColors.CatalogCard
-                                hasSickAlert -> Color(0xFF4A1822)
-                                else -> Color.Transparent
+                if (hasSickAlert) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0xFF4A1822))
+                            .border(1.dp, StudioColors.Coral, RoundedCornerShape(9.dp))
+                            .clickable {
+                                vm.audio.playSfx("click")
+                                vm.shopTab = id
                             }
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            lbl,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFFFFB4BE),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        .then(if (active || hasSickAlert) Modifier.border(1.dp, if (hasSickAlert) StudioColors.Coral else StudioColors.CatalogBorder, RoundedCornerShape(8.dp)) else Modifier)
-                        .clickable {
+                    }
+                } else {
+                    OceanSegmentTab(
+                        text = lbl,
+                        active = active,
+                        onClick = {
                             vm.audio.playSfx("click")
                             vm.shopTab = id
-                        }
-                        .padding(vertical = 7.dp, horizontal = 3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        lbl,
-                        fontSize = 10.5.sp,
-                        fontWeight = if (active || hasSickAlert) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = if (hasSickAlert) Color(0xFFFFB4BE) else if (active) StudioColors.CatalogInk else StudioColors.CatalogMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        },
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.5.sp
                     )
                 }
             }
@@ -439,7 +450,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF143A26))
+                    .background(Color(0xFF0B3B3A))
                     .border(1.dp, StudioColors.Leaf, RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -458,31 +469,21 @@ private fun ShopModalBody(vm: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(11.dp))
                     .background(StudioColors.CatalogSoft)
+                    .border(1.dp, StudioColors.CatalogBorder.copy(alpha = 0.65f), RoundedCornerShape(11.dp))
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 for ((af, lbl) in availOptions) {
                     val sel = vm.shopAvailFilter == af
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(if (sel) StudioColors.Leaf else Color.Transparent)
-                            .clickable { vm.shopAvailFilter = af }
-                            .padding(vertical = 6.dp, horizontal = 3.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            lbl,
-                            fontSize = 10.5.sp,
-                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (sel) Color.White else StudioColors.CatalogMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    OceanSegmentTab(
+                        text = lbl,
+                        active = sel,
+                        onClick = { vm.shopAvailFilter = af },
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.5.sp
+                    )
                 }
             }
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -491,12 +492,24 @@ private fun ShopModalBody(vm: GameViewModel) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (sel) StudioColors.Honey else StudioColors.CatalogCard)
-                            .border(1.dp, if (sel) StudioColors.HoneyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
+                            .background(
+                                if (sel) Brush.verticalGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent))
+                                else Brush.verticalGradient(listOf(Color(0xCC0A2E52), Color(0xEB041528)))
+                            )
+                            .border(
+                                1.1.dp,
+                                if (sel) Color(0xFFE0F2FE) else StudioColors.CatalogBorder,
+                                RoundedCornerShape(999.dp)
+                            )
                             .clickable { vm.shopGroupFilter = g.id }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
-                        Text(g.label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogInk)
+                        Text(
+                            g.label,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (sel) StudioColors.WoodDark else StudioColors.CatalogInk
+                        )
                     }
                 }
                 for ((rf, lbl) in listOf("RARE_PLUS" to "Rare+", "EPIC_PLUS" to "Epic+", "LEGENDARY" to "Legendary")) {
@@ -504,12 +517,19 @@ private fun ShopModalBody(vm: GameViewModel) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (sel) StudioColors.Sky else StudioColors.CatalogCard)
-                            .border(1.dp, if (sel) StudioColors.SkyDark else StudioColors.CatalogBorder, RoundedCornerShape(999.dp))
+                            .background(
+                                if (sel) Brush.verticalGradient(listOf(StudioColors.Sky, StudioColors.SkyDark))
+                                else Brush.verticalGradient(listOf(Color(0xCC0A2E52), Color(0xEB041528)))
+                            )
+                            .border(
+                                1.1.dp,
+                                if (sel) StudioColors.CyanIce else StudioColors.CatalogBorder,
+                                RoundedCornerShape(999.dp)
+                            )
                             .clickable { vm.shopRarityFilter = if (sel) "ALL" else rf }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
-                        Text(lbl, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else StudioColors.CatalogInk)
+                        Text(lbl, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = if (sel) Color.White else StudioColors.CatalogInk)
                     }
                 }
             }
@@ -731,7 +751,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(5.dp))
-                                                    .background(Color(0xFF143A26))
+                                                    .background(Color(0xFF0B3B3A))
                                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                                             ) {
                                                 Text("Punya $ownedCnt", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF86EFAC))
@@ -961,6 +981,12 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                                 modifier = Modifier.size(60.dp).clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot))),
                                 contentAlignment = Alignment.Center
                             ) {
+                                MythicAuraSpriteBackdrop(
+                                    mutationId = mv.id,
+                                    loadAsset = vm::getAssetImageBitmap,
+                                    alpha = if (found) 0.95f else 0.28f,
+                                    animated = found
+                                )
                                 if (mutatedImg != null) {
                                     Image(
                                         bitmap = mutatedImg,
@@ -1227,7 +1253,7 @@ private fun AppraisalModalBody(vm: GameViewModel) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (elig.eligible) Color(0xFF143A26) else StudioColors.CatalogCard)
+                        .background(if (elig.eligible) Color(0xFF0B3B3A) else StudioColors.CatalogCard)
                         .border(1.dp, if (elig.eligible) StudioColors.Leaf else StudioColors.CatalogBorder, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
@@ -1245,7 +1271,7 @@ private fun AppraisalModalBody(vm: GameViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF143A26))
+                .background(Color(0xFF0B3B3A))
                 .border(1.5.dp, StudioColors.Leaf, RoundedCornerShape(10.dp))
                 .padding(10.dp)
         ) {
@@ -1544,7 +1570,7 @@ private fun ContestParticipantJarCard(
         entry.isPlayer -> StudioColors.Leaf
         else -> StudioColors.CatalogBorder
     }
-    val cardBg = if (entry.isPlayer) Color(0xFF1B2E22) else StudioColors.CatalogCard
+    val cardBg = if (entry.isPlayer) Color(0xFF0B3554) else StudioColors.CatalogCard
     val textCol = if (entry.isPlayer) StudioColors.Ink else StudioColors.CatalogInk
     val mutedCol = if (entry.isPlayer) StudioColors.CatalogBorder else StudioColors.CatalogMuted
     val fishBmp = if (playerFish != null) {
@@ -1616,6 +1642,10 @@ private fun ContestParticipantJarCard(
                     .border(1.dp, StudioColors.BrassSoft, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
+                MythicAuraSpriteBackdrop(
+                    mutationId = playerFish?.mutationId,
+                    loadAsset = vm::getAssetImageBitmap
+                )
                 if (fishBmp != null) {
                     Image(
                         bitmap = fishBmp,
@@ -1771,6 +1801,7 @@ private fun QuickPairModalBody(vm: GameViewModel) {
                 CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot)))) {
+                            MythicAuraSpriteBackdrop(mutationId = f.mutationId, loadAsset = vm::getAssetImageBitmap)
                             if (imgBmp != null) Image(bitmap = imgBmp, contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -1812,6 +1843,7 @@ private fun BreedingPredictModalBody(vm: GameViewModel) {
                 CraftCard(modifier = Modifier.weight(1f), bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(7.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot)))) {
+                            MythicAuraSpriteBackdrop(mutationId = parent.mutationId, loadAsset = vm::getAssetImageBitmap)
                             if (bmp != null) Image(bitmap = bmp, contentDescription = parent.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -1880,6 +1912,7 @@ private fun StockEtalaseModalBody(vm: GameViewModel) {
                 CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(StudioColors.JarLightTop, StudioColors.JarLightBot)))) {
+                            MythicAuraSpriteBackdrop(mutationId = f.mutationId, loadAsset = vm::getAssetImageBitmap)
                             if (imgBmp != null) Image(bitmap = imgBmp, contentDescription = f.name, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                         }
                         Column(modifier = Modifier.weight(1f)) {

@@ -240,20 +240,11 @@ object SpriteMutator {
         out.setPixels(dst, 0, w, 0, 0, w, h)
         if (fish.mutationId?.startsWith("mythic_") == true) {
             val c = Canvas(out)
-            val (trimColor, auraColor) = when (fish.mutationId) {
-                "mythic_leviathan" -> Color.argb(185, 34, 211, 238) to Color.argb(115, 6, 182, 212)
-                "mythic_celestial" -> Color.argb(200, 250, 204, 21) to Color.argb(120, 186, 230, 253)
-                else -> Color.argb(190, 245, 158, 11) to Color.argb(120, 192, 132, 252)
+            val trimColor = when (fish.mutationId) {
+                "mythic_leviathan" -> Color.argb(185, 34, 211, 238)
+                "mythic_celestial" -> Color.argb(200, 250, 204, 21)
+                else -> Color.argb(190, 245, 158, 11)
             }
-            val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    w * 0.50f, h * 0.48f, w * 0.42f,
-                    intArrayOf(Color.TRANSPARENT, auraColor, Color.TRANSPARENT),
-                    floatArrayOf(0.42f, 0.76f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), auraPaint)
 
             // Procedural royal armor plate chevrons on torso & opercle
             val platePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

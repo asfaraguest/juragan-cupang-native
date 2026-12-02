@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -97,9 +98,12 @@ import id.bict.juragancupang.ui.theme.CraftButton
 import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftPill
 import id.bict.juragancupang.ui.theme.CraftTone
+import id.bict.juragancupang.ui.theme.MythicAuraSpriteBackdrop
+import id.bict.juragancupang.ui.theme.OceanCircleMedallion
 import id.bict.juragancupang.ui.theme.StatBar
 import id.bict.juragancupang.ui.theme.StudioColors
 import id.bict.juragancupang.ui.theme.StudioIcons
+import id.bict.juragancupang.ui.theme.drawOceanMedallionBezel
 import id.bict.juragancupang.ui.theme.parseHexColor
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -356,11 +360,14 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .background(
-                    Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x99051F3B)))
+                    Brush.verticalGradient(listOf(Color(0x9C0D4170), Color(0xB8041428)))
                 )
+                .drawBehind {
+                    drawOceanMedallionBezel(cornerRadiusPx = 22.dp.toPx(), accentColor = StudioColors.CyanIce, showGlints = false)
+                }
                 .border(
                     1.2.dp,
-                    Brush.verticalGradient(listOf(StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
+                    Brush.verticalGradient(listOf(StudioColors.GlassBorderBright, StudioColors.OceanAccent)),
                     RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -389,19 +396,11 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Brush.radialGradient(listOf(StudioColors.JarLightTop, StudioColors.GlassDeep)))
-                            .border(1.6.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
-                            .padding(3.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    OceanCircleMedallion(size = 38.dp) {
                         if (avatarBmp != null) {
-                            Image(bitmap = avatarBmp, contentDescription = "Avatar", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            Image(bitmap = avatarBmp, contentDescription = "Avatar", modifier = Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
                         } else {
-                            StudioIcons.Fish(StudioColors.Sky, 18.dp)
+                            StudioIcons.Fish(StudioColors.CyanIce, 18.dp)
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -462,35 +461,25 @@ private fun TopCabinetDock(vm: GameViewModel) {
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(StudioColors.CabinetBot)
-                            .border(1.1.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
-                            .clickable {
-                                vm.audio.playSfx("click")
-                                vm.pauseGame()
-                            },
-                        contentAlignment = Alignment.Center
+                    OceanCircleMedallion(
+                        size = 36.dp,
+                        onClick = {
+                            vm.audio.playSfx("click")
+                            vm.pauseGame()
+                        }
                     ) {
                         StudioIcons.Pause(StudioColors.Ink, 14.dp)
                     }
 
                     if (!isSoliter) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(StudioColors.CabinetBot)
-                                .border(1.1.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
-                                .clickable {
-                                    vm.audio.playSfx("click")
-                                    vm.activePopover = ActivePopover.NONE
-                                    vm.inspVisible = false
-                                    vm.hudHidden = true
-                                },
-                            contentAlignment = Alignment.Center
+                        OceanCircleMedallion(
+                            size = 36.dp,
+                            onClick = {
+                                vm.audio.playSfx("click")
+                                vm.activePopover = ActivePopover.NONE
+                                vm.inspVisible = false
+                                vm.hudHidden = true
+                            }
                         ) {
                             StudioIcons.Eye(StudioColors.Ink, 14.dp)
                         }
@@ -619,14 +608,7 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                             contentScale = ContentScale.Fit
                         )
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(Color(0x8C0E467A), Color(0x9E062445))))
-                                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.GlassBorder)), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        OceanCircleMedallion(size = 42.dp) {
                             icon()
                         }
                     }
@@ -660,11 +642,11 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                     color = StudioColors.Ink,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .widthIn(min = 46.dp)
+                        .widthIn(min = 48.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(StudioColors.GlassDeep.copy(alpha = 0.86f))
-                        .border(0.9.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright)), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0xCC0B3866), Color(0xEB041428))))
+                        .border(1.dp, Brush.verticalGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
         }
@@ -912,13 +894,13 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                 fontFamily = AveriaDisplayFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,
-                color = Color(0xFFFFF5E4),
+                color = StudioColors.Ink,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (hasDivider) Color(0xFF14532D) else StudioColors.CabinetBot)
+                    .background(if (hasDivider) Color(0xFF0B3B3A) else StudioColors.CabinetBot)
                     .border(1.dp, if (hasDivider) StudioColors.Leaf else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
                     .clickable(enabled = !hasDivider) {
                         vm.shopTab = "ITEMS"
@@ -936,7 +918,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (hasHeater) Color(0xFF452A0A) else StudioColors.CabinetBot)
+                    .background(if (hasHeater) Color(0xFF0E3E66) else StudioColors.CabinetBot)
                     .border(1.dp, if (hasHeater) StudioColors.Honey else StudioColors.BrassSoft, RoundedCornerShape(999.dp))
                     .clickable(enabled = !hasHeater) {
                         vm.shopTab = "ITEMS"
@@ -948,7 +930,7 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                     if (hasHeater) "${String.format("%.1f", solTemp)}°C Heater" else "${String.format("%.1f", solTemp)}°C (+Heater)",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (hasHeater) StudioColors.Honey else Color(0xFFD6C4A9),
+                    color = if (hasHeater) StudioColors.Honey else StudioColors.CatalogMuted,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
@@ -1006,7 +988,8 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                                 AnimatedSoliterFishContent(
                                     fish = f,
                                     imgBmp = imgBmp,
-                                    slotIdx = slotIdx
+                                    slotIdx = slotIdx,
+                                    loadAsset = vm::getAssetImageBitmap
                                 )
                                 f.disease?.let {
                                     Box(
@@ -1125,7 +1108,8 @@ private fun SoliterRackGrid(vm: GameViewModel) {
 private fun AnimatedSoliterFishContent(
     fish: FishEntity,
     imgBmp: androidx.compose.ui.graphics.ImageBitmap?,
-    slotIdx: Int
+    slotIdx: Int,
+    loadAsset: (String) -> androidx.compose.ui.graphics.ImageBitmap?
 ) {
     val isSick = fish.disease != null
     val isFlaring = fish.isFlaring || fish.aiState == "FLARING"
@@ -1200,6 +1184,11 @@ private fun AnimatedSoliterFishContent(
             )
         }
     }
+
+    MythicAuraSpriteBackdrop(
+        mutationId = fish.mutationId,
+        loadAsset = loadAsset
+    )
 
     if (imgBmp != null) {
         Image(
@@ -1332,6 +1321,11 @@ private fun InspectorPanel(
                 )
                 .border(1.5.dp, if (fish.disease != null) StudioColors.Coral else StudioColors.Sky.copy(alpha = 0.78f), RoundedCornerShape(12.dp))
         ) {
+            MythicAuraSpriteBackdrop(
+                mutationId = fish.mutationId,
+                loadAsset = vm::getAssetImageBitmap
+            )
+
             if (imgBmp != null) {
                 Image(bitmap = imgBmp, contentDescription = fish.name, modifier = Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
             }
@@ -1516,7 +1510,7 @@ private fun InspectorPanel(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (hf.ok) Color(0xFF143A26) else Color(0xFF4A1822))
+                                    .background(if (hf.ok) Color(0xFF0B3B3A) else Color(0xFF4A1822))
                                     .border(1.dp, if (hf.ok) StudioColors.Leaf else StudioColors.Coral, RoundedCornerShape(6.dp))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
@@ -1814,7 +1808,7 @@ private fun KiosVnOverlay(
                             }
                         }
                         if (cust.trendMatch) {
-                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF143A26)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF0B3B3A)).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                 Text("Tren Pasar!", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF86EFAC))
                             }
                         }
@@ -2018,9 +2012,12 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(dockShape)
-                .background(Brush.verticalGradient(listOf(Color(0xBA09345E), Color(0xE004182E))))
+                .background(Brush.verticalGradient(listOf(Color(0xCC0B3866), Color(0xEA041428))))
+                .drawBehind {
+                    drawOceanMedallionBezel(cornerRadiusPx = 18.dp.toPx(), accentColor = StudioColors.CyanIce, showGlints = false)
+                }
                 .border(
-                    1.1.dp,
+                    1.2.dp,
                     Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
                     dockShape
                 )
@@ -2227,14 +2224,9 @@ private fun PopoverMenuOverlay(vm: GameViewModel, modifier: Modifier = Modifier)
                         fontSize = 15.sp,
                         color = StudioColors.Ink
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(StudioColors.CabinetBot)
-                            .border(1.dp, StudioColors.BrassSoft, CircleShape)
-                            .clickable { vm.activePopover = ActivePopover.NONE },
-                        contentAlignment = Alignment.Center
+                    OceanCircleMedallion(
+                        size = 28.dp,
+                        onClick = { vm.activePopover = ActivePopover.NONE }
                     ) {
                         StudioIcons.CloseX(StudioColors.Ink, 11.dp)
                     }

@@ -43,6 +43,7 @@ import id.bict.juragancupang.ui.theme.AveriaDisplayFont
 import id.bict.juragancupang.ui.theme.CraftButton
 import id.bict.juragancupang.ui.theme.CraftCard
 import id.bict.juragancupang.ui.theme.CraftTone
+import id.bict.juragancupang.ui.theme.OceanCircleMedallion
 import id.bict.juragancupang.ui.theme.StudioColors
 import id.bict.juragancupang.ui.theme.StudioIcons
 
@@ -51,9 +52,6 @@ fun MainMenuScreen(vm: GameViewModel) {
     val _tick = vm.uiTick
     val st = vm.state
     val mascotBmp = remember { vm.getAssetImageBitmap("game/ui/mascot_crowntail_abyssal_alien.png") }
-    val badgeAbyssal = remember { vm.getAssetImageBitmap("game/ui/menu_badge_abyssal.png") }
-    val badgeCelestial = remember { vm.getAssetImageBitmap("game/ui/menu_badge_celestial.png") }
-    val badgeKronos = remember { vm.getAssetImageBitmap("game/ui/menu_badge_kronos.png") }
 
     val lvl = GameSimulation.getJuraganLevel(st)
     val hasProgress = st.xp > 0 || st.fishes.size > 4 || st.tutorialDone
@@ -82,20 +80,12 @@ fun MainMenuScreen(vm: GameViewModel) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0x8022BCE0), Color(0xD90A2033))))
-                    .border(1.8.dp, Brush.linearGradient(listOf(StudioColors.CyanIce, StudioColors.OceanAccent)), CircleShape)
-                    .padding(6.dp),
-                contentAlignment = Alignment.Center
-            ) {
+            OceanCircleMedallion(size = 62.dp) {
                 if (mascotBmp != null) {
                     Image(
                         bitmap = mascotBmp,
                         contentDescription = "Betta Studio 3D",
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(7.dp),
                         contentScale = ContentScale.Fit
                     )
                 }
@@ -118,46 +108,43 @@ fun MainMenuScreen(vm: GameViewModel) {
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1.5f), blurRadius = 4f))
                 )
-                if (badgeAbyssal != null && badgeCelestial != null && badgeKronos != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(bitmap = badgeAbyssal, contentDescription = "Abyssal", modifier = Modifier.height(21.dp), contentScale = ContentScale.Fit)
-                        Image(bitmap = badgeCelestial, contentDescription = "Celestial", modifier = Modifier.height(21.dp), contentScale = ContentScale.Fit)
-                        Image(bitmap = badgeKronos, contentDescription = "Kronos", modifier = Modifier.height(21.dp), contentScale = ContentScale.Fit)
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        for ((mFish, mBmp) in mythicThumbs) {
-                            val badgeCol = when (mFish.mutationId) {
-                                "mythic_leviathan" -> Color(0xFF22D3EE)
-                                "mythic_celestial" -> Color(0xFFFACC15)
-                                else -> Color(0xFFC084FC)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(Color(0x88081C2E))
-                                    .border(1.dp, badgeCol.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (mBmp != null) {
-                                    Image(bitmap = mBmp, contentDescription = mFish.name, modifier = Modifier.size(16.dp), contentScale = ContentScale.Fit)
-                                }
-                                Text(
-                                    text = when (mFish.mutationId) {
-                                        "mythic_leviathan" -> "Abyssal"
-                                        "mythic_celestial" -> "Celestial"
-                                        else -> "Kronos"
-                                    },
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = badgeCol
+                val mythicBadges = listOf(
+                    Triple("Abyssal", Color(0xFF22D3EE), "mythic_leviathan"),
+                    Triple("Celestial", Color(0xFFFACC15), "mythic_celestial"),
+                    Triple("Kronos", Color(0xFFC084FC), "mythic_obsidian")
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    for ((bLabel, accentCol, mutId) in mythicBadges) {
+                        val thumb = mythicThumbs.firstOrNull { it.first.mutationId == mutId }?.second
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.verticalGradient(listOf(Color(0xCC0E4578), Color(0xEB041428))))
+                                .border(1.1.dp, Brush.verticalGradient(listOf(StudioColors.CyanIce, accentCol.copy(alpha = 0.8f))), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (thumb != null) {
+                                Image(bitmap = thumb, contentDescription = bLabel, modifier = Modifier.size(15.dp), contentScale = ContentScale.Fit)
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(accentCol)
+                                        .border(1.dp, Color.White, CircleShape)
                                 )
                             }
+                            Text(
+                                text = bLabel,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = StudioColors.Ink
+                            )
                         }
                     }
                 }

@@ -1,8 +1,14 @@
 package id.bict.juragancupang.ui.theme
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,15 +16,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -34,10 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -207,9 +221,28 @@ fun CraftButton(
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
                 .drawBehind {
-                    drawLine(Color(0x3DFFFFFF), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+                    val cr = 10.dp.toPx()
+                    val inset = 2.dp.toPx()
+                    // Inner abyssal groove matching Deep Ocean Medallion rim
+                    drawRoundRect(
+                        color = Color(0x66031326),
+                        topLeft = Offset(inset, inset),
+                        size = Size((size.width - inset * 2f).coerceAtLeast(1f), (size.height - inset * 2f).coerceAtLeast(1f)),
+                        cornerRadius = CornerRadius((cr - 1.5.dp.toPx()).coerceAtLeast(2f)),
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    // Specular upper glass catchlight
+                    drawLine(
+                        Color(0x6BE0F2FE),
+                        Offset(cr * 0.65f, 1.dp.toPx()),
+                        Offset(size.width - cr * 0.65f, 1.dp.toPx()),
+                        strokeWidth = 1.2.dp.toPx()
+                    )
+                    if (enabled) {
+                        drawOceanStarGlint(Offset(cr * 0.72f, 3.5.dp.toPx()), armLen = 3.2.dp.toPx(), alpha = 0.78f)
+                    }
                 }
-                .border(1.dp, borderCol, shape)
+                .border(1.1.dp, Brush.verticalGradient(listOf(Color(0xD9E0F2FE), borderCol)), shape)
                 .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
                 .padding(contentPadding),
             contentAlignment = Alignment.Center
@@ -245,21 +278,21 @@ fun CraftCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val frostRim = Brush.verticalGradient(listOf(Color(0xCCECFEFF), borderColor.copy(alpha = 0.72f)))
+    val frostRim = Brush.verticalGradient(listOf(Color(0xDDE0F2FE), Color(0xAA38BDF8), borderColor.copy(alpha = 0.85f)))
     Box(
         modifier = modifier
             .clip(shape)
             .background(bgColor),
         propagateMinConstraints = true
     ) {
-        // Internal blurred deep ocean-blue mist diffusion layer (keeps foreground text/icons crisp)
+        // Midnight Abyssal Sapphire core glow + mist diffusion (keeps text/icons crisp)
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .blur(24.dp)
+                .blur(20.dp)
                 .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x4238BDF8), Color(0x180284C7), Color(0x2E075985))
+                    Brush.radialGradient(
+                        listOf(Color(0x4D0D4170), Color(0x28082D52), Color(0x38041428))
                     )
                 )
         )
@@ -268,17 +301,284 @@ fun CraftCard(
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x2CE0F2FE), Color(0x0A38BDF8), Color(0x1C041A33))
+                        listOf(Color(0x30E0F2FE), Color(0x140D4170), Color(0x33041428))
                     )
                 )
-                .border(1.1.dp, frostRim, shape)
+                .drawBehind {
+                    drawOceanMedallionBezel(
+                        cornerRadiusPx = cornerRadius.toPx(),
+                        accentColor = borderColor,
+                        showGlints = true
+                    )
+                }
+                .border(1.15.dp, frostRim, shape)
                 .padding(contentPadding),
             content = content
         )
     }
 }
 
-/** Frosted Sea Glass Header Bar used for Modal Headers. */
+private fun DrawScope.drawOceanStarGlint(center: Offset, armLen: Float, alpha: Float = 0.92f) {
+    if (armLen <= 0.5f) return
+    val coreW = armLen * 0.24f
+    val starPath = Path().apply {
+        moveTo(center.x, center.y - armLen)
+        lineTo(center.x + coreW, center.y - coreW)
+        lineTo(center.x + armLen, center.y)
+        lineTo(center.x + coreW, center.y + coreW)
+        lineTo(center.x, center.y + armLen)
+        lineTo(center.x - coreW, center.y + coreW)
+        lineTo(center.x - armLen, center.y)
+        lineTo(center.x - coreW, center.y - coreW)
+        close()
+    }
+    drawCircle(Color(0xFF7DD3FC).copy(alpha = alpha * 0.35f), radius = armLen * 0.72f, center = center)
+    drawPath(starPath, Color.White.copy(alpha = alpha))
+}
+
+fun DrawScope.drawOceanMedallionBezel(
+    cornerRadiusPx: Float,
+    accentColor: Color = Color(0xFF7DD3FC),
+    showGlints: Boolean = true
+) {
+    val w = size.width
+    val h = size.height
+    if (w <= 4f || h <= 4f) return
+    val inset = 2.2.dp.toPx()
+    val innerCr = (cornerRadiusPx - 2.dp.toPx()).coerceAtLeast(2f)
+    // Inner dark abyssal groove between outer cyan bevel & sapphire core
+    drawRoundRect(
+        color = Color(0x88031326),
+        topLeft = Offset(inset, inset),
+        size = Size((w - inset * 2f).coerceAtLeast(1f), (h - inset * 2f).coerceAtLeast(1f)),
+        cornerRadius = CornerRadius(innerCr),
+        style = Stroke(width = 1.1.dp.toPx())
+    )
+    // Subtle inner aqua caustic rim highlight
+    drawLine(
+        color = accentColor.copy(alpha = 0.28f),
+        start = Offset(cornerRadiusPx.coerceAtLeast(8.dp.toPx()), 1.4.dp.toPx()),
+        end = Offset((w - cornerRadiusPx.coerceAtLeast(8.dp.toPx())).coerceAtLeast(0f), 1.4.dp.toPx()),
+        strokeWidth = 1.dp.toPx()
+    )
+    if (showGlints && w >= 42f && h >= 28f) {
+        val off = (cornerRadiusPx * 0.42f).coerceIn(5.dp.toPx(), 10.dp.toPx())
+        drawOceanStarGlint(Offset(off, off), armLen = 3.8.dp.toPx(), alpha = 0.85f)
+        drawOceanStarGlint(Offset(w - off, h - off), armLen = 3.2.dp.toPx(), alpha = 0.68f)
+    }
+}
+
+@Composable
+fun OceanCircleMedallion(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    accentColor: Color = StudioColors.CyanIce,
+    innerBg: Color? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (onClick != null && pressed) 0.93f else 1f,
+        animationSpec = tween(durationMillis = 45),
+        label = "medallionScale"
+    )
+    val clickMod = if (onClick != null) {
+        Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+    } else Modifier
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .clip(CircleShape)
+            .then(clickMod),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val r = minOf(this.size.width, this.size.height) * 0.5f
+            if (r <= 2f) return@Canvas
+            val strokeOuter = (r * 0.13f).coerceIn(1.6.dp.toPx(), 3.2.dp.toPx())
+            val strokeGroove = (r * 0.08f).coerceIn(1.dp.toPx(), 2.dp.toPx())
+            val coreR = (r - strokeOuter - strokeGroove * 0.7f).coerceAtLeast(2f)
+
+            // 1. Midnight Abyssal Sapphire Radial Core
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        innerBg ?: Color(0xFF0E4B80),
+                        Color(0xFF072B50),
+                        Color(0xFF041428)
+                    ),
+                    center = Offset(center.x, center.y - r * 0.14f),
+                    radius = r
+                ),
+                radius = coreR,
+                center = center
+            )
+
+            // 2. Subtle water caustic highlight arc inside top hemisphere
+            drawArc(
+                color = Color(0x3DBAE6FD),
+                startAngle = 205f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(center.x - coreR * 0.78f, center.y - coreR * 0.78f),
+                size = Size(coreR * 1.56f, coreR * 1.56f),
+                style = Stroke(width = 1.1.dp.toPx())
+            )
+
+            // 3. Dark abyssal groove separating sapphire core & outer metallic rim
+            drawCircle(
+                color = Color(0xEB031326),
+                radius = coreR + strokeGroove * 0.5f,
+                center = center,
+                style = Stroke(width = strokeGroove)
+            )
+
+            // 4. Outer luminous ice-cyan metallic bezel
+            drawCircle(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0xFFF0F9FF), accentColor, Color(0xFF0284C7), Color(0xFF075985))
+                ),
+                radius = r - strokeOuter * 0.5f,
+                center = center,
+                style = Stroke(width = strokeOuter)
+            )
+
+            // 5. Corner specular star glints (top-left & bottom-right)
+            val diag = r * 0.67f
+            drawOceanStarGlint(Offset(center.x - diag, center.y - diag), armLen = (r * 0.22f).coerceIn(2.6.dp.toPx(), 5.dp.toPx()), alpha = 0.94f)
+            drawOceanStarGlint(Offset(center.x + diag, center.y + diag), armLen = (r * 0.16f).coerceIn(2.dp.toPx(), 4.dp.toPx()), alpha = 0.76f)
+        }
+        content()
+    }
+}
+
+@Composable
+fun OceanSegmentTab(
+    text: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 11.5.sp,
+    activeAccentTop: Color = StudioColors.CyanIce,
+    activeAccentBot: Color = StudioColors.OceanAccent,
+    activeFg: Color = StudioColors.WoodDark
+) {
+    val shape = RoundedCornerShape(9.dp)
+    Box(
+        modifier = modifier
+            .height(34.dp)
+            .clip(shape)
+            .background(
+                if (active) Brush.verticalGradient(listOf(activeAccentTop, activeAccentBot))
+                else Brush.verticalGradient(listOf(Color(0xCC061C34), Color(0xE6041426)))
+            )
+            .drawBehind {
+                if (active) {
+                    drawLine(
+                        Color(0x88FFFFFF),
+                        Offset(6.dp.toPx(), 1.dp.toPx()),
+                        Offset(size.width - 6.dp.toPx(), 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+            }
+            .border(
+                width = if (active) 1.2.dp else 1.dp,
+                brush = if (active) {
+                    Brush.verticalGradient(listOf(Color(0xFFF0F9FF), Color(0xCC7DD3FC)))
+                } else {
+                    Brush.verticalGradient(listOf(Color(0x557DD3FC), Color(0x2838BDF8)))
+                },
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = fontSize,
+            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = if (active) activeFg else StudioColors.CatalogMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Deep Ocean Medallion Header Bar used for Modal Headers. */
+fun mythicAuraElementKey(mutationId: String?): String? = when (mutationId) {
+    "mythic_leviathan" -> "abyssal"
+    "mythic_celestial" -> "celestial"
+    "mythic_obsidian" -> "kronos"
+    else -> null
+}
+
+@Composable
+fun MythicAuraSpriteBackdrop(
+    mutationId: String?,
+    loadAsset: (String) -> androidx.compose.ui.graphics.ImageBitmap?,
+    modifier: Modifier = Modifier,
+    alpha: Float = 1f,
+    animated: Boolean = true
+) {
+    val elemKey = mythicAuraElementKey(mutationId) ?: return
+    val glowBmp = remember(elemKey) { loadAsset("game/aura/aura_${elemKey}_glow.png") }
+    val uniqueBmp = remember(elemKey) { loadAsset("game/aura/aura_${elemKey}_unique.png") }
+    val rotDeg = if (animated) {
+        val inf = rememberInfiniteTransition(label = "mythic_2d_$elemKey")
+        val deg by inf.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 10000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "mythic_2d_rot"
+        )
+        deg
+    } else 0f
+
+    androidx.compose.foundation.Canvas(modifier = modifier.fillMaxSize()) {
+        val cw = size.width
+        val ch = size.height
+        if (cw <= 1f || ch <= 1f) return@Canvas
+        val minDim = minOf(cw, ch)
+        if (glowBmp != null) {
+            val gW = (minDim * 1.18f).toInt().coerceAtLeast(1)
+            val gH = ((gW * glowBmp.height) / glowBmp.width.coerceAtLeast(1)).coerceAtLeast(1)
+            val gx = ((cw - gW) * 0.5f).toInt()
+            val gy = ((ch - gH) * 0.5f).toInt()
+            drawImage(
+                image = glowBmp,
+                dstOffset = androidx.compose.ui.unit.IntOffset(gx, gy),
+                dstSize = androidx.compose.ui.unit.IntSize(gW, gH),
+                alpha = (0.72f * alpha).coerceIn(0f, 1f)
+            )
+        }
+        if (uniqueBmp != null) {
+            val uScale = minDim * 0.92f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
+            val uW = (uniqueBmp.width * uScale).toInt().coerceAtLeast(1)
+            val uH = (uniqueBmp.height * uScale).toInt().coerceAtLeast(1)
+            val ux = ((cw - uW) * 0.5f).toInt()
+            val uy = ((ch - uH) * 0.5f).toInt()
+            drawContext.canvas.save()
+            drawContext.transform.rotate(rotDeg, pivot = center)
+            drawImage(
+                image = uniqueBmp,
+                dstOffset = androidx.compose.ui.unit.IntOffset(ux, uy),
+                dstSize = androidx.compose.ui.unit.IntSize(uW, uH),
+                alpha = (0.58f * alpha).coerceIn(0f, 1f)
+            )
+            drawContext.canvas.restore()
+        }
+    }
+}
+
 @Composable
 fun WoodPlankBar(
     modifier: Modifier = Modifier,
@@ -291,11 +591,16 @@ fun WoodPlankBar(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0x9E195D70), Color(0xAD0D3B4A))))
+            .background(Brush.verticalGradient(listOf(Color(0xE60E4578), Color(0xF0051F3B))))
             .drawBehind {
-                drawLine(Color(0x55FFFFFF), Offset(0f, 1.dp.toPx()), Offset(size.width, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+                drawOceanMedallionBezel(
+                    cornerRadiusPx = cornerRadius.toPx(),
+                    accentColor = StudioColors.CyanIce,
+                    showGlints = true
+                )
+                drawLine(Color(0x70E0F2FE), Offset(10.dp.toPx(), 1.dp.toPx()), Offset(size.width - 10.dp.toPx(), 1.dp.toPx()), strokeWidth = 1.2.dp.toPx())
             }
-            .border(1.1.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), Color(0x665EEAD4))), shape)
+            .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), Color(0x9938BDF8), Color(0x880284C7))), shape)
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -317,13 +622,21 @@ fun CraftPill(
             .clip(RoundedCornerShape(999.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(bgColor.copy(alpha = (bgColor.alpha * 0.92f).coerceIn(0.35f, 0.85f)), bgColor)
+                    listOf(bgColor.copy(alpha = (bgColor.alpha * 0.96f).coerceIn(0.45f, 0.92f)), Color(0xD904182E))
                 )
             )
             .drawBehind {
-                drawLine(Color(0x45FFFFFF), Offset(size.width * 0.15f, 1.dp.toPx()), Offset(size.width * 0.85f, 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+                val inset = 2.dp.toPx()
+                drawRoundRect(
+                    color = Color(0x73031326),
+                    topLeft = Offset(inset, inset),
+                    size = Size((size.width - inset * 2f).coerceAtLeast(1f), (size.height - inset * 2f).coerceAtLeast(1f)),
+                    cornerRadius = CornerRadius(size.height * 0.5f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawLine(Color(0x66E0F2FE), Offset(size.width * 0.14f, 1.dp.toPx()), Offset(size.width * 0.86f, 1.dp.toPx()), strokeWidth = 1.1.dp.toPx())
             }
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0xCCECFEFF), borderColor)), RoundedCornerShape(999.dp))
+            .border(1.1.dp, Brush.verticalGradient(listOf(Color(0xE0E0F2FE), borderColor)), RoundedCornerShape(999.dp))
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -343,8 +656,8 @@ fun StatBar(
     val pct by animateFloatAsState(targetValue = (value / maxVal).coerceIn(0f, 1f), animationSpec = tween(durationMillis = 110), label = "statPct")
     val labelCol = if (lightSurface) StudioColors.CatalogMuted else StudioColors.Muted
     val valCol = if (lightSurface) StudioColors.CatalogInk else StudioColors.Ink
-    val trackCol = if (lightSurface) Color(0xFFD7E3E1) else Color(0xFF071620)
-    val trackBorder = if (lightSurface) Color(0xFFBCCDC9) else Color(0x3885C7D9)
+    val trackCol = Color(0xFF041524)
+    val trackBorder = Color(0x667DD3FC)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
