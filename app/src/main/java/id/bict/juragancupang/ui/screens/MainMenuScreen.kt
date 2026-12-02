@@ -50,6 +50,7 @@ import id.bict.juragancupang.ui.theme.AveriaDisplayFont
 import id.bict.juragancupang.ui.theme.CraftButton
 import id.bict.juragancupang.ui.theme.CraftTone
 import id.bict.juragancupang.ui.theme.OceanCircleMedallion
+import id.bict.juragancupang.ui.theme.OceanMedallionActionButton
 import id.bict.juragancupang.ui.theme.StudioColors
 import id.bict.juragancupang.ui.theme.StudioIcons
 import id.bict.juragancupang.ui.theme.drawOceanMedallionBezel
@@ -73,18 +74,100 @@ fun MainMenuScreen(vm: GameViewModel) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color.Transparent, Color.Transparent, Color(0x66041424), Color(0xB8030F1C))
+                    listOf(Color(0x9E051624), Color.Transparent, Color.Transparent, Color(0xBA030F1C))
                 )
             )
     ) {
-        // Keeps top & center 3D aquarium 100% open; Start CTA hovers above the bottom-docked panel
+        // 1. Restored Top Brand Crest (keeps center 3D aquarium clear for live Mythic mascots)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OceanCircleMedallion(size = 60.dp) {
+                if (mascotBmp != null) {
+                    Image(
+                        bitmap = mascotBmp,
+                        contentDescription = "Betta Studio 3D",
+                        modifier = Modifier.fillMaxSize().padding(7.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    "Betta Studio 3D",
+                    style = TextStyle(
+                        fontFamily = AveriaDisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        color = StudioColors.Ink,
+                        shadow = Shadow(Color(0xD9030D14), offset = Offset(0f, 3f), blurRadius = 8f)
+                    )
+                )
+                Text(
+                    "Aquarium Simulator · Genetika · Kontes IBCA",
+                    fontSize = 12.sp,
+                    color = StudioColors.CatalogMuted,
+                    fontWeight = FontWeight.SemiBold,
+                    style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1.5f), blurRadius = 4f))
+                )
+                val mythicBadges = listOf(
+                    Triple("Abyssal", Color(0xFF22D3EE), "mythic_leviathan"),
+                    Triple("Celestial", Color(0xFFFACC15), "mythic_celestial"),
+                    Triple("Kronos", Color(0xFFC084FC), "mythic_obsidian")
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    for ((bLabel, accentCol, mutId) in mythicBadges) {
+                        val thumb = mythicThumbs.firstOrNull { it.first.mutationId == mutId }?.second
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.verticalGradient(listOf(Color(0xCC0E4578), Color(0xEB041428))))
+                                .border(1.1.dp, Brush.verticalGradient(listOf(StudioColors.CyanIce, accentCol.copy(alpha = 0.8f))), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (thumb != null) {
+                                Image(bitmap = thumb, contentDescription = bLabel, modifier = Modifier.size(15.dp), contentScale = ContentScale.Fit)
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(accentCol)
+                                        .border(1.dp, Color.White, CircleShape)
+                                )
+                            }
+                            Text(
+                                text = bLabel,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = StudioColors.Ink
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Bottom Area: Hero Play Medallion CTA above + Flush Bottom-Docked Console
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. Standalone Hero Start Button (floating above the bottom dock)
+            // Standalone Play button styled with the exact 4 in-game side icons Deep Ocean Medallion language
             Box(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -95,14 +178,16 @@ fun MainMenuScreen(vm: GameViewModel) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                CraftButton(
+                OceanMedallionActionButton(
                     text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
-                    tone = CraftTone.HONEY,
-                    fontSize = 15.5.sp,
-                    minHeight = 52.dp,
-                    contentPadding = PaddingValues(vertical = 13.dp, horizontal = 24.dp),
-                    modifier = Modifier.widthIn(min = 240.dp, max = 330.dp).fillMaxWidth(),
-                    leading = { StudioIcons.Play(CraftTone.HONEY.fg, 18.dp) },
+                    modifier = Modifier.widthIn(min = 245.dp, max = 330.dp).fillMaxWidth(),
+                    minHeight = 54.dp,
+                    fontSize = 16.sp,
+                    leading = {
+                        OceanCircleMedallion(size = 32.dp) {
+                            StudioIcons.Play(StudioColors.CyanIce, 15.dp)
+                        }
+                    },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.enterGame()
@@ -110,7 +195,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 )
             }
 
-            // 2. Everything else cleanly docked at the bottom edge (Deep Ocean Medallion Dock)
+            // Flush Bottom-Docked Stats + Navigation Console
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -147,127 +232,41 @@ fun MainMenuScreen(vm: GameViewModel) {
                         modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Compact Docked Brand + Stats Row
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xD9051729))
+                                .border(1.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright)), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OceanCircleMedallion(size = 44.dp) {
-                                if (mascotBmp != null) {
-                                    Image(
-                                        bitmap = mascotBmp,
-                                        contentDescription = "Betta Studio 3D",
-                                        modifier = Modifier.fillMaxSize().padding(5.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StudioIcons.Trophy(StudioColors.Honey, 14.dp)
+                                Text("Lv.$lvl Juragan", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
                             }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    StudioIcons.Coin(StudioColors.Honey, 13.dp)
                                     Text(
-                                        "Betta Studio 3D",
-                                        style = TextStyle(
-                                            fontFamily = AveriaDisplayFont,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 19.sp,
-                                            color = StudioColors.Ink,
-                                            shadow = Shadow(Color(0xD9030D14), offset = Offset(0f, 2f), blurRadius = 5f)
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp)
-                                    )
-                                    Row(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(Color(0xCC041426))
-                                            .border(1.dp, StudioColors.GlassBorder.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
-                                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        StudioIcons.Trophy(StudioColors.Honey, 12.dp)
-                                        Text(
-                                            "Lv.$lvl",
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = StudioColors.Ink
-                                        )
-                                        StudioIcons.Coin(StudioColors.Honey, 12.dp)
-                                        Text(
-                                            if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.compact(st.coins),
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = StudioColors.CyanIce,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val mythicBadges = listOf(
-                                        Triple("Abyssal", Color(0xFF22D3EE), "mythic_leviathan"),
-                                        Triple("Celestial", Color(0xFFFACC15), "mythic_celestial"),
-                                        Triple("Kronos", Color(0xFFC084FC), "mythic_obsidian")
-                                    )
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        for ((bLabel, accentCol, mutId) in mythicBadges) {
-                                            val thumb = mythicThumbs.firstOrNull { it.first.mutationId == mutId }?.second
-                                            Row(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(Color(0xBF051C36))
-                                                    .border(0.9.dp, accentCol.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                if (thumb != null) {
-                                                    Image(bitmap = thumb, contentDescription = bLabel, modifier = Modifier.size(12.dp), contentScale = ContentScale.Fit)
-                                                } else {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(6.dp)
-                                                            .clip(CircleShape)
-                                                            .background(accentCol)
-                                                    )
-                                                }
-                                                Text(
-                                                    text = bLabel,
-                                                    fontSize = 8.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = StudioColors.Ink
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = StudioColors.CatalogMuted,
+                                        if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = StudioColors.CyanIce,
                                         style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                 }
+                                Text(
+                                    "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = StudioColors.CatalogMuted,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
+                                )
                             }
                         }
 
-                        // Docked Utility Buttons Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
