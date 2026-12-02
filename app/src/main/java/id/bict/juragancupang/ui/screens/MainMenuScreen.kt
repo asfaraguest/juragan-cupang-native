@@ -114,7 +114,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 Text(
                     "Aquarium Simulator · Genetika · Kontes IBCA",
                     fontSize = 12.sp,
-                    color = Color(0xFFEBD9BC),
+                    color = StudioColors.CatalogMuted,
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1.5f), blurRadius = 4f))
                 )
@@ -192,7 +192,7 @@ fun MainMenuScreen(vm: GameViewModel) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StudioIcons.Trophy(StudioColors.Honey, 15.dp)
-                    Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFF4E0))
+                    Text("Lv.$lvl Juragan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -209,7 +209,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                         "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFD6C4A9),
+                        color = StudioColors.CatalogMuted,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
@@ -224,7 +224,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 minHeight = 52.dp,
                 contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                leading = { StudioIcons.Play(Color(0xFF261603), 18.dp) },
+                leading = { StudioIcons.Play(CraftTone.HONEY.fg, 18.dp) },
                 onClick = {
                     vm.audio.playSfx("click")
                     vm.enterGame()
@@ -240,10 +240,11 @@ fun MainMenuScreen(vm: GameViewModel) {
                 CraftButton(
                     text = "Koleksi (${st.unlockedSpecies.size})",
                     tone = CraftTone.WOOD,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     minHeight = 44.dp,
-                    modifier = Modifier.weight(1.2f),
-                    leading = { StudioIcons.Fish(StudioColors.Sky, 15.dp) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1.15f),
+                    leading = { StudioIcons.Fish(StudioColors.Sky, 14.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.openModal(ActiveModal.ENCYCLOPEDIA)
@@ -252,9 +253,11 @@ fun MainMenuScreen(vm: GameViewModel) {
                 CraftButton(
                     text = "Pengaturan",
                     tone = CraftTone.WOOD,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     minHeight = 44.dp,
-                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1.1f),
+                    leading = { StudioIcons.Settings(StudioColors.Sky, 14.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.openModal(ActiveModal.SETTINGS)
@@ -263,8 +266,9 @@ fun MainMenuScreen(vm: GameViewModel) {
                 CraftButton(
                     text = "Baru",
                     tone = CraftTone.WOOD,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     minHeight = 44.dp,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier.weight(0.75f),
                     onClick = {
                         vm.audio.playSfx("click")

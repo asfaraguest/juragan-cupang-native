@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -77,6 +78,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -329,7 +331,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
         "soliter_rack" -> "Rak Soliter"
         "breeding_tank" -> "Kolam Breeding"
         "sell_tank" -> "Kios Etalase"
-        else -> "Tank Utama"
+        else -> "Tank Aquascape"
     }
     val avatarBmp = vm.selectedFish()?.let { vm.getFishImageBitmap(it) }
         ?: vm.getAssetImageBitmap("game/bettas/splendens_halfmoon.png")
@@ -402,19 +404,21 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             StudioIcons.Fish(StudioColors.Sky, 18.dp)
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             "Betta Studio 3D",
                             fontFamily = AveriaDisplayFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.5.sp,
+                            lineHeight = 16.sp,
                             color = StudioColors.Ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             roomLabel,
-                            fontSize = 9.5.sp,
+                            fontSize = 10.5.sp,
+                            lineHeight = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = StudioColors.Sky,
                             maxLines = 1,
@@ -432,7 +436,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                         borderColor = StudioColors.Honey.copy(alpha = 0.7f),
                         minHeight = 32.dp
                     ) {
-                        StudioIcons.Coin(StudioColors.Honey, 13.dp)
+                        StudioIcons.Coin(StudioColors.Honey, 14.dp)
                         Text(
                             coinsTxt,
                             fontSize = 11.5.sp,
@@ -448,18 +452,19 @@ private fun TopCabinetDock(vm: GameViewModel) {
                         borderColor = if (repLow) StudioColors.Coral else StudioColors.GlassBorderBright,
                         minHeight = 32.dp
                     ) {
+                        StudioIcons.Star(if (repLow) StudioColors.Coral else StudioColors.Honey, 12.dp)
                         Text(
-                            "★ ${st.shopReputation}",
+                            "${st.shopReputation}",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (repLow) Color(0xFFFFB4BE) else StudioColors.Honey,
+                            color = if (repLow) Color(0xFFFFB4BE) else StudioColors.Ink,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(StudioColors.CabinetBot)
                             .border(1.dp, StudioColors.GlassBorderBright, CircleShape)
@@ -469,13 +474,13 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        StudioIcons.Pause(StudioColors.Ink, 13.dp)
+                        StudioIcons.Pause(StudioColors.Ink, 14.dp)
                     }
 
                     if (!isSoliter) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .background(StudioColors.CabinetBot)
                                 .border(1.dp, StudioColors.GlassBorderBright, CircleShape)
@@ -487,7 +492,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            StudioIcons.Eye(StudioColors.Ink, 13.dp)
+                            StudioIcons.Eye(StudioColors.Ink, 14.dp)
                         }
                     }
                 }
@@ -503,7 +508,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
             // Row 2 (Docked cleanly inside TopCabinetDock): Air %, Speed 1x, and Fish Inspect Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -516,10 +521,10 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
                         }
                     ) {
-                        StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 11.dp)
+                        StudioIcons.WaterDrop(if (wqLow) StudioColors.Coral else StudioColors.Sky, 12.dp)
                         Text(
                             "Air $wq%",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (wqLow) Color(0xFFFFB4BE) else StudioColors.Ink,
                             style = TextStyle(fontFeatureSettings = "tnum")
@@ -533,7 +538,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     ) {
                         Text(
                             "${st.speedMultiplier}x",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (st.speedMultiplier > 1) StudioColors.WoodDark else StudioColors.Ink,
                             style = TextStyle(fontFeatureSettings = "tnum")
@@ -541,17 +546,21 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     }
                 }
 
+                Spacer(Modifier.weight(1f))
+
                 if (activeFish != null && !vm.inspVisible) {
                     CraftPill(
                         bgColor = if (sickAny) Color(0xFF4A1822) else StudioColors.CabinetBot,
                         borderColor = if (sickAny) StudioColors.Coral else StudioColors.GlassBorderBright,
                         minHeight = 28.dp,
-                        modifier = Modifier.clickable { vm.selectFish(activeFish.id, openInspector = true) }
+                        modifier = Modifier
+                            .widthIn(max = 220.dp)
+                            .clickable { vm.selectFish(activeFish.id, openInspector = true) }
                     ) {
-                        StudioIcons.Fish(if (sickAny) StudioColors.Coral else StudioColors.Sky, 12.dp)
+                        StudioIcons.Fish(if (sickAny) StudioColors.Coral else Color(0xFFBAE6FD), 14.dp)
                         Text(
                             if (sickAny) "Cek Ikan (${fishesInTank.size}) · Sakit!" else "${activeFish.name} (${fishesInTank.size})",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (sickAny) Color(0xFFFFB4BE) else StudioColors.Ink,
                             maxLines = 1,
@@ -582,7 +591,7 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
     )
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items.forEachIndexed { idx, (label, icon, onClick) ->
@@ -591,26 +600,31 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.clickable {
-                    vm.audio.playSfx("click")
-                    onClick()
-                }
+                modifier = Modifier
+                    .widthIn(min = 52.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        vm.audio.playSfx("click")
+                        onClick()
+                    }
             ) {
-                Box {
-                            if (btnBmp != null) {
+                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    if (btnBmp != null) {
                         Image(
                             bitmap = btnBmp,
                             contentDescription = label,
-                            modifier = Modifier.size(50.dp),
+                            modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Fit
                         )
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .background(Brush.verticalGradient(listOf(Color(0x8C0E467A), Color(0x9E062445))))
-                                .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.Brass)), CircleShape),
+                                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.GlassBorder)), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             icon()
@@ -620,26 +634,37 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(16.dp)
+                                .offset(x = 2.dp, y = (-2).dp)
+                                .size(17.dp)
                                 .clip(CircleShape)
                                 .background(StudioColors.Coral)
                                 .border(1.dp, Color.White, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("$missionBadge", fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            Text(
+                                "$missionBadge",
+                                fontSize = 9.sp,
+                                lineHeight = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
                 Text(
                     label,
-                    fontSize = 9.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = StudioColors.Ink,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
+                        .widthIn(min = 48.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xB3061A2B))
-                        .border(0.8.dp, Color(0x66D4AF6A), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                        .background(StudioColors.GlassDeep.copy(alpha = 0.86f))
+                        .border(0.9.dp, StudioColors.GlassBorder.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
                 )
             }
         }
@@ -1911,7 +1936,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                 .clip(RoundedCornerShape(999.dp))
                 .background(Brush.verticalGradient(listOf(Color(0x8C0B3A69), Color(0x9E051E3B))))
                 .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), StudioColors.GlassBorder)), RoundedCornerShape(999.dp))
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1924,35 +1949,46 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     hasAlert -> StudioColors.Honey
                     else -> StudioColors.Ink
                 }
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 32.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (active) StudioColors.Honey else Color(0x330E2A42))
-                        .clickable {
-                            vm.audio.playSfx("click")
-                            vm.switchTank(tid)
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 32.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) StudioColors.Honey else Color(0x330E2A42))
+                            .clickable {
+                                vm.audio.playSfx("click")
+                                vm.switchTank(tid)
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        when (tid) {
+                            "soliter_rack" -> StudioIcons.Jar(tint, 12.dp)
+                            "display_tank" -> StudioIcons.Tank(tint, 12.dp)
+                            "breeding_tank" -> StudioIcons.Heart(tint, 12.dp)
+                            else -> StudioIcons.KiosTag(tint, 12.dp)
                         }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    when (tid) {
-                        "soliter_rack" -> StudioIcons.Jar(tint, 12.dp)
-                        "display_tank" -> StudioIcons.Tank(tint, 12.dp)
-                        "breeding_tank" -> StudioIcons.Heart(tint, 12.dp)
-                        else -> StudioIcons.KiosTag(tint, 12.dp)
+                        Text(
+                            "$name ($count)",
+                            fontSize = 10.5.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = if (active || hasAlert) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = tint,
+                            maxLines = 1,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
                     }
-                    Text(
-                        "$name ($count)",
-                        fontSize = 11.sp,
-                        fontWeight = if (active || hasAlert) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = tint,
-                        maxLines = 1,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
                     if (hasAlert) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(StudioColors.Coral))
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-2).dp, y = 2.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(StudioColors.Coral)
+                                .border(0.8.dp, Color.White, CircleShape)
+                        )
                     }
                 }
             }
@@ -1980,8 +2016,8 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DockTabButton(
@@ -1989,7 +2025,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     active = vm.activePopover == ActivePopover.FOOD,
                     alert = lowFood,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.Feed(if (lowFood) StudioColors.Coral else StudioColors.Sky, 21.dp) },
+                    icon = { StudioIcons.Feed(if (lowFood) StudioColors.Coral else StudioColors.Sky, 20.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.FOOD) ActivePopover.NONE else ActivePopover.FOOD
@@ -2000,7 +2036,7 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     active = vm.activePopover == ActivePopover.WATER_CARE,
                     alert = waterNeedsCare,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.WaterDrop(if (waterNeedsCare) StudioColors.Coral else StudioColors.Sky, 21.dp) },
+                    icon = { StudioIcons.WaterDrop(if (waterNeedsCare) StudioColors.Coral else StudioColors.Sky, 20.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.WATER_CARE) ActivePopover.NONE else ActivePopover.WATER_CARE
@@ -2010,33 +2046,37 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                 // Center Elevated Glowing Active Room Tile (ocean glass + metallic gold rim accent)
                 Column(
                     modifier = Modifier
-                        .weight(1.2f)
-                        .defaultMinSize(minHeight = 56.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .weight(1.18f)
+                        .defaultMinSize(minHeight = 50.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFF2274A5), Color(0xFF0E3958))))
-                        .border(1.7.dp, Brush.verticalGradient(listOf(Color(0xFFE8C57B), StudioColors.Sky)), RoundedCornerShape(16.dp))
+                        .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFFE8C57B), StudioColors.Sky)), RoundedCornerShape(14.dp))
                         .clickable {
                             vm.audio.playSfx("click")
                             val nextIdx = (rooms.indexOfFirst { it.first == st.activeTankId } + 1) % rooms.size
                             vm.switchTank(rooms[nextIdx].first)
                         }
-                        .padding(vertical = 7.dp, horizontal = 4.dp),
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    when (activeRoom.first) {
-                        "soliter_rack" -> StudioIcons.Jar(StudioColors.Honey, 21.dp)
-                        "breeding_tank" -> StudioIcons.Heart(StudioColors.Honey, 21.dp)
-                        "sell_tank" -> StudioIcons.KiosTag(StudioColors.Honey, 21.dp)
-                        else -> StudioIcons.Tank(StudioColors.Honey, 21.dp)
+                    Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                        when (activeRoom.first) {
+                            "soliter_rack" -> StudioIcons.Jar(StudioColors.Honey, 20.dp)
+                            "breeding_tank" -> StudioIcons.Heart(StudioColors.Honey, 20.dp)
+                            "sell_tank" -> StudioIcons.KiosTag(StudioColors.Honey, 20.dp)
+                            else -> StudioIcons.Tank(StudioColors.Honey, 20.dp)
+                        }
                     }
                     Text(
                         "${activeRoom.second} (${activeRoom.third})",
                         fontSize = 10.5.sp,
+                        lineHeight = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = StudioColors.Ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
@@ -2045,18 +2085,18 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     label = "Habitat",
                     active = false,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.Compass(StudioColors.Leaf, 21.dp) },
+                    icon = { StudioIcons.Compass(StudioColors.Sky, 20.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.openExpeditionMap()
                     }
                 )
                 DockTabButton(
-                    label = if (missionBadge > 0) "Studio ($missionBadge)" else "Studio",
+                    label = "Studio",
                     active = vm.activePopover == ActivePopover.FEATURES,
-                    alert = missionBadge > 0,
+                    badgeCount = missionBadge,
                     modifier = Modifier.weight(1f),
-                    icon = { StudioIcons.MenuGrid(StudioColors.Ink, 21.dp) },
+                    icon = { StudioIcons.MenuGrid(StudioColors.Ink, 20.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.activePopover = if (vm.activePopover == ActivePopover.FEATURES) ActivePopover.NONE else ActivePopover.FEATURES
@@ -2072,6 +2112,7 @@ private fun DockTabButton(
     label: String,
     active: Boolean,
     alert: Boolean = false,
+    badgeCount: Int = 0,
     isHero: Boolean = false,
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
@@ -2084,38 +2125,63 @@ private fun DockTabButton(
         else -> StudioColors.Ink
     }
 
-    Box(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 44.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (active) Color(0x4438BDF8) else Color.Transparent)
-                .clickable(onClick = onClick)
-                .padding(vertical = 4.dp, horizontal = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (active) Color(0x4438BDF8) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 5.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             icon()
-            Text(
-                label,
-                fontSize = 9.5.sp,
-                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = textCol,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 5.dp, y = (-2).dp)
+                        .defaultMinSize(minWidth = 15.dp)
+                        .height(15.dp)
+                        .clip(CircleShape)
+                        .background(StudioColors.Coral)
+                        .border(1.dp, Color.White, CircleShape)
+                        .padding(horizontal = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "$badgeCount",
+                        fontSize = 8.5.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else if (alert) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-1).dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(StudioColors.Coral)
+                        .border(0.8.dp, Color.White, CircleShape)
+                )
+            }
         }
-        if (alert) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 10.dp)
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(StudioColors.Coral)
-            )
-        }
+        Text(
+            label,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = textCol,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = TextStyle(fontFeatureSettings = "tnum")
+        )
     }
 }
 

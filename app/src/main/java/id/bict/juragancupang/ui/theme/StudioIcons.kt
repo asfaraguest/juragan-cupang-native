@@ -28,20 +28,32 @@ object StudioIcons {
 
     @Composable
     fun Coin(color: Color = StudioColors.Honey, size: Dp = 17.dp) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .background(color.copy(alpha = 0.22f), RoundedCornerShape(4.dp))
-                .border(1.dp, color, RoundedCornerShape(4.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Rp",
-                color = Color(0xFFE0F7FF),
-                fontSize = (size.value * 0.48f).coerceAtLeast(7f).sp,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = (size.value * 0.52f).coerceAtLeast(8f).sp
-            )
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val c = Offset(w * 0.50f, h * 0.50f)
+            drawCircle(color.copy(alpha = 0.24f), radius = w * 0.43f, center = c)
+            drawCircle(color, radius = w * 0.43f, center = c, style = Stroke(width = w * 0.11f))
+            drawCircle(color.copy(alpha = 0.65f), radius = w * 0.26f, center = c, style = Stroke(width = w * 0.07f))
+            drawLine(color, Offset(w * 0.50f, h * 0.34f), Offset(w * 0.50f, h * 0.66f), strokeWidth = w * 0.11f, cap = StrokeCap.Round)
+        }
+    }
+
+    @Composable
+    fun Star(color: Color = StudioColors.Honey, size: Dp = 14.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val cx = w * 0.50f; val cy = h * 0.52f
+            val rOut = w * 0.44f; val rIn = w * 0.19f
+            val p = Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) rOut else rIn
+                val ang = Math.toRadians(-90.0 + i * 36.0)
+                val px = cx + (kotlin.math.cos(ang) * r).toFloat()
+                val py = cy + (kotlin.math.sin(ang) * r).toFloat()
+                if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
+            }
+            p.close()
+            drawPath(p, color)
         }
     }
 
@@ -236,9 +248,26 @@ object StudioIcons {
                 lineTo(w * 0.10f, h * 0.80f)
                 close()
             }
-            drawPath(tail, color.copy(alpha = 0.85f))
+            drawPath(tail, color.copy(alpha = 0.92f))
             drawPath(body, color)
-            drawCircle(Color(0xFF081923), radius = w * 0.055f, center = Offset(w * 0.72f, h * 0.46f))
+            drawCircle(Color(0xFF04182E), radius = w * 0.055f, center = Offset(w * 0.72f, h * 0.46f))
+        }
+    }
+
+    @Composable
+    fun Settings(color: Color = StudioColors.Ink, size: Dp = 15.dp) {
+        Canvas(modifier = Modifier.size(size)) {
+            val w = this.size.width; val h = this.size.height
+            val cx = w * 0.50f; val cy = h * 0.50f
+            drawCircle(color, radius = w * 0.25f, center = Offset(cx, cy), style = Stroke(width = w * 0.13f))
+            for (i in 0 until 6) {
+                val ang = Math.toRadians(i * 60.0)
+                val x1 = cx + (kotlin.math.cos(ang) * w * 0.30f).toFloat()
+                val y1 = cy + (kotlin.math.sin(ang) * h * 0.30f).toFloat()
+                val x2 = cx + (kotlin.math.cos(ang) * w * 0.43f).toFloat()
+                val y2 = cy + (kotlin.math.sin(ang) * h * 0.43f).toFloat()
+                drawLine(color, Offset(x1, y1), Offset(x2, y2), strokeWidth = w * 0.13f, cap = StrokeCap.Round)
+            }
         }
     }
 

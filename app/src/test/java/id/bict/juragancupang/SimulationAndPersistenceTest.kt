@@ -54,6 +54,37 @@ class SimulationAndPersistenceTest {
         assertTrue(res.count >= 4)
         val fry = st.fishes.filter { it.tankId == "breeding_tank" && it.stage == "FRY" }
         assertEquals(res.count, fry.size)
+        assertEquals("FRY_FREE_SWIM", st.tanks["breeding_tank"]!!.breedingPhase)
+
+        // Graduating all fry resets nestSize and breedingPhase when pair is incomplete or starting fresh
+        val grad = sim.graduateBreedingOffspring()
+        assertTrue(grad.ok)
+        assertEquals(0f, st.tanks["breeding_tank"]!!.nestSize, 0.01f)
+    }
+
+    @Test
+    fun `breeding nest is inactive by default and clears when pair is removed`() {
+        val st = GameSimulation.createNewState()
+        val sim = GameSimulation(st)
+        val bTank = st.tanks["breeding_tank"]!!
+        assertEquals("NONE", bTank.breedingPhase)
+        assertEquals(0f, bTank.nestSize, 0.01f)
+
+        val male = GameSimulation.makeFishFromSpecies("splendens_halfmoon", "bm", "Male", "MALE", "display_tank", 0)
+        val female = GameSimulation.makeFishFromSpecies("splendens_halfmoon", "bf", "Female", "FEMALE", "display_tank", 0)
+        st.fishes.addAll(listOf(male, female))
+
+        assertTrue(sim.moveFish(male, "breeding_tank").ok)
+        assertEquals("NONE", bTank.breedingPhase)
+        assertTrue(sim.moveFish(female, "breeding_tank").ok)
+        assertEquals("SEPARATED_CHIMNEY", bTank.breedingPhase)
+
+        sim.step(3f)
+        assertTrue(bTank.nestSize > 0f)
+
+        assertTrue(sim.moveFish(female, "display_tank").ok)
+        assertEquals("NONE", bTank.breedingPhase)
+        assertEquals(0f, bTank.nestSize, 0.01f)
     }
 
     @Test

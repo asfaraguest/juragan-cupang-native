@@ -449,7 +449,7 @@ class GameSimulation(initialState: GameState) {
             val tanks = linkedMapOf(
                 "soliter_rack" to TankModel("soliter_rack", capacity = 6, waterQuality = 92f, ketapang = 35f, temp = 27.2f, heater = true, breedingPhase = "NONE"),
                 "display_tank" to TankModel("display_tank", capacity = 8, waterQuality = 94f, ketapang = 28f, temp = 26.8f, heater = true, breedingPhase = "NONE"),
-                "breeding_tank" to TankModel("breeding_tank", capacity = 2, waterQuality = 90f, ketapang = 55f, temp = 28.0f, heater = true, breedingPhase = "SEPARATED_CHIMNEY"),
+                "breeding_tank" to TankModel("breeding_tank", capacity = 2, waterQuality = 90f, ketapang = 55f, temp = 28.0f, heater = true, breedingPhase = "NONE"),
                 "sell_tank" to TankModel("sell_tank", capacity = 6, waterQuality = 91f, ketapang = 20f, temp = 27.0f, heater = false, breedingPhase = "NONE")
             )
 
@@ -1169,6 +1169,7 @@ class GameSimulation(initialState: GameState) {
         val inDest = state.fishes.filter { it.tankId == destTankId }
         if (inDest.size >= tank.capacity) return ActionResult(false, "Kapasitas wadah tujuan penuh!")
 
+        val prevTankId = fish.tankId
         if (destTankId == "soliter_rack") {
             val s = findFreeSoliterSlot()
             if (s < 0) return ActionResult(false, "Semua ${tank.capacity} soliter terisi!")
@@ -1182,13 +1183,24 @@ class GameSimulation(initialState: GameState) {
             if (fish.stage == "SENIOR") return ActionResult(false, "Cupang Senior sudah pensiun pijah — regenerasi dengan F1.")
             if (fish.spawnCooldown > 0f) return ActionResult(false, "${fish.name} sedang pemulihan pasca pijah (${ceil(fish.spawnCooldown).toInt()} dtk).")
             if (inDest.any { it.sex == fish.sex }) return ActionResult(false, "Harus 1 Jantan + 1 Betina di Breeding!")
-            tank.breedingPhase = "SEPARATED_CHIMNEY"
+            val willHavePair = inDest.any { it.stage == "ADULT" && it.sex != fish.sex }
+            tank.breedingPhase = if (willHavePair) "SEPARATED_CHIMNEY" else "NONE"
             tank.phaseTimer = 0f
-            tank.nestSize = min(tank.nestSize, 20f)
+            tank.nestSize = if (willHavePair) min(tank.nestSize, 20f) else 0f
             tank.eggCount = 0
             tank.femalePulledSafely = false
         }
         fish.tankId = destTankId
+        if (prevTankId == "breeding_tank" && destTankId != "breeding_tank") {
+            state.tanks["breeding_tank"]?.let { bTank ->
+                val remAdults = state.fishes.count { it.tankId == "breeding_tank" && it.stage == "ADULT" }
+                val hasBrood = state.fishes.any { it.tankId == "breeding_tank" && (it.stage == "FRY" || it.stage == "JUVENILE") }
+                if (remAdults < 2 && !hasBrood && bTank.breedingPhase in setOf("SEPARATED_CHIMNEY", "READY_TO_RELEASE")) {
+                    bTank.breedingPhase = "NONE"
+                    bTank.nestSize = 0f
+                }
+            }
+        }
         return ActionResult(true, "${fish.name} dipindahkan.")
     }
 
@@ -1895,6 +1907,14 @@ class GameSimulation(initialState: GameState) {
             }
         }
         if (moved == 0) return ActionResult(false, "Soliter, Aquascape & Etalase penuh! Jual ikan dulu.")
+        state.tanks["breeding_tank"]?.let { bTank ->
+            val remAdults = state.fishes.count { it.tankId == "breeding_tank" && it.stage == "ADULT" }
+            val remBrood = state.fishes.any { it.tankId == "breeding_tank" && (it.stage == "FRY" || it.stage == "JUVENILE") }
+            if (!remBrood) {
+                bTank.nestSize = 0f
+                bTank.breedingPhase = if (remAdults == 2) "SEPARATED_CHIMNEY" else "NONE"
+            }
+        }
         return ActionResult(true, "Berhasil memindahkan $moved anakan ke Soliter/Aquascape/Etalase!", count = moved)
     }
 
@@ -2040,7 +2060,19 @@ class GameSimulation(initialState: GameState) {
         val bStrat = bMale?.let { getReproStrategy(it) } ?: "BUBBLE_NESTER"
         if (bTank != null) {
             bTank.breedingStrategy = bStrat
+            val bHasBrood = state.fishes.any { it.tankId == "breeding_tank" && (it.stage == "FRY" || it.stage == "JUVENILE") }
             when {
+                bAdults.size == 2 && bTank.breedingPhase == "NONE" -> {
+                    bTank.breedingPhase = "SEPARATED_CHIMNEY"
+                }
+                bAdults.size < 2 && bTank.breedingPhase in setOf("SEPARATED_CHIMNEY", "READY_TO_RELEASE") -> {
+                    bTank.breedingPhase = "NONE"
+                    bTank.nestSize = 0f
+                }
+                bTank.breedingPhase == "FRY_FREE_SWIM" && !bHasBrood -> {
+                    bTank.nestSize = 0f
+                    bTank.breedingPhase = if (bAdults.size == 2) "SEPARATED_CHIMNEY" else "NONE"
+                }
                 bAdults.size == 2 && bTank.breedingPhase == "SEPARATED_CHIMNEY" -> {
                     bTank.nestSize = min(100f, bTank.nestSize + 5.0f * bonuses.nestSpeedMult * simDt)
                     if (bTank.nestSize >= 65f) bTank.breedingPhase = "READY_TO_RELEASE"
