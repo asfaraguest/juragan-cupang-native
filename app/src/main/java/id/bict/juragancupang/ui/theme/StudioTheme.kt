@@ -549,7 +549,7 @@ fun MythicAuraSpriteBackdrop(
         if (cw <= 1f || ch <= 1f) return@Canvas
         val minDim = minOf(cw, ch)
         if (glowBmp != null) {
-            val gW = (minDim * 1.18f).toInt().coerceAtLeast(1)
+            val gW = (minDim * 1.04f).toInt().coerceAtLeast(1)
             val gH = ((gW * glowBmp.height) / glowBmp.width.coerceAtLeast(1)).coerceAtLeast(1)
             val gx = ((cw - gW) * 0.5f).toInt()
             val gy = ((ch - gH) * 0.5f).toInt()
@@ -557,11 +557,11 @@ fun MythicAuraSpriteBackdrop(
                 image = glowBmp,
                 dstOffset = androidx.compose.ui.unit.IntOffset(gx, gy),
                 dstSize = androidx.compose.ui.unit.IntSize(gW, gH),
-                alpha = (0.72f * alpha).coerceIn(0f, 1f)
+                alpha = (0.26f * alpha).coerceIn(0f, 1f)
             )
         }
         if (uniqueBmp != null) {
-            val uScale = minDim * 0.92f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
+            val uScale = minDim * 0.76f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
             val uW = (uniqueBmp.width * uScale).toInt().coerceAtLeast(1)
             val uH = (uniqueBmp.height * uScale).toInt().coerceAtLeast(1)
             val ux = ((cw - uW) * 0.5f).toInt()
@@ -572,7 +572,7 @@ fun MythicAuraSpriteBackdrop(
                 image = uniqueBmp,
                 dstOffset = androidx.compose.ui.unit.IntOffset(ux, uy),
                 dstSize = androidx.compose.ui.unit.IntSize(uW, uH),
-                alpha = (0.58f * alpha).coerceIn(0f, 1f)
+                alpha = (0.20f * alpha).coerceIn(0f, 1f)
             )
             drawContext.canvas.restore()
         }
