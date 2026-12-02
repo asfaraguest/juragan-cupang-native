@@ -199,22 +199,28 @@ void main() {
 
     vec3 H = normalize(L + V);
     float bodyMask = smoothstep(0.18, 0.62, vDepth);
-    float spec = smoothstep(0.86, 0.94, dot(N, H)) * mix(0.02, 0.07 + uIrid * 0.07, bodyMask);
+    float spec = smoothstep(0.84, 0.94, dot(N, H)) * mix(0.03, 0.11 + uIrid * 0.09, bodyMask);
 
     float ndv = max(0.0, dot(N, V));
-    float fres = pow(1.0 - ndv, 3.2);
-    float caustic = pow(sin(vUv.x * 14.0 + uTime * 1.8) * cos(vUv.y * 10.0 - uTime * 1.2) * 0.5 + 0.5, 5.0);
-    float sssFin = (1.0 - bodyMask) * 0.08 * (0.5 + 0.5 * abs(dot(N, L)));
+    float fres = pow(1.0 - ndv, 3.0);
+    float caustic = pow(sin(vWorldPos.x * 5.2 + uTime * 1.9 + sin(vWorldPos.z * 4.0 - uTime * 1.1)) * cos(vWorldPos.z * 4.8 - uTime * 1.4) * 0.5 + 0.5, 4.2);
+    float dorsalLight = smoothstep(-0.15, 0.75, N.y);
+    float sssFin = (1.0 - bodyMask) * (0.11 + 0.08 * max(0.0, dot(N, L)));
 
-    vec3 col = baseRgb * (0.80 + 0.22 * wrap + 0.10 * ndl + fill * 0.28 + sssFin);
+    vec3 col = baseRgb * (0.78 + 0.24 * wrap + 0.12 * ndl + fill * 0.30 + sssFin);
     float baseLuma = dot(col, vec3(0.299, 0.587, 0.114));
     float satBoost = mix(0.95, 1.32, clamp((uColorRichness - 0.65) / 0.70, 0.0, 1.0));
     col = clamp(mix(vec3(baseLuma), col, satBoost), 0.0, 1.0);
     col = mix(col, col * col * (3.0 - 2.0 * col), 0.16);
 
-    vec3 iridTint = mix(col, vec3(0.55, 0.90, 1.0), 0.34);
-    col += iridTint * (fres * (0.04 + uIrid * 0.06) * (0.4 + 0.6 * bodyMask));
-    col += vec3(1.0, 0.98, 0.92) * (spec + caustic * bodyMask * 0.03);
+    vec3 iridTint = mix(col, vec3(0.50, 0.92, 1.0), 0.38);
+    col += iridTint * (fres * (0.05 + uIrid * 0.08) * (0.45 + 0.55 * bodyMask));
+    vec3 causticCol = mix(vec3(0.72, 0.96, 1.0), vec3(1.0, 0.90, 0.62), uKetapang * 0.7);
+    col += vec3(1.0, 0.98, 0.94) * spec + causticCol * (caustic * dorsalLight * 0.065);
+
+    // Beer-Lambert underwater depth absorption
+    vec3 waterFog = mix(vec3(0.08, 0.30, 0.42), vec3(0.24, 0.20, 0.10), uKetapang);
+    col = mix(col, waterFog, clamp(uDepthTint * 0.65, 0.0, 0.28));
 
     if (vGillMask > 0.02) {
         float gillCrease = smoothstep(0.74, 0.70, vUv.x) * smoothstep(0.66, 0.72, vUv.x);
@@ -367,11 +373,13 @@ layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec2 aUv;
 layout(location = 2) in vec3 aNormal;
 uniform mat4 uMVP;
+uniform mat4 uModel;
 uniform mat3 uNormalMat;
 uniform vec2 uUvRepeat;
 uniform float uUvRotate;
 out vec2 vUv;
 out vec3 vNormal;
+out vec3 vWorldPos;
 void main() {
     vec2 uv = aUv;
     if (abs(uUvRotate) > 0.01) {
@@ -381,6 +389,7 @@ void main() {
     }
     vUv = uv * uUvRepeat;
     vNormal = normalize(uNormalMat * aNormal);
+    vWorldPos = (uModel * vec4(aPosition, 1.0)).xyz;
     gl_Position = uMVP * vec4(aPosition, 1.0);
 }
 """
@@ -392,8 +401,11 @@ uniform float uUseTex;
 uniform vec4 uColor;
 uniform float uAlphaTest;
 uniform float uLightBoost;
+uniform float uTime;
+uniform float uKetapang;
 in vec2 vUv;
 in vec3 vNormal;
+in vec3 vWorldPos;
 out vec4 fragColor;
 void main() {
     vec4 tex = uUseTex > 0.5 ? texture(uMap, vUv) : vec4(1.0);
@@ -402,8 +414,55 @@ void main() {
     vec3 N = normalize(vNormal);
     vec3 L = normalize(vec3(0.35, 0.85, 0.55));
     float ndl = abs(dot(N, L));
-    vec3 lit = (tex.rgb * uColor.rgb) * (0.58 + 0.48 * ndl + uLightBoost * 0.28);
+    float ao = mix(0.80, 1.0, smoothstep(-1.60, -1.02, vWorldPos.y));
+    vec3 lit = (tex.rgb * uColor.rgb) * (0.56 + 0.48 * ndl + uLightBoost * 0.28) * ao;
+
+    // Animated sun caustics projected onto upward-facing sand, rocks, wood, and leaves
+    float c1 = sin(vWorldPos.x * 4.4 + uTime * 1.35 + sin(vWorldPos.z * 3.2 - uTime * 0.85));
+    float c2 = cos(vWorldPos.z * 4.8 - uTime * 1.15 + cos(vWorldPos.x * 3.6 + uTime * 0.75));
+    float causticWeb = pow(clamp(1.0 - abs(c1 + c2) * 0.62, 0.0, 1.0), 4.0);
+    float upMask = smoothstep(-0.1, 0.85, N.y);
+    vec3 causticCol = mix(vec3(0.45, 0.90, 0.98), vec3(0.96, 0.84, 0.48), uKetapang * 0.75);
+    lit += causticCol * (causticWeb * upMask * 0.14);
+
+    // Balanced underwater Beer-Lambert depth fog
+    float depthFog = smoothstep(-0.25, -3.75, vWorldPos.z) * 0.42;
+    vec3 waterCol = mix(vec3(0.09, 0.34, 0.44), vec3(0.24, 0.20, 0.10), uKetapang);
+    lit = mix(lit, waterCol, depthFog);
+
     fragColor = vec4(lit, alpha);
+}
+"""
+
+    const val WATER_SURFACE_FRAG = """#version 300 es
+precision highp float;
+uniform float uTime;
+uniform float uKetapang;
+in vec2 vUv;
+out vec4 fragColor;
+void main() {
+    float wave1 = sin(vUv.x * 26.0 + uTime * 2.1 + sin(vUv.y * 12.0 - uTime * 1.4));
+    float wave2 = cos(vUv.x * 16.0 - uTime * 1.6 + vUv.y * 18.0);
+    float crest = pow(clamp((wave1 + wave2) * 0.25 + 0.5, 0.0, 1.0), 3.6);
+    float frontMeniscus = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.32, 0.95, vUv.y));
+    vec3 surfCol = mix(vec3(0.62, 0.94, 1.0), vec3(0.92, 0.84, 0.56), uKetapang * 0.65);
+    float alpha = (0.10 + crest * 0.24) * (0.45 + 0.55 * frontMeniscus);
+    fragColor = vec4(surfCol * (0.85 + crest * 0.45), alpha);
+}
+"""
+
+    const val GOD_RAY_FRAG = """#version 300 es
+precision highp float;
+uniform float uTime;
+uniform float uKetapang;
+in vec2 vUv;
+out vec4 fragColor;
+void main() {
+    float beam = sin(vUv.x * 3.14159);
+    float shimmer = 0.72 + 0.28 * sin(uTime * 1.15 + vUv.x * 6.0 - vUv.y * 2.5);
+    float vertFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.25, 1.0 - vUv.y);
+    vec3 rayCol = mix(vec3(0.54, 0.94, 1.0), vec3(0.96, 0.84, 0.48), uKetapang * 0.70);
+    fragColor = vec4(rayCol, pow(max(0.0, beam), 1.8) * vertFade * shimmer * 0.11);
 }
 """
 

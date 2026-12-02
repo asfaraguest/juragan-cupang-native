@@ -176,6 +176,10 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var causticProg = 0
     private var litPropProg = 0
     private var unlitProg = 0
+    private var waterSurfaceProg = 0
+    private var godRayProg = 0
+    private var currentElapsed = 0f
+    private var currentKetapang = 0f
 
     private val texIds = ConcurrentHashMap<String, Int>()
     private val loadedLinearTex = ConcurrentHashMap.newKeySet<String>()
@@ -195,6 +199,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private lateinit var mossTuftMesh: GpuMesh
     private lateinit var driftwoodBranches: List<GpuMesh>
     private lateinit var surfaceLineMesh: GpuMesh
+    private lateinit var waterSurfaceMesh: GpuMesh
+    private lateinit var godRayMesh: GpuMesh
     private lateinit var bubbleSphere: GpuMesh
     private lateinit var shadowCircle: GpuMesh
     private lateinit var haloPlane: GpuMesh
@@ -224,6 +230,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
     private val fgBokeh = List(14) {
         BubbleDot((Random.nextFloat() - 0.5f) * 4.2f, (Random.nextFloat() - 0.5f) * 2.2f, 1.65f + Random.nextFloat() * 0.75f, 0.18f + Random.nextFloat() * 0.28f, 0.6f + Random.nextFloat() * 1.1f)
+    }
+    private val midDust = List(28) {
+        BubbleDot((Random.nextFloat() - 0.5f) * 5.2f, -1.35f + Random.nextFloat() * 2.6f, -1.2f + Random.nextFloat() * 2.2f, 0.08f + Random.nextFloat() * 0.14f, 0.28f + Random.nextFloat() * 0.36f)
     }
     private val fxParticles = mutableListOf<FxParticle>()
     private val fishVisStates = ConcurrentHashMap<String, FishVisualState>()
@@ -333,6 +342,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         causticProg = ShaderBank.compileProgram(ShaderBank.SIMPLE_QUAD_VERT, ShaderBank.CAUSTIC_FRAG)
         litPropProg = ShaderBank.compileProgram(ShaderBank.LIT_PROP_VERT, ShaderBank.LIT_PROP_FRAG)
         unlitProg = ShaderBank.compileProgram(ShaderBank.SIMPLE_QUAD_VERT, ShaderBank.UNLIT_COLOR_FRAG)
+        waterSurfaceProg = ShaderBank.compileProgram(ShaderBank.SIMPLE_QUAD_VERT, ShaderBank.WATER_SURFACE_FRAG)
+        godRayProg = ShaderBank.compileProgram(ShaderBank.SIMPLE_QUAD_VERT, ShaderBank.GOD_RAY_FRAG)
 
         fallbackFishMesh = Fish25DMeshBuilder.buildFallbackData().toGpuMesh()
         backdropPlane = MeshPrimitives.createPlane(24f, 14f)
@@ -357,6 +368,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         )
 
         surfaceLineMesh = MeshPrimitives.createPlane(18f, 0.055f)
+        waterSurfaceMesh = MeshPrimitives.createPlane(18f, 3.8f)
+        godRayMesh = MeshPrimitives.createPlane(1.35f, 3.6f)
         bubbleSphere = MeshPrimitives.createSphere(0.030f, 8, 8)
         shadowCircle = MeshPrimitives.createCircle(0.32f, 18)
         haloPlane = MeshPrimitives.createPlane(1.42f, 1.06f)
@@ -548,6 +561,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         val snap = snapshot
         val ketapangNorm = (snap.ketapang / 100f).coerceIn(0f, 1f)
+        currentElapsed = elapsed
+        currentKetapang = ketapangNorm
         val isKiosk = snap.tankId == "sell_tank"
 
         val kioskSorted = if (isKiosk) snap.fishes.sortedBy { it.id } else emptyList()
@@ -657,6 +672,30 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             sandBedMesh.draw()
             GLES30.glDepthMask(true)
             GLES30.glDisable(GLES30.GL_BLEND)
+
+            // Volumetric God-Ray light shafts angling down from water surface
+            if (godRayProg != 0) {
+                GLES30.glEnable(GLES30.GL_BLEND)
+                GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE)
+                GLES30.glDepthMask(false)
+                GLES30.glUseProgram(godRayProg)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(godRayProg, "uTime"), elapsed)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(godRayProg, "uKetapang"), ketapangNorm)
+                for ((ri, rSpec) in listOf(
+                    floatArrayOf(-1.15f, 0.25f, -1.55f, -14f),
+                    floatArrayOf(0.15f, 0.28f, -1.25f, -12f),
+                    floatArrayOf(1.25f, 0.24f, -1.45f, -15f)
+                ).withIndex()) {
+                    GlMatrix.setIdentityM(modelMatrix, 0)
+                    GlMatrix.translateM(modelMatrix, 0, rSpec[0] + sin(elapsed * 0.28f + ri) * 0.14f, rSpec[1], rSpec[2])
+                    GlMatrix.rotateM(modelMatrix, 0, rSpec[3], 0f, 0f, 1f)
+                    GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+                    GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(godRayProg, "uMVP"), 1, false, mvpMatrix, 0)
+                    godRayMesh.draw()
+                }
+                GLES30.glDepthMask(true)
+                GLES30.glDisable(GLES30.GL_BLEND)
+            }
         }
 
         if (!isKiosk) {
@@ -1206,6 +1245,19 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     val mTex = ensureAssetTex(texPath)
                     if (mTex != 0) {
                         val isFrontGlass = actor.state == "SUCK_GLASS" || actor.state == "GLASS_EAT"
+                        if (!isFrontGlass) {
+                            val heightOffSand = (actor.y - (-1.45f)).coerceIn(0f, 1.4f)
+                            val shAlpha = (0.28f * (1f - heightOffSand * 0.55f)).coerceIn(0.06f, 0.28f)
+                            val shScale = baseSize * (1.25f + heightOffSand * 0.35f)
+                            drawUnlit(
+                                shadowCircle, 0,
+                                actor.x, -1.502f, actor.z,
+                                -90f, 0f, 0f,
+                                shScale * 1.35f, shScale * 0.72f, 1f,
+                                0.02f, 0.06f, 0.10f, shAlpha,
+                                additive = false
+                            )
+                        }
                         val baseSpriteSign = if (isFrontGlass || spriteFacesRight) 1f else -1f
                         val yaw = if (isFrontGlass) 0f else actor.turnYawDeg
                         drawUnlit(
@@ -1563,6 +1615,31 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             drawUnlit(bubbleSphere, 0, fx, fg.y, fg.z, 0f, 0f, 0f, fg.scale * 0.75f, fg.scale * 0.75f, fg.scale * 0.75f, 0.75f, 0.96f, 1.0f, 0.11f, false)
         }
 
+        if (!isKiosk) {
+            // Suspended micro-plankton / organic water motes drifting in current
+            for ((di, md) in midDust.withIndex()) {
+                md.x += sin(elapsed * 0.45f + di * 0.7f) * 0.0014f
+                md.y += md.speed * frameDt * 0.14f
+                if (md.y > 1.34f) md.y = -1.36f
+                if (md.x > 2.7f) md.x = -2.7f else if (md.x < -2.7f) md.x = 2.7f
+                val moteA = 0.08f + 0.07f * sin(elapsed * 1.9f + di * 1.3f)
+                drawUnlit(bubbleSphere, 0, md.x, md.y, md.z, 0f, 0f, 0f, md.scale, md.scale, md.scale, 0.78f, 0.95f, 1.0f, moteA.coerceIn(0.03f, 0.16f), false)
+            }
+
+            // 3D animated water surface meniscus
+            if (waterSurfaceProg != 0) {
+                GlMatrix.setIdentityM(modelMatrix, 0)
+                GlMatrix.translateM(modelMatrix, 0, 0f, 1.44f, -0.35f)
+                GlMatrix.rotateM(modelMatrix, 0, -88f, 1f, 0f, 0f)
+                GlMatrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+                GLES30.glUseProgram(waterSurfaceProg)
+                GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(waterSurfaceProg, "uMVP"), 1, false, mvpMatrix, 0)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(waterSurfaceProg, "uTime"), elapsed)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(waterSurfaceProg, "uKetapang"), ketapangNorm)
+                waterSurfaceMesh.draw()
+            }
+        }
+
         // Drain and step FX particles
         while (true) {
             val ev = pendingFx.poll() ?: break
@@ -1661,8 +1738,11 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES30.glUniform4f(GLES30.glGetUniformLocation(litPropProg, "uColor"), r, g, b, a)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(litPropProg, "uAlphaTest"), alphaTest)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(litPropProg, "uLightBoost"), lightBoost)
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(litPropProg, "uTime"), currentElapsed)
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(litPropProg, "uKetapang"), currentKetapang)
         GLES30.glUniform2f(GLES30.glGetUniformLocation(litPropProg, "uUvRepeat"), uvRepX, uvRepY)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(litPropProg, "uUvRotate"), uvRot)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(litPropProg, "uModel"), 1, false, modelMatrix, 0)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(litPropProg, "uMVP"), 1, false, mvpMatrix, 0)
         GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(litPropProg, "uNormalMat"), 1, false, normalMatrix, 0)
         mesh.draw()
