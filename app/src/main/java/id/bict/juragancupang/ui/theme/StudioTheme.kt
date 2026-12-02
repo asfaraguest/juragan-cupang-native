@@ -481,7 +481,7 @@ fun OceanMedallionActionButton(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xEB0E4172), Color(0xF5051D38))
+                    colors = listOf(Color(0xFFBAE6FD), Color(0xFF7DD3FC), Color(0xFF38BDF8))
                 )
             )
             .drawBehind {
@@ -491,26 +491,26 @@ fun OceanMedallionActionButton(
                 val inset = 2.dp.toPx()
                 val innerCr = 12.dp.toPx()
 
-                // Recessed abyssal groove inside clean cyan bezel
+                // Subtle abyssal inner hairline defining the Deep Ocean rim
                 drawRoundRect(
-                    color = Color(0x88031326),
+                    color = Color(0x3D031326),
                     topLeft = Offset(inset, inset),
                     size = Size((w - inset * 2f).coerceAtLeast(1f), (h - inset * 2f).coerceAtLeast(1f)),
                     cornerRadius = CornerRadius(innerCr),
                     style = Stroke(width = 1.dp.toPx())
                 )
-                // Soft top specular rim sheen
+                // Clean top edge specular glint
                 drawLine(
-                    color = Color(0x52E0F2FE),
-                    start = Offset(14.dp.toPx(), 1.2.dp.toPx()),
-                    end = Offset((w - 14.dp.toPx()).coerceAtLeast(14.dp.toPx()), 1.2.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
+                    color = Color(0xB3FFFFFF),
+                    start = Offset(16.dp.toPx(), 1.2.dp.toPx()),
+                    end = Offset((w - 16.dp.toPx()).coerceAtLeast(16.dp.toPx()), 1.2.dp.toPx()),
+                    strokeWidth = 1.1.dp.toPx()
                 )
             }
             .border(
                 width = 1.2.dp,
                 brush = Brush.verticalGradient(
-                    listOf(StudioColors.CyanIce, StudioColors.OceanAccent, Color(0xFF0369A1))
+                    listOf(Color(0xFFF0F9FF), StudioColors.OceanAccent, Color(0xFF0284C7))
                 ),
                 shape = shape
             )
@@ -525,9 +525,9 @@ fun OceanMedallionActionButton(
             if (leading != null) leading()
             Text(
                 text = text,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = fontSize,
-                color = StudioColors.Ink,
+                color = StudioColors.WoodDark,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
