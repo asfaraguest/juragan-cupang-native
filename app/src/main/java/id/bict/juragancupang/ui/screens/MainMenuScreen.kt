@@ -4,17 +4,17 @@ import id.bict.juragancupang.domain.model.CurrencyFmt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -47,8 +47,6 @@ import id.bict.juragancupang.domain.sim.GameSimulation
 import id.bict.juragancupang.ui.ActiveModal
 import id.bict.juragancupang.ui.GameViewModel
 import id.bict.juragancupang.ui.theme.AveriaDisplayFont
-import id.bict.juragancupang.ui.theme.CraftButton
-import id.bict.juragancupang.ui.theme.CraftTone
 import id.bict.juragancupang.ui.theme.OceanCircleMedallion
 import id.bict.juragancupang.ui.theme.OceanMedallionActionButton
 import id.bict.juragancupang.ui.theme.StudioColors
@@ -160,151 +158,160 @@ fun MainMenuScreen(vm: GameViewModel) {
             }
         }
 
-        // 2. Bottom Area: Hero Play Medallion CTA above + Flush Bottom-Docked Console
-        Column(
+        // 2. Unified Bottom-Docked Console following mobile UX hierarchy:
+        //    Quiet telemetry -> Quiet secondary icon-tabs -> Dominant primary CTA in prime thumb zone
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .clip(dockShape)
+                .background(Brush.verticalGradient(listOf(Color(0xD40B3866), Color(0xF2041428))))
+                .drawBehind {
+                    drawOceanMedallionBezel(
+                        cornerRadiusPx = 20.dp.toPx(),
+                        accentColor = StudioColors.CyanIce,
+                        showGlints = false
+                    )
+                }
+                .border(
+                    1.2.dp,
+                    Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
+                    dockShape
+                )
         ) {
-            // Compact, refined Deep Ocean Start CTA above the bottom dock
             Box(
                 modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                OceanMedallionActionButton(
-                    text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
-                    modifier = Modifier.widthIn(min = 200.dp, max = 250.dp),
-                    minHeight = 46.dp,
-                    fontSize = 14.sp,
-                    leading = { StudioIcons.Play(StudioColors.CyanIce, 15.dp) },
-                    onClick = {
-                        vm.audio.playSfx("click")
-                        vm.enterGame()
-                    }
-                )
-            }
-
-            // Flush Bottom-Docked Stats + Navigation Console
-            Box(
+                    .matchParentSize()
+                    .blur(24.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
+            )
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(dockShape)
-                    .background(Brush.verticalGradient(listOf(Color(0xCC0B3866), Color(0xED041428))))
-                    .drawBehind {
-                        drawOceanMedallionBezel(
-                            cornerRadiusPx = 20.dp.toPx(),
-                            accentColor = StudioColors.CyanIce,
-                            showGlints = true
-                        )
-                    }
-                    .border(
-                        1.2.dp,
-                        Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright, StudioColors.GlassBorder)),
-                        dockShape
-                    )
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .blur(24.dp)
-                        .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
-                )
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    // Tier 1: Compact Save Telemetry Strip
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xC4041526))
+                            .border(1.dp, StudioColors.GlassBorder.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xD9051729))
-                                .border(1.dp, Brush.horizontalGradient(listOf(StudioColors.GlassBorder, StudioColors.GlassBorderBright)), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 11.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                StudioIcons.Trophy(StudioColors.Honey, 14.dp)
-                                Text("Lv.$lvl Juragan", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    StudioIcons.Coin(StudioColors.Honey, 13.dp)
-                                    Text(
-                                        if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = StudioColors.CyanIce,
-                                        style = TextStyle(fontFeatureSettings = "tnum")
-                                    )
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            StudioIcons.Trophy(StudioColors.Honey, 14.dp)
+                            Text("Lv.$lvl Juragan", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                StudioIcons.Coin(StudioColors.Honey, 13.dp)
                                 Text(
-                                    "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = StudioColors.CatalogMuted,
+                                    if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = StudioColors.CyanIce,
                                     style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CraftButton(
-                                text = "Koleksi (${st.unlockedSpecies.size})",
-                                tone = CraftTone.WOOD,
-                                fontSize = 11.5.sp,
-                                minHeight = 42.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
-                                modifier = Modifier.weight(1.15f),
-                                leading = { StudioIcons.Fish(StudioColors.Sky, 14.dp) },
-                                onClick = {
-                                    vm.audio.playSfx("click")
-                                    vm.openModal(ActiveModal.ENCYCLOPEDIA)
-                                }
-                            )
-                            CraftButton(
-                                text = "Pengaturan",
-                                tone = CraftTone.WOOD,
-                                fontSize = 11.5.sp,
-                                minHeight = 42.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
-                                modifier = Modifier.weight(1.1f),
-                                leading = { StudioIcons.Settings(StudioColors.Sky, 14.dp) },
-                                onClick = {
-                                    vm.audio.playSfx("click")
-                                    vm.openModal(ActiveModal.SETTINGS)
-                                }
-                            )
-                            CraftButton(
-                                text = "Baru",
-                                tone = CraftTone.WOOD,
-                                fontSize = 11.5.sp,
-                                minHeight = 42.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
-                                modifier = Modifier.weight(0.75f),
-                                onClick = {
-                                    vm.audio.playSfx("click")
-                                    vm.openModal(ActiveModal.NEW_GAME_CONFIRM)
-                                }
+                            Text(
+                                "${st.fishes.size} Ikan · ${st.unlockedSpecies.size}/${SpeciesCatalog.SPECIES_LIST.size}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = StudioColors.CatalogMuted,
+                                style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
+
+                    // Tier 2: Quiet Secondary Action Tabs (low visual weight so Play CTA dominates)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MainMenuQuietTab(
+                            label = "Koleksi (${st.unlockedSpecies.size})",
+                            modifier = Modifier.weight(1f),
+                            icon = { StudioIcons.Fish(StudioColors.Sky, 17.dp) },
+                            onClick = {
+                                vm.audio.playSfx("click")
+                                vm.openModal(ActiveModal.ENCYCLOPEDIA)
+                            }
+                        )
+                        MainMenuQuietTab(
+                            label = "Pengaturan",
+                            modifier = Modifier.weight(1f),
+                            icon = { StudioIcons.Settings(StudioColors.Sky, 17.dp) },
+                            onClick = {
+                                vm.audio.playSfx("click")
+                                vm.openModal(ActiveModal.SETTINGS)
+                            }
+                        )
+                        MainMenuQuietTab(
+                            label = "Studio Baru",
+                            modifier = Modifier.weight(1f),
+                            icon = { StudioIcons.Tank(StudioColors.CatalogMuted, 16.dp) },
+                            onClick = {
+                                vm.audio.playSfx("click")
+                                vm.openModal(ActiveModal.NEW_GAME_CONFIRM)
+                            }
+                        )
+                    }
+
+                    // Tier 3: Primary Hero CTA anchored cleanly in the bottom thumb zone
+                    OceanMedallionActionButton(
+                        text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
+                        modifier = Modifier.fillMaxWidth(),
+                        minHeight = 50.dp,
+                        fontSize = 15.sp,
+                        leading = { StudioIcons.Play(StudioColors.CyanIce, 16.dp) },
+                        onClick = {
+                            vm.audio.playSfx("click")
+                            vm.enterGame()
+                        }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MainMenuQuietTab(
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x6606223D))
+            .border(0.9.dp, StudioColors.GlassBorder.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = StudioColors.CatalogMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 5.dp)
+        )
     }
 }

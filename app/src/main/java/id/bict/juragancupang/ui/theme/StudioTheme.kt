@@ -607,54 +607,23 @@ fun MythicAuraSpriteBackdrop(
 ) {
     val elemKey = mythicAuraElementKey(mutationId) ?: return
     val glowBmp = remember(elemKey) { loadAsset("game/aura/aura_${elemKey}_glow.png") }
-    val uniqueBmp = remember(elemKey) { loadAsset("game/aura/aura_${elemKey}_unique.png") }
-    val rotDeg = if (animated) {
-        val inf = rememberInfiniteTransition(label = "mythic_2d_$elemKey")
-        val deg by inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 10000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "mythic_2d_rot"
-        )
-        deg
-    } else 0f
+    if (glowBmp == null) return
 
     androidx.compose.foundation.Canvas(modifier = modifier.fillMaxSize()) {
         val cw = size.width
         val ch = size.height
         if (cw <= 1f || ch <= 1f) return@Canvas
         val minDim = minOf(cw, ch)
-        if (glowBmp != null) {
-            val gW = (minDim * 0.92f).toInt().coerceAtLeast(1)
-            val gH = ((gW * glowBmp.height) / glowBmp.width.coerceAtLeast(1)).coerceAtLeast(1)
-            val gx = ((cw - gW) * 0.5f).toInt()
-            val gy = ((ch - gH) * 0.5f).toInt()
-            drawImage(
-                image = glowBmp,
-                dstOffset = androidx.compose.ui.unit.IntOffset(gx, gy),
-                dstSize = androidx.compose.ui.unit.IntSize(gW, gH),
-                alpha = (0.05f * alpha).coerceIn(0f, 1f)
-            )
-        }
-        if (uniqueBmp != null) {
-            val uScale = minDim * 0.66f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
-            val uW = (uniqueBmp.width * uScale).toInt().coerceAtLeast(1)
-            val uH = (uniqueBmp.height * uScale).toInt().coerceAtLeast(1)
-            val ux = ((cw - uW) * 0.5f).toInt()
-            val uy = ((ch - uH) * 0.5f).toInt()
-            drawContext.canvas.save()
-            drawContext.transform.rotate(rotDeg, pivot = center)
-            drawImage(
-                image = uniqueBmp,
-                dstOffset = androidx.compose.ui.unit.IntOffset(ux, uy),
-                dstSize = androidx.compose.ui.unit.IntSize(uW, uH),
-                alpha = (0.04f * alpha).coerceIn(0f, 1f)
-            )
-            drawContext.canvas.restore()
-        }
+        val gW = (minDim * 0.94f).toInt().coerceAtLeast(1)
+        val gH = ((gW * glowBmp.height) / glowBmp.width.coerceAtLeast(1)).coerceAtLeast(1)
+        val gx = ((cw - gW) * 0.5f).toInt()
+        val gy = ((ch - gH) * 0.5f).toInt()
+        drawImage(
+            image = glowBmp,
+            dstOffset = androidx.compose.ui.unit.IntOffset(gx, gy),
+            dstSize = androidx.compose.ui.unit.IntSize(gW, gH),
+            alpha = (0.09f * alpha).coerceIn(0f, 1f)
+        )
     }
 }
 

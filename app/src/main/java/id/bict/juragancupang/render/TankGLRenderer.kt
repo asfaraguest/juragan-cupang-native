@@ -1395,45 +1395,18 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 else -> null
             }
             if (mythicElemKey != null && f.stage != "FRY") {
-                val auraPulse = 0.98f + 0.02f * sin(elapsed * 1.6f + idx * 1.1f)
-                val flareBoost = if (f.isFlaring) 1.04f else 1.0f
-                val isAdd = mythicElemKey != "abyssal"
+                val auraPulse = 0.97f + 0.03f * sin(elapsed * 1.4f + idx * 1.1f)
+                val flareBoost = if (f.isFlaring) 1.08f else 1.0f
                 val glowTex = texIds["game/aura/aura_${mythicElemKey}_glow.png"] ?: 0
                 if (glowTex != 0) {
-                    val gs = scale * 0.90f * auraPulse * flareBoost
+                    val gs = scale * 0.96f * auraPulse * flareBoost
                     drawUnlit(
                         unitPlane, glowTex,
                         wx, wy, wz - 0.085f,
-                        0f, 0f, 0f,
-                        gs * 1.10f, gs, 1f,
-                        1f, 1f, 1f, if (mythicElemKey == "abyssal") 0.040f else 0.035f,
-                        additive = mythicElemKey == "celestial"
-                    )
-                }
-                val ringTex = texIds["game/aura/aura_${mythicElemKey}_ring.png"] ?: 0
-                if (ringTex != 0) {
-                    val rs = scale * 0.74f * flareBoost
-                    drawUnlit(
-                        unitPlane, ringTex,
-                        wx, wy - 0.26f * scale, wz,
-                        -76f, (elapsed * 16f + idx * 45f) % 360f, 0f,
-                        rs * 1.05f, rs * 0.58f, 1f,
-                        1f, 1f, 1f, if (f.isFlaring) 0.08f else 0.045f,
-                        additive = isAdd
-                    )
-                }
-                val arcsTex = texIds["game/aura/aura_${mythicElemKey}_arcs.png"] ?: 0
-                if (arcsTex != 0) {
-                    val dirSign = if (vs.visualFlipX >= 0f) 1f else -1f
-                    val arcS = scale * 0.80f * flareBoost
-                    val swayZ = sin(elapsed * 1.8f + idx * 0.8f) * 3f
-                    drawUnlit(
-                        unitPlane, arcsTex,
-                        wx - dirSign * 0.04f * scale, wy, wz - 0.045f,
-                        0f, 0f, swayZ,
-                        -dirSign * arcS * 1.24f, arcS * 0.82f, 1f,
-                        1f, 1f, 1f, if (f.isFlaring) 0.07f else 0.04f,
-                        additive = isAdd
+                        0f, 0f, (sin(elapsed * 0.9f + idx) * 6f),
+                        gs * 1.16f, gs * 0.92f, 1f,
+                        1f, 1f, 1f, if (f.isFlaring) 0.085f else 0.060f,
+                        additive = false
                     )
                 }
             }
@@ -1555,49 +1528,31 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
                 if (mythicElemCode > 0.5f && mythicElemKey != null) {
                     vs.mythicTrailTimer += frameDt
-                    if (vs.mythicTrailTimer >= 0.90f && fxParticles.size < 48) {
+                    if (vs.mythicTrailTimer >= 0.42f && fxParticles.size < 48) {
                         vs.mythicTrailTimer = 0f
                         val dirX = if (vs.visualFlipX >= 0f) 1f else -1f
-                        val tailOff = (0.20f + Random.nextFloat() * 0.14f) * vs.lastScale
-                        val wispRgb = when (f.mutationId) {
-                            "mythic_leviathan" -> floatArrayOf(0.85f, 0.96f, 1f)
-                            "mythic_celestial" -> floatArrayOf(1f, 0.96f, 0.84f)
-                            else -> floatArrayOf(1f, 0.92f, 0.86f)
+                        val tailOff = (0.18f + Random.nextFloat() * 0.16f) * vs.lastScale
+                        val smokeRgb = when (f.mutationId) {
+                            "mythic_leviathan" -> floatArrayOf(0.55f, 0.82f, 0.98f)
+                            "mythic_celestial" -> floatArrayOf(1f, 0.93f, 0.72f)
+                            else -> floatArrayOf(0.92f, 0.68f, 0.98f)
                         }
                         fxParticles.add(
                             FxParticle(
                                 kind = "MYTHIC_WISP",
                                 x = wx - dirX * tailOff,
-                                y = wy + (Random.nextFloat() - 0.5f) * 0.12f * vs.lastScale,
-                                z = wz + (Random.nextFloat() - 0.5f) * 0.04f,
-                                vx = -dirX * (0.03f + Random.nextFloat() * 0.04f),
-                                vy = 0.025f + Random.nextFloat() * 0.04f,
-                                maxLife = 0.62f + Random.nextFloat() * 0.18f,
-                                baseOpacity = if (mythicElemKey == "abyssal") 0.04f else 0.05f,
-                                colorRgb = wispRgb,
+                                y = wy + (Random.nextFloat() - 0.5f) * 0.14f * vs.lastScale,
+                                z = wz - 0.02f,
+                                vx = -dirX * (0.04f + Random.nextFloat() * 0.04f),
+                                vy = 0.03f + Random.nextFloat() * 0.04f,
+                                maxLife = 0.95f + Random.nextFloat() * 0.25f,
+                                baseOpacity = 0.075f,
+                                colorRgb = smokeRgb,
                                 elemKey = mythicElemKey,
                                 rotZ = Random.nextFloat() * 360f,
-                                sizeScale = (0.09f + Random.nextFloat() * 0.04f) * vs.lastScale
+                                sizeScale = (0.24f + Random.nextFloat() * 0.10f) * vs.lastScale
                             )
                         )
-                        if (Random.nextFloat() < 0.12f) {
-                            fxParticles.add(
-                                FxParticle(
-                                    kind = "MYTHIC_UNIQUE",
-                                    x = wx + (Random.nextFloat() - 0.5f) * 0.24f * vs.lastScale,
-                                    y = wy + (Random.nextFloat() - 0.5f) * 0.15f * vs.lastScale,
-                                    z = wz + 0.04f,
-                                    vx = -dirX * (0.025f + Random.nextFloat() * 0.03f),
-                                    vy = 0.03f + Random.nextFloat() * 0.03f,
-                                    maxLife = 0.58f + Random.nextFloat() * 0.16f,
-                                    baseOpacity = 0.05f,
-                                    colorRgb = wispRgb,
-                                    elemKey = mythicElemKey,
-                                    rotZ = Random.nextFloat() * 360f,
-                                    sizeScale = (0.10f + Random.nextFloat() * 0.04f) * vs.lastScale
-                                )
-                            )
-                        }
                     }
                 }
 
@@ -1786,27 +1741,23 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 pt.x += pt.vx * frameDt
                 pt.y += pt.vy * frameDt
                 drawUnlit(bubbleSphere, 0, pt.x, pt.y, pt.z, 0f, 0f, 0f, 0.85f, 0.85f, 0.85f, pt.colorRgb[0], pt.colorRgb[1], pt.colorRgb[2], 0.78f * (1f - t), false)
-            } else if (pt.kind == "MYTHIC_WISP" || pt.kind == "MYTHIC_UNIQUE") {
+            } else if (pt.kind == "MYTHIC_WISP") {
                 pt.x += pt.vx * frameDt
                 pt.y += pt.vy * frameDt
-                pt.rotZ += 18f * frameDt
+                pt.rotZ += 10f * frameDt
                 val fade = (1f - t) * (1f - t)
-                val suffix = if (pt.kind == "MYTHIC_UNIQUE") "unique" else "particles"
-                val texId = if (pt.elemKey.isNotEmpty()) texIds["game/aura/aura_${pt.elemKey}_$suffix.png"] ?: 0 else 0
+                val texId = if (pt.elemKey.isNotEmpty()) texIds["game/aura/aura_${pt.elemKey}_glow.png"] ?: 0 else 0
                 if (texId != 0) {
-                    val ws = pt.sizeScale * (0.85f + t * 0.55f)
+                    val ws = pt.sizeScale * (0.90f + t * 0.65f)
                     drawUnlit(
                         unitPlane, texId,
                         pt.x, pt.y, pt.z,
                         0f, 0f, pt.rotZ,
-                        ws * 1.4f, ws, 1f,
+                        ws * 1.25f, ws, 1f,
                         pt.colorRgb[0], pt.colorRgb[1], pt.colorRgb[2],
                         pt.baseOpacity * fade,
-                        additive = pt.elemKey != "abyssal"
+                        additive = false
                     )
-                } else {
-                    val ws = 0.70f + t * 1.55f
-                    drawUnlit(bubbleSphere, 0, pt.x, pt.y, pt.z, 0f, 0f, 0f, ws, ws, ws, pt.colorRgb[0], pt.colorRgb[1], pt.colorRgb[2], pt.baseOpacity * 0.3f * fade, false)
                 }
             } else {
                 val rs = 1f + t * 3.4f
