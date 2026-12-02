@@ -1,9 +1,17 @@
 package id.bict.juragancupang.ui.theme
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,18 +28,19 @@ object StudioIcons {
 
     @Composable
     fun Coin(color: Color = StudioColors.Honey, size: Dp = 17.dp) {
-        Canvas(modifier = Modifier.size(size)) {
-            val r = this.size.minDimension * 0.45f
-            val c = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
-            drawCircle(Color(0xFF9A6008), radius = r, center = Offset(c.x, c.y + r * 0.12f))
-            drawCircle(color, radius = r, center = c)
-            drawCircle(Color(0xFFFFEEAA), radius = r * 0.72f, center = c, style = Stroke(width = r * 0.14f))
-            drawLine(
-                Color(0xFFFFF7D1),
-                start = Offset(c.x - r * 0.18f, c.y - r * 0.25f),
-                end = Offset(c.x + r * 0.18f, c.y + r * 0.25f),
-                strokeWidth = r * 0.16f,
-                cap = StrokeCap.Round
+        Box(
+            modifier = Modifier
+                .size(size)
+                .background(color.copy(alpha = 0.22f), RoundedCornerShape(4.dp))
+                .border(1.dp, color, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Rp",
+                color = Color(0xFFE0F7FF),
+                fontSize = (size.value * 0.48f).coerceAtLeast(7f).sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = (size.value * 0.52f).coerceAtLeast(8f).sp
             )
         }
     }

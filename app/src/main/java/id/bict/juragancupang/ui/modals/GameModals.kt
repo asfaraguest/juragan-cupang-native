@@ -1,11 +1,19 @@
 package id.bict.juragancupang.ui.modals
 
+import id.bict.juragancupang.domain.model.CurrencyFmt
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,8 +58,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,6 +83,7 @@ import id.bict.juragancupang.domain.genetics.GeneticsEngine
 import id.bict.juragancupang.domain.grading.GradeEvaluation
 import id.bict.juragancupang.domain.grading.ContestEntry
 import id.bict.juragancupang.domain.grading.GradingEngine
+import id.bict.juragancupang.domain.grading.IbcPillars
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.sim.ContestReport
 import id.bict.juragancupang.domain.sim.GameSimulation
@@ -128,7 +142,7 @@ fun PauseOverlay(vm: GameViewModel) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         StudioIcons.Coin(StudioColors.Honey, 15.dp)
-                        Text(if (st.betaUnlimitedCoins) "∞" else "${st.coins}K", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.CatalogInk)
+                        Text(if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.CatalogInk)
                     }
                     Text("${st.fishes.size} Cupang · ${st.trophies} Piala", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.CatalogMuted)
                 }
@@ -346,7 +360,7 @@ private fun ShopModalBody(vm: GameViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 StudioIcons.Coin(StudioColors.Honey, 15.dp)
                 Text(
-                    if (st.betaUnlimitedCoins) "Koin: ∞" else "${st.coins}K",
+                    if (st.betaUnlimitedCoins) "Saldo: ∞" else CurrencyFmt.full(st.coins),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = StudioColors.CatalogInk,
@@ -364,7 +378,7 @@ private fun ShopModalBody(vm: GameViewModel) {
 
         val totalFood = st.foodStock.values.sum()
         if (!st.betaUnlimitedCoins && st.coins < 25 && totalFood <= 0) {
-            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +45K)", tone = CraftTone.HONEY, minHeight = 40.dp, modifier = Modifier.fillMaxWidth()) {
+            CraftButton("Klaim Bantuan Darurat (+8 Pelet & +Rp 45.000)", tone = CraftTone.HONEY, minHeight = 40.dp, modifier = Modifier.fillMaxWidth()) {
                 vm.runAndToast({ vm.sim.claimEmergencyAid() }, "coin")
             }
         }
@@ -520,7 +534,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("${spec.label} (Stok: $stock)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
                                     Text("Kenyang +${spec.hungerGain.toInt()} · Sehat +${spec.heal.toInt()} · Warna +${spec.colorBoost.toInt()}", fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton("Beli ${spec.cost}K", tone = CraftTone.LEAF, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton("Beli ${CurrencyFmt.compact(spec.cost)}", tone = CraftTone.LEAF, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyFood(spec.id, 5) }, "coin")
                                 }
                             }
@@ -554,7 +568,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     }
                                     Text(med.desc, fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton("Beli ${med.price}K", tone = if (needCnt > 0) CraftTone.HONEY else CraftTone.SKY, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton("Beli ${CurrencyFmt.compact(med.price)}", tone = if (needCnt > 0) CraftTone.HONEY else CraftTone.SKY, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyMedicine(med.id) }, "coin")
                                 }
                             }
@@ -570,7 +584,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("Katalis Bio-Lab (Stok: ${st.labCatalystStock})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
                                     Text("Melipatgandakan peluang mutasi nyata & 6 varian fiksi saat breeding.", fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton("Beli 180K", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton("Beli ${CurrencyFmt.compact(320)}", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
                                 }
                             }
@@ -588,7 +602,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("${item.name}$countNote", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
                                     Text("${item.desc} · [${item.effectLabel}]", fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton(if (owned) "Terpasang" else "Beli ${item.price}K", tone = if (owned) CraftTone.CATALOG else CraftTone.HONEY, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton(if (owned) "Terpasang" else "Beli ${CurrencyFmt.compact(item.price)}", tone = if (owned) CraftTone.CATALOG else CraftTone.HONEY, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buySoliterItem(item.id) }, "coin")
                                 }
                             }
@@ -604,7 +618,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     Text("${plant.name} (${plant.sci})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
                                     Text("${plant.desc} · [${plant.effectLabel}]", fontSize = 11.sp, color = StudioColors.CatalogMuted)
                                 }
-                                CraftButton(if (owned) "Tumbuh" else "Beli ${plant.price}K", tone = if (owned) CraftTone.CATALOG else CraftTone.LEAF, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
+                                CraftButton(if (owned) "Tumbuh" else "Beli ${CurrencyFmt.compact(plant.price)}", tone = if (owned) CraftTone.CATALOG else CraftTone.LEAF, enabled = !owned, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyAquaticPlant(plant.id) }, "coin")
                                 }
                             }
@@ -644,7 +658,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.End) {
                                     CraftButton(
-                                        text = if (maxed) "Penuh" else "Beli ${mate.price}K",
+                                        text = if (maxed) "Penuh" else "Beli ${CurrencyFmt.compact(mate.price)}",
                                         tone = if (maxed) CraftTone.CATALOG else CraftTone.HONEY,
                                         enabled = !maxed,
                                         fontSize = 11.sp,
@@ -655,7 +669,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                     if (ownedQty > 0) {
                                         val refund = maxOf(1, (mate.price * 0.65f).toInt())
                                         CraftButton(
-                                            text = "Jual +${refund}K",
+                                            text = "Jual +${CurrencyFmt.compact(refund)}",
                                             tone = CraftTone.CORAL,
                                             fontSize = 10.5.sp,
                                             minHeight = 34.dp
@@ -742,7 +756,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 }
                                 if (unlocked) {
                                     CraftButton(
-                                        "${sp.price}K",
+                                        CurrencyFmt.compact(sp.price),
                                         tone = if (canAfford) CraftTone.HONEY else CraftTone.CATALOG,
                                         fontSize = 11.sp,
                                         minHeight = 40.dp
@@ -750,7 +764,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                         vm.buySpeciesFromShop(sp.id)
                                     }
                                 } else if (isWild && habInfo != null) {
-                                    CraftButton("Ekspedisi ${habInfo.diff.fee}K", tone = CraftTone.CORAL, fontSize = 10.sp, minHeight = 40.dp) {
+                                    CraftButton("Ekspedisi ${CurrencyFmt.compact(habInfo.diff.fee)}", tone = CraftTone.CORAL, fontSize = 10.sp, minHeight = 40.dp) {
                                         vm.openExpeditionMap(sp.rarity)
                                     }
                                 } else {
@@ -788,7 +802,7 @@ private fun MissionsModalBody(vm: GameViewModel) {
                         ModalProgressBar(ratio, if (ready) StudioColors.Honey else StudioColors.Sky)
                     }
                     Spacer(Modifier.size(8.dp))
-                    CraftButton(if (ready) "Klaim +${c.reward}K" else "$prog/${c.targetDelta}", tone = if (ready) CraftTone.HONEY else CraftTone.CATALOG, enabled = ready, fontSize = 11.sp) {
+                    CraftButton(if (ready) "Klaim +${CurrencyFmt.compact(c.reward)}" else "$prog/${c.targetDelta}", tone = if (ready) CraftTone.HONEY else CraftTone.CATALOG, enabled = ready, fontSize = 11.sp) {
                         vm.runAndToast({ vm.sim.claimContract(c.id) }, "coin")
                     }
                 }
@@ -834,7 +848,7 @@ private fun MissionsModalBody(vm: GameViewModel) {
                     color = if (activeCh.unlocked) StudioColors.CatalogInk else Color(0xFFFFB4BE)
                 )
                 CraftPill(bgColor = Color(0xFF14344E), borderColor = StudioColors.Honey) {
-                    Text("Bonus Tuntas: +${activeCh.def.bonusReward}K", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
+                    Text("Bonus Tuntas: +${CurrencyFmt.full(activeCh.def.bonusReward)}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Honey)
                 }
             }
             Spacer(Modifier.height(5.dp))
@@ -857,8 +871,8 @@ private fun MissionsModalBody(vm: GameViewModel) {
                             CraftButton(
                                 when {
                                     claimed -> "Selesai"
-                                    ready -> "Klaim +${m.reward}K"
-                                    else -> "+${m.reward}K"
+                                    ready -> "Klaim +${CurrencyFmt.compact(m.reward)}"
+                                    else -> "+${CurrencyFmt.compact(m.reward)}"
                                 },
                                 tone = if (ready) CraftTone.HONEY else CraftTone.CATALOG,
                                 enabled = ready,
@@ -1122,7 +1136,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                             ) {
                                 Text("Morfologi & Biologi", fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = StudioColors.Honey)
                                 Text(
-                                    "• Ekor: $tailLabel  ·  Pijah: $breedLabel\n• Iridesen: ${(sp.irid * 100).roundToInt()}%  ·  Skala Tubuh: ${"%.2f".format(sp.bodyScale)}x  ·  Nilai Dasar: ${sp.price}K",
+                                    "• Ekor: $tailLabel  ·  Pijah: $breedLabel\n• Iridesen: ${(sp.irid * 100).roundToInt()}%  ·  Skala Tubuh: ${"%.2f".format(sp.bodyScale)}x  ·  Nilai Dasar: ${CurrencyFmt.full(sp.price)}",
                                     fontSize = 10.sp,
                                     lineHeight = 14.sp,
                                     color = StudioColors.CatalogInk
@@ -1237,7 +1251,7 @@ private fun AppraisalModalBody(vm: GameViewModel) {
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Total Taksiran Pasar Adil", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF86EFAC))
-                Text("${valRes.finalPrice} Koin", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = StudioColors.Honey)
+                Text(CurrencyFmt.full(valRes.finalPrice), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = StudioColors.Honey)
             }
         }
 
@@ -1268,7 +1282,7 @@ private fun ContestModalBody(vm: GameViewModel) {
         val rep = activeReport ?: return@LaunchedEffect
         judgingStage = 0
         for (stage in 1..4) {
-            delay(900L)
+            delay(1500L)
             if (activeReport == rep && judgingStage < stage) {
                 judgingStage = stage
             }
@@ -1296,7 +1310,7 @@ private fun ContestModalBody(vm: GameViewModel) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("${tier.label} · Min. Grade ${tier.minGrade} (${tier.minScore}+)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
-                            Text("Biaya ${tier.fee}K · Juara #1: ${tier.reward}K · #2: ${runnerUpPrize}K", fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
+                            Text("Biaya ${CurrencyFmt.compact(tier.fee)} · Juara #1: ${CurrencyFmt.compact(tier.reward)} · #2: ${CurrencyFmt.compact(runnerUpPrize)}", fontSize = 11.sp, color = StudioColors.LeafDark, fontWeight = FontWeight.SemiBold)
                             if (!elig.eligible) {
                                 Text(elig.reasons.firstOrNull() ?: "", fontSize = 10.sp, color = StudioColors.CoralDark)
                             }
@@ -1361,6 +1375,21 @@ private fun ContestModalBody(vm: GameViewModel) {
                 animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
                 label = "jar_bob"
             )
+            val scanSweep by infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(animation = tween(1150), repeatMode = RepeatMode.Reverse),
+                label = "judge_scan"
+            )
+
+            if (judgingStage < 4) {
+                ContestJudgeSpotlightCard(
+                    vm = vm,
+                    judgingStage = judgingStage,
+                    pillars = eval.pillars,
+                    idleBob = idleBob
+                )
+            }
 
             // 2x2 Soliter Participant Jar Grid
             for (rowEntries in stageOrder.chunked(2)) {
@@ -1374,6 +1403,7 @@ private fun ContestModalBody(vm: GameViewModel) {
                             finalRank = finalRank,
                             judgingStage = judgingStage,
                             idleBob = idleBob,
+                            scanSweep = scanSweep,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -1389,11 +1419,107 @@ private fun ContestModalBody(vm: GameViewModel) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("${rep.podiumLabel} — Skor ${rep.playerScore} (${rep.grade})", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, color = titleCol)
                             if (rep.reward > 0) {
-                                Text("+${rep.reward}K${if (rep.win) " + Piala" else ""}", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = StudioColors.Honey)
+                                Text("+${CurrencyFmt.compact(rep.reward)}${if (rep.win) " + Piala" else ""}", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = StudioColors.Honey)
                             }
                         }
                         Text(rep.judgeNote, fontSize = 11.sp, color = if (rep.win || rep.runnerUp) StudioColors.Ink else StudioColors.CatalogMuted)
                     }
+                }
+            }
+        }
+    }
+}
+
+private data class JudgeStageSpec(
+    val title: String,
+    val origin: String,
+    val assetPath: String,
+    val accent: Color,
+    val pillarTitle: String,
+    val score: Float
+)
+
+@Composable
+private fun ContestJudgeSpotlightCard(
+    vm: GameViewModel,
+    judgingStage: Int,
+    pillars: IbcPillars,
+    idleBob: Float
+) {
+    AnimatedContent(
+        targetState = judgingStage.coerceIn(0, 3),
+        transitionSpec = {
+            (slideInHorizontally(animationSpec = tween(320)) { it / 3 } + fadeIn(tween(260))) togetherWith
+                (slideOutHorizontally(animationSpec = tween(260)) { -it / 3 } + fadeOut(tween(200)))
+        },
+        label = "judge_spotlight"
+    ) { stg ->
+        val spec = when (stg) {
+            0 -> JudgeStageSpec("Uncle Sam", "Juri 1 · Amerika Serikat", "game/judges/judge_sam.png", Color(0xFF4ADE80), "Pilar 1: Form & Proporsi", pillars.form)
+            1 -> JudgeStageSpec("Yuki", "Juri 3 · Jepang", "game/judges/judge_yuki.png", Color(0xFF38BDF8), "Pilar 2: Simetri Sirip", pillars.finnage)
+            2 -> JudgeStageSpec("Mas Hendra", "Juri 2 · Indonesia", "game/judges/judge_hendra.png", Color(0xFFFACC15), "Pilar 3: Warna & Kilau", pillars.color)
+            else -> JudgeStageSpec("Pak Somchai", "Juri 4 · Thailand", "game/judges/judge_somchai.png", Color(0xFFFB923C), "Pilar 4: Mental & Flare", pillars.deportment)
+        }
+        val jBmp = remember(spec.assetPath) { vm.getAssetImageBitmap(spec.assetPath) }
+        val pScore = spec.score
+        val accent = spec.accent
+        val comment = when (stg) {
+            0 -> if (pScore >= 21f) "\"Proporsi tubuh & dorsal sangat presisi!\"" else if (pScore >= 17f) "\"Bentuk badan rapi dan proporsional.\"" else "\"Form tubuh masih bisa dimaksimalkan.\""
+            1 -> if (pScore >= 21f) "\"Scan simetri 180° sempurna tanpa celah!\"" else if (pScore >= 17f) "\"Bukaan sirip & ray cukup seimbang.\"" else "\"Ujung sirip perlu pemulihan agar simetris.\""
+            2 -> if (pScore >= 21f) "\"Sorot senter memantulkan guanin murni!\"" else if (pScore >= 17f) "\"Pigmen warna merata dan cerah.\"" else "\"Kilau warna kurang pekat di bawah senter.\""
+            else -> if (pScore >= 21f) "\"Mental baja! Flare gagah dan stabil!\"" else if (pScore >= 17f) "\"Respons flare cukup berani di panggung.\"" else "\"Perlu latihan cermin agar mental makin berani.\""
+        }
+
+        CraftCard(
+            bgColor = Color(0xFF0E2538),
+            borderColor = accent.copy(alpha = 0.72f),
+            cornerRadius = 12.dp,
+            contentPadding = PaddingValues(9.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF153650), Color(0xFF091B2B))))
+                        .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    if (jBmp != null) {
+                        Image(
+                            bitmap = jBmp,
+                            contentDescription = spec.title,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = 3.dp)
+                                .graphicsLayer {
+                                    translationY = idleBob * 0.7f
+                                    rotationZ = idleBob * 0.45f
+                                },
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${spec.title} · ${spec.origin}", fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, color = accent)
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            for (d in 0..3) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (d == stg) 8.dp else 6.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(if (d == stg) accent else if (d < stg) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.2f))
+                                )
+                            }
+                        }
+                    }
+                    Text(spec.pillarTitle, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.Ink)
+                    Text(comment, fontSize = 10.5.sp, color = Color(0xFFD9EEFA), lineHeight = 13.sp)
                 }
             }
         }
@@ -1408,6 +1534,7 @@ private fun ContestParticipantJarCard(
     finalRank: Int,
     judgingStage: Int,
     idleBob: Float,
+    scanSweep: Float,
     modifier: Modifier = Modifier
 ) {
     val isPodium = judgingStage >= 4
@@ -1503,6 +1630,67 @@ private fun ContestParticipantJarCard(
                             },
                         contentScale = ContentScale.Fit
                     )
+                }
+                if (judgingStage < 4) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        when (judgingStage) {
+                            0 -> {
+                                // Uncle Sam: green focus reticle + measurement brackets + magnifying lens
+                                val cx = w * (0.34f + scanSweep * 0.32f)
+                                val cy = h * 0.50f
+                                val r = h * 0.33f
+                                val green = Color(0xFF4ADE80)
+                                drawCircle(green.copy(alpha = 0.16f), radius = r, center = Offset(cx, cy))
+                                drawCircle(green.copy(alpha = 0.85f), radius = r, center = Offset(cx, cy), style = Stroke(width = 2f))
+                                drawLine(green.copy(alpha = 0.7f), Offset(cx - r * 1.2f, cy), Offset(cx + r * 1.2f, cy), strokeWidth = 1.2f)
+                                drawLine(green.copy(alpha = 0.7f), Offset(cx, cy - r * 1.2f), Offset(cx, cy + r * 1.2f), strokeWidth = 1.2f)
+                                drawRect(green.copy(alpha = 0.45f), topLeft = Offset(w * 0.16f, h * 0.14f), size = Size(w * 0.68f, h * 0.72f), style = Stroke(width = 1.2f))
+                            }
+                            1 -> {
+                                // Yuki: cyan digital grid + sweeping scanner laser beam
+                                val cyan = Color(0xFF38BDF8)
+                                for (gx in 1..4) {
+                                    val x = w * (gx / 5f)
+                                    drawLine(cyan.copy(alpha = 0.18f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                                }
+                                for (gy in 1..2) {
+                                    val y = h * (gy / 3f)
+                                    drawLine(cyan.copy(alpha = 0.18f), Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                                }
+                                val scanX = w * (0.12f + scanSweep * 0.76f)
+                                drawLine(cyan.copy(alpha = 0.92f), Offset(scanX, 4f), Offset(scanX, h - 4f), strokeWidth = 2.6f, cap = StrokeCap.Round)
+                                drawRect(cyan.copy(alpha = 0.18f), topLeft = Offset(scanX - 10f, 0f), size = Size(20f, h))
+                            }
+                            2 -> {
+                                // Mas Hendra: warm flashlight cone + specular sparkles
+                                val gold = Color(0xFFFDE047)
+                                val sx = w * (0.15f + scanSweep * 0.45f)
+                                val beam = Path().apply {
+                                    moveTo(w * 0.08f, h * 0.08f)
+                                    lineTo(sx + w * 0.28f, h * 0.95f)
+                                    lineTo(sx - w * 0.08f, h * 0.95f)
+                                    close()
+                                }
+                                drawPath(beam, color = gold.copy(alpha = 0.24f))
+                                for (spIdx in 0..2) {
+                                    val px = w * (0.28f + spIdx * 0.22f)
+                                    val py = h * (0.34f + ((spIdx + 1) % 2) * 0.24f)
+                                    val sr = 3.5f + scanSweep * 2.5f
+                                    drawLine(Color.White.copy(alpha = 0.85f), Offset(px - sr, py), Offset(px + sr, py), strokeWidth = 1.5f)
+                                    drawLine(Color.White.copy(alpha = 0.85f), Offset(px, py - sr), Offset(px, py + sr), strokeWidth = 1.5f)
+                                }
+                            }
+                            else -> {
+                                // Pak Somchai: fiery flare aura + mental pulse ring
+                                val flame = Color(0xFFFB923C)
+                                val rad = h * (0.36f + scanSweep * 0.10f)
+                                drawCircle(flame.copy(alpha = 0.22f), radius = rad, center = Offset(w * 0.5f, h * 0.5f))
+                                drawCircle(Color(0xFFFACC15).copy(alpha = 0.65f), radius = rad * 0.82f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(width = 2f))
+                            }
+                        }
+                    }
                 }
                 Text(
                     entry.handler,

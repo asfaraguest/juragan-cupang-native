@@ -1,6 +1,7 @@
 package id.bict.juragancupang.domain.catalog
 
 import id.bict.juragancupang.domain.grading.GradingEngine
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.model.GameState
 import id.bict.juragancupang.domain.model.LabelValue
@@ -175,10 +176,10 @@ object ShopCatalog {
     )
 
     val MEDICINE_ITEMS: List<MedicineItemDef> = listOf(
-        MedicineItemDef("med_acriflavine", "Acriflavine Cair", "ACR", 40, listOf("FIN_ROT"), "Antiseptik sirip untuk menghentikan Busuk Sirip (Fin Rot) & regenerasi sirip."),
-        MedicineItemDef("med_methylene", "Methylene Blue", "MBL", 55, listOf("ICH"), "Obat biru anti-parasit pembasmi White Spot (Ich) di kulit & insang."),
-        MedicineItemDef("med_velvet", "Kapsul Anti-Velvet", "VLV", 85, listOf("VELVET"), "Formula tembaga ringan penghancur parasit Velvet / Bintik Emas."),
-        MedicineItemDef("med_antibiotic", "Antibiotik Spektrum", "ABX", 130, listOf("FIN_ROT", "ICH", "VELVET", "DROPSY"), "Terapi intensif penyembuh Dropsy serta seluruh penyakit lain + kebal 240 dtk.")
+        MedicineItemDef("med_acriflavine", "Acriflavine Cair", "ACR", 65, listOf("FIN_ROT"), "Antiseptik sirip untuk menghentikan Busuk Sirip (Fin Rot) & regenerasi sirip."),
+        MedicineItemDef("med_methylene", "Methylene Blue", "MBL", 85, listOf("ICH"), "Pembasmi White Spot (Ich), mandi karantina ikan sehat (kebal 180 dtk), & anti-jamur telur breeding."),
+        MedicineItemDef("med_velvet", "Kapsul Anti-Velvet", "VLV", 140, listOf("VELVET"), "Formula tembaga ringan penghancur parasit Velvet / Bintik Emas."),
+        MedicineItemDef("med_antibiotic", "Antibiotik Spektrum", "ABX", 220, listOf("FIN_ROT", "ICH", "VELVET", "DROPSY"), "Terapi intensif penyembuh Dropsy serta seluruh penyakit lain + kebal 240 dtk.")
     )
 
     fun getDiseaseDef(id: String?): DiseaseDef? = if (id != null) DISEASE_DEFS[id] else null
@@ -186,29 +187,29 @@ object ShopCatalog {
     fun getMedicineItem(id: String?): MedicineItemDef? = MEDICINE_ITEMS.find { it.id == id }
 
     val SOLITER_ITEMS: List<SoliterItemDef> = listOf(
-        SoliterItemDef("soliter_rack_expand", "Ekspansi Rak Soliter (+2 Slot)", "Menambah 2 toples kaca baru di Rak Soliter (maks. 12 slot total).", "+2 Kapasitas Soliter", 280, 3, "RAK"),
-        SoliterItemDef("soliter_divider", "Sekat Akrilik Anti-Agresif", "Sekat buram di antara toples soliter menjaga ikan tetap tenang.", "-40% Stres Soliter", 220, 1, "SKT"),
-        SoliterItemDef("soliter_heater", "Mini Heater Presisi 27.5°C", "Menjaga suhu hangat stabil agar sirip pulih cepat & cepat siap pijah.", "+0.35/s Pulih Sirip · +25% Pijah", 320, 1, "HTR"),
-        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 420, 1, "LED"),
-        SoliterItemDef("auto_skimmer", "Smart Bio-Skimmer & Aerator", "Menyedot sisa pelet membusuk & menjaga oksigen permukaan otomatis.", "Otomatis Bersih Sisa Pakan · -30% Kotor", 1650, 1, "SKM"),
-        SoliterItemDef("auto_feeder", "Auto-Feeder Digital Pro", "Memberi pakan otomatis dari stok saat cupang mulai lapar (<42%).", "Auto-Pakan Otomatis", 1850, 1, "AUT"),
-        SoliterItemDef("auto_doser", "Auto-Doser Ketapang & Mineral", "Menjaga kadar tanin ketapang optimal (35%–55%) tanpa khawatir berlebih.", "Auto-Stabil Ketapang 35–55%", 2100, 1, "DOS"),
-        SoliterItemDef("auto_canister", "Filter Canister Pro UV-C", "Filtrasi biologis + sterilisasi UV-C berkapasitas tinggi untuk seluruh tank.", "+0.14/s Jernih Air · -50% Penularan", 2400, 1, "FLT")
+        SoliterItemDef("soliter_rack_expand", "Ekspansi Rak Soliter (+2 Slot)", "Menambah 2 toples kaca baru di Rak Soliter (maks. 12 slot total).", "+2 Kapasitas Soliter", 480, 3, "RAK"),
+        SoliterItemDef("soliter_divider", "Sekat Akrilik Anti-Agresif", "Sekat buram di antara toples soliter menjaga ikan tetap tenang.", "-40% Stres Soliter", 380, 1, "SKT"),
+        SoliterItemDef("soliter_heater", "Mini Heater Presisi 27.5°C", "Menjaga suhu hangat stabil agar sirip pulih cepat & cepat siap pijah.", "+0.35/s Pulih Sirip · +25% Pijah", 560, 1, "HTR"),
+        SoliterItemDef("shop_led_display", "Lampu LED Show & Branding", "Sorot warna ikan makin berkilau di Etalase, menarik Kolektor & menaikkan tawaran.", "+10% Harga Nego & Peluang Sultan", 780, 1, "LED"),
+        SoliterItemDef("auto_skimmer", "Smart Bio-Skimmer & Aerator", "Menyedot sisa pelet membusuk & menjaga oksigen permukaan otomatis.", "Otomatis Bersih Sisa Pakan · -30% Kotor", 2600, 1, "SKM"),
+        SoliterItemDef("auto_feeder", "Auto-Feeder Digital Pro", "Memberi pakan otomatis dari stok saat cupang mulai lapar (<42%).", "Auto-Pakan Otomatis", 3000, 1, "AUT"),
+        SoliterItemDef("auto_doser", "Auto-Doser Ketapang & Mineral", "Menjaga kadar tanin ketapang optimal (35%–55%) tanpa khawatir berlebih.", "Auto-Stabil Ketapang 35–55%", 3400, 1, "DOS"),
+        SoliterItemDef("auto_canister", "Filter Canister Pro UV-C", "Filtrasi biologis + sterilisasi UV-C berkapasitas tinggi untuk seluruh tank.", "+0.14/s Jernih Air · -50% Penularan", 4000, 1, "FLT")
     )
 
     val TANK_MATES: List<TankMateDef> = listOf(
-        TankMateDef("mate_rcs", "Udang Red Cherry (RCS)", "Udang Hias", "Udang merah mungil pembersih sisa pelet & lumut halus di dasar.", "-7% Kotor/ekor · Makan Sisa Pelet", 160, 5, "#EF4444", 0.07f, 0.010f, 0.02f),
-        TankMateDef("mate_amano", "Udang Amano", "Udang Hias", "Pengurai lumut & daun ketapang busuk paling rajin di Aquascape.", "-10% Kotor/ekor · +0.02/s Air", 240, 4, "#CBD5E1", 0.10f, 0.020f, 0.02f),
-        TankMateDef("mate_nerite", "Keong Tanduk (Nerite)", "Keong Hias", "Menggosok biofilm kaca & batu agar air tetap bening tanpa beranak-pinak.", "-9% Kotor/ekor · Kaca Bersih", 190, 4, "#F59E0B", 0.09f, 0.015f, 0.01f),
-        TankMateDef("mate_oto", "Otocinclus Mini", "Ikan Pembersih", "Pembersih daun tanaman yang damai & disukai cupang.", "-11% Kotor/ekor · -4% Stres", 340, 3, "#64748B", 0.11f, 0.022f, 0.04f),
-        TankMateDef("mate_cory", "Corydoras Panda", "Ikan Dasar", "Menyapu bersih sisa pakan tenggelam di pasir sebelum membusuk.", "-12% Kotor/ekor · Cepat Bersih Sisa", 390, 3, "#E2E8F0", 0.12f, 0.025f, 0.03f)
+        TankMateDef("mate_rcs", "Udang Red Cherry (RCS)", "Udang Hias", "Udang merah mungil pembersih sisa pelet & lumut halus di dasar.", "-7% Kotor/ekor · Makan Sisa Pelet", 280, 5, "#EF4444", 0.07f, 0.010f, 0.02f),
+        TankMateDef("mate_amano", "Udang Amano", "Udang Hias", "Pengurai lumut & daun ketapang busuk paling rajin di Aquascape.", "-10% Kotor/ekor · +0.02/s Air", 420, 4, "#CBD5E1", 0.10f, 0.020f, 0.02f),
+        TankMateDef("mate_nerite", "Keong Tanduk (Nerite)", "Keong Hias", "Menggosok biofilm kaca & batu agar air tetap bening tanpa beranak-pinak.", "-9% Kotor/ekor · Kaca Bersih", 340, 4, "#F59E0B", 0.09f, 0.015f, 0.01f),
+        TankMateDef("mate_oto", "Otocinclus Mini", "Ikan Pembersih", "Pembersih daun tanaman yang damai & disukai cupang.", "-11% Kotor/ekor · -4% Stres", 580, 3, "#64748B", 0.11f, 0.022f, 0.04f),
+        TankMateDef("mate_cory", "Corydoras Panda", "Ikan Dasar", "Menyapu bersih sisa pakan tenggelam di pasir sebelum membusuk.", "-12% Kotor/ekor · Cepat Bersih Sisa", 660, 3, "#E2E8F0", 0.12f, 0.025f, 0.03f)
     )
 
     val AQUATIC_PLANTS: List<AquaticPlantDef> = listOf(
-        AquaticPlantDef("plant_pistia", "Kiambang (Pistia stratiotes)", "Pistia stratiotes", "Tanaman apung alami tempat menempelnya sarang busa pejantan.", "+45% Sarang Busa · -25% Stres", 150, "#63b84d"),
-        AquaticPlantDef("plant_javamoss", "Java Moss (Taxiphyllum)", "Taxiphyllum barbieri", "Biofilter lumut alami penstabil amonia & pelindung burayak menetas.", "-35% Kotor Air · +15% Sehat Burayak", 190, "#2f823f"),
-        AquaticPlantDef("plant_anubias", "Anubias Nana (Wood-Mounted)", "Anubias barteri var. nana", "Daun tebal tempat cupang bertengger istirahat dekat permukaan.", "+0.20/s Pulih Stres Bertengger", 240, "#267844"),
-        AquaticPlantDef("plant_vallisneria", "Vallisneria Spiralis", "Vallisneria spiralis", "Pita rumput oksigenator terlarut agar napas labirin lebih awet.", "-20% Kuras O2 Labirin", 210, "#48a856")
+        AquaticPlantDef("plant_pistia", "Kiambang (Pistia stratiotes)", "Pistia stratiotes", "Tanaman apung alami tempat menempelnya sarang busa pejantan.", "+45% Sarang Busa · -25% Stres", 280, "#63b84d"),
+        AquaticPlantDef("plant_javamoss", "Java Moss (Taxiphyllum)", "Taxiphyllum barbieri", "Biofilter lumut alami penstabil amonia & pelindung burayak menetas.", "-35% Kotor Air · +15% Sehat Burayak", 360, "#2f823f"),
+        AquaticPlantDef("plant_anubias", "Anubias Nana (Wood-Mounted)", "Anubias barteri var. nana", "Daun tebal tempat cupang bertengger istirahat dekat permukaan.", "+0.20/s Pulih Stres Bertengger", 420, "#267844"),
+        AquaticPlantDef("plant_vallisneria", "Vallisneria Spiralis", "Vallisneria spiralis", "Pita rumput oksigenator terlarut agar napas labirin lebih awet.", "-20% Kuras O2 Labirin", 380, "#48a856")
     )
 
     val CUSTOMER_PROFILES: List<CustomerProfileDef> = listOf(
@@ -536,24 +537,24 @@ object ShopCatalog {
 
         return when (phase) {
             "ARRIVE" -> when {
-                flaw == "diseased_fault" -> "Waduh, $fishName lagi terinfeksi penyakit! Saya cuma berani tawar miring ${cust.offer} Koin."
-                flaw == "fin_damaged" -> "Corak $fishName bagus, tapi siripnya geripis nih—saya tawar ${cust.offer} Koin dulu."
-                flaw == "stressed_sick" -> "$fishName tampak agak lemas/stres di etalase. Saya berani buka di ${cust.offer} Koin."
-                flaw == "collector_low_grade" -> "Form $fishName (${cust.grade}) belum masuk standar kontes IBCA, taksiran saya ${cust.offer} Koin."
-                flaw == "collector_weak_mental" -> "Mental $fishName kurang ngedok saat dicek juri, saya tawar ${cust.offer} Koin dulu."
-                flaw == "geneticist_unfit_breed" -> "Kondisi fisik $fishName kurang fit untuk lab pijahan! Saya buka ${cust.offer} Koin."
-                flaw == "geneticist_common" -> "Genetika $fishName masih garis umum, bukan target riset. Saya tawar ${cust.offer} Koin."
-                flaw == "reseller_thin" -> "$fishName kelihatan kurang makan/kurus nih, Bos. Masuk modal saya di ${cust.offer} Koin."
-                flaw == "reseller_slow_stock" -> "Stok $fishName ini agak lama muternya di pasar, Bos. Saya buka ${cust.offer} Koin."
-                flaw == "grade_c_fault" -> "Spesimen $fishName masih Grade C (skor ${cust.gradeScore}), jadi taksiran saya ${cust.offer} Koin dulu ya."
-                flaw == "aesthetic_dull" -> "Warna $fishName atau airnya kurang bening nih buat konten—saya buka ${cust.offer} Koin dulu ya~"
-                flaw == "cloudy_tank" -> "Air etalasenya agak keruh ya? $fishName sementara saya taksir ${cust.offer} Koin."
-                tLabel.isNotEmpty() -> "Pas banget lagi $tLabel! $fishName (Grade ${cust.grade}) saya buka tawar ${cust.offer} Koin!"
-                deals >= 2 -> "Ketemu lagi Bos! Karena langganan, $fishName (${cust.grade}) ini langsung saya tawar ${cust.offer} Koin!"
-                flaw == "prime_show" && cust.isPreferred -> "Wah $fishName (Grade ${cust.grade}) prima banget & pas incaran saya! Gimana ${cust.offer} Koin?"
+                flaw == "diseased_fault" -> "Waduh, $fishName lagi terinfeksi penyakit! Saya cuma berani tawar miring ${CurrencyFmt.full(cust.offer)}."
+                flaw == "fin_damaged" -> "Corak $fishName bagus, tapi siripnya geripis nih—saya tawar ${CurrencyFmt.full(cust.offer)} dulu."
+                flaw == "stressed_sick" -> "$fishName tampak agak lemas/stres di etalase. Saya berani buka di ${CurrencyFmt.full(cust.offer)}."
+                flaw == "collector_low_grade" -> "Form $fishName (${cust.grade}) belum masuk standar kontes IBCA, taksiran saya ${CurrencyFmt.full(cust.offer)}."
+                flaw == "collector_weak_mental" -> "Mental $fishName kurang ngedok saat dicek juri, saya tawar ${CurrencyFmt.full(cust.offer)} dulu."
+                flaw == "geneticist_unfit_breed" -> "Kondisi fisik $fishName kurang fit untuk lab pijahan! Saya buka ${CurrencyFmt.full(cust.offer)}."
+                flaw == "geneticist_common" -> "Genetika $fishName masih garis umum, bukan target riset. Saya tawar ${CurrencyFmt.full(cust.offer)}."
+                flaw == "reseller_thin" -> "$fishName kelihatan kurang makan/kurus nih, Bos. Masuk modal saya di ${CurrencyFmt.full(cust.offer)}."
+                flaw == "reseller_slow_stock" -> "Stok $fishName ini agak lama muternya di pasar, Bos. Saya buka ${CurrencyFmt.full(cust.offer)}."
+                flaw == "grade_c_fault" -> "Spesimen $fishName masih Grade C (skor ${cust.gradeScore}), jadi taksiran saya ${CurrencyFmt.full(cust.offer)} dulu ya."
+                flaw == "aesthetic_dull" -> "Warna $fishName atau airnya kurang bening nih buat konten—saya buka ${CurrencyFmt.full(cust.offer)} dulu ya~"
+                flaw == "cloudy_tank" -> "Air etalasenya agak keruh ya? $fishName sementara saya taksir ${CurrencyFmt.full(cust.offer)}."
+                tLabel.isNotEmpty() -> "Pas banget lagi $tLabel! $fishName (Grade ${cust.grade}) saya buka tawar ${CurrencyFmt.full(cust.offer)}!"
+                deals >= 2 -> "Ketemu lagi Bos! Karena langganan, $fishName (${cust.grade}) ini langsung saya tawar ${CurrencyFmt.full(cust.offer)}!"
+                flaw == "prime_show" && cust.isPreferred -> "Wah $fishName (Grade ${cust.grade}) prima banget & pas incaran saya! Gimana ${CurrencyFmt.full(cust.offer)}?"
                 else -> profile.greetLine
             }
-            "COUNTER" -> "Waduh mepet banget! Maksimal di kantong saya mentok ${cust.offer} Koin nih, deal?"
+            "COUNTER" -> "Waduh mepet banget! Maksimal di kantong saya mentok ${CurrencyFmt.full(cust.offer)} nih, deal?"
             "REJECT" -> if (flaw in setOf("diseased_fault", "fin_damaged", "stressed_sick", "collector_low_grade", "collector_weak_mental", "geneticist_unfit_breed", "reseller_slow_stock")) {
                 "Dengan catatan kondisi $fishName sekarang, harga segitu ketinggian sih."
             } else {

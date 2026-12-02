@@ -1,5 +1,6 @@
 package id.bict.juragancupang.ui.screens
 
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -154,7 +155,7 @@ fun ExpeditionScreen(vm: GameViewModel) {
                 CraftPill(bgColor = StudioColors.HudPill, borderColor = StudioColors.BrassSoft) {
                     StudioIcons.Coin(StudioColors.Honey, 15.dp)
                     Text(
-                        if (st.betaUnlimitedCoins) "∞" else "${st.coins}K",
+                        if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
                         color = StudioColors.Honey,
@@ -345,7 +346,7 @@ private fun ExpeditionMapBody(vm: GameViewModel) {
                             Text(info.note, fontSize = 10.sp, color = StudioColors.Ink.copy(alpha = 0.9f))
                         }
                         CraftButton(
-                            if (row.unlocked) "Jelajah ${info.diff.fee}K" else "Kunci",
+                            if (row.unlocked) "Jelajah ${CurrencyFmt.compact(info.diff.fee)}" else "Kunci",
                             tone = if (row.unlocked) CraftTone.LEAF else CraftTone.WOOD,
                             enabled = row.unlocked,
                             fontSize = 11.sp,
@@ -626,7 +627,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     bonusCoins += 10
                     shakeIntensity = 6f
                     vm.triggerHaptic(strong = true)
-                    floatTexts.add(PondFloatText("PERFECT! +10K", sx, sy - 0.05f, Color(0xFF22D3EE)))
+                    floatTexts.add(PondFloatText("PERFECT! +Rp 10rb", sx, sy - 0.05f, Color(0xFF22D3EE)))
                 } else {
                     vm.triggerHaptic(strong = false)
                     floatTexts.add(PondFloatText("+1 Wild Betta!", sx, sy - 0.04f, Color(0xFFFDE047)))
@@ -640,7 +641,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                 if (comboCount > maxCombo) maxCombo = comboCount
                 bonusCoins += outcome.qty
                 vm.triggerHaptic(strong = true)
-                floatTexts.add(PondFloatText("+${outcome.qty}K Harta!", sx, sy - 0.04f, Color(0xFFFDE047)))
+                floatTexts.add(PondFloatText("+${CurrencyFmt.compact(outcome.qty)} Harta!", sx, sy - 0.04f, Color(0xFFFDE047)))
                 spawnBurst(sx, sy, Color(0xFFFDE047), 16)
                 vm.audio.playSfx("coin")
             }
@@ -1070,7 +1071,7 @@ private fun ExpeditionPlayView(vm: GameViewModel, speciesId: String) {
                     buildString {
                         append("${info.rarityDef.label} · Target: $bettasCaught")
                         if (comboCount >= 2) append(" · Combo ${comboCount}x")
-                        if (bonusCoins > 0) append(" · +${bonusCoins}K")
+                        if (bonusCoins > 0) append(" · +${CurrencyFmt.compact(bonusCoins)}")
                     },
                     fontSize = 10.sp,
                     color = if (comboCount >= 2) Color(0xFF22D3EE) else StudioColors.Honey,

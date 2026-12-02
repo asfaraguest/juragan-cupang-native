@@ -5,6 +5,8 @@ import id.bict.juragancupang.data.SaveRepository
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
 import id.bict.juragancupang.domain.genetics.GeneticsEngine
+import id.bict.juragancupang.domain.grading.GradingEngine
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import id.bict.juragancupang.domain.model.GeneticQuality
 import id.bict.juragancupang.domain.sim.ExpeditionFoodLoot
 import id.bict.juragancupang.domain.sim.GameSimulation
@@ -425,5 +427,71 @@ class SimulationAndPersistenceTest {
         assertTrue(st.stats.mythicCount >= 1)
         assertEquals(0, st.stats.mythicPityCount)
         assertEquals(7, GameSimulation.MISSION_CHAPTERS.size)
+    }
+
+    @Test
+    fun `Life cycle senior threshold and lineage valuation bonus are balanced`() {
+        val st = GameSimulation.createNewState()
+        val sim = GameSimulation(st)
+        val fish = st.fishes.first().apply {
+            stage = "ADULT"
+            ageSeconds = 1100f
+            generation = 1
+        }
+        sim.step(1f)
+        // Must remain ADULT past old 950s threshold until 1800s
+        assertEquals("ADULT", fish.stage)
+
+        val f1Val = GradingEngine.getFishValuationBreakdown(fish).finalPrice
+        fish.generation = 4
+        val f4Val = GradingEngine.getFishValuationBreakdown(fish).finalPrice
+        assertTrue(f4Val > f1Val)
+
+        fish.ageSeconds = 1805f
+        sim.step(1f)
+        assertEquals("SENIOR", fish.stage)
+    }
+
+    @Test
+    fun `Methylene Blue supports preventive quarantine and breeding tank sterilization`() {
+        val st = GameSimulation.createNewState().apply {
+            coins = 2000
+            medStock["med_methylene"] = 2
+        }
+        val sim = GameSimulation(st)
+        val fish = st.fishes.first().apply {
+            disease = null
+            stress = 45f
+            health = 80f
+            immuneTimer = 0f
+        }
+
+        // Scenario 1: Preventive quarantine bath on healthy fish
+        val qRes = sim.treatFish(fish, "med_methylene")
+        assertTrue(qRes.ok)
+        assertEquals(1, st.medStock["med_methylene"])
+        assertEquals(23f, fish.stress, 0.01f)
+        assertEquals(92f, fish.health, 0.01f)
+        assertEquals(180f, fish.immuneTimer, 0.01f)
+
+        // Scenario 2: Sterilizing breeding tank water & protecting fish/eggs
+        val bTank = st.tanks["breeding_tank"]!!
+        bTank.waterQuality = 70f
+        fish.tankId = "breeding_tank"
+        fish.immuneTimer = 0f
+        val sRes = sim.sterilizeBreedingWithMethylene()
+        assertTrue(sRes.ok)
+        assertEquals(0, st.medStock["med_methylene"])
+        assertEquals(90f, bTank.waterQuality, 0.01f)
+        assertEquals(180f, fish.immuneTimer, 0.01f)
+    }
+
+    @Test
+    fun `CurrencyFmt formats Indonesian Rupiah full and compact strings`() {
+        assertEquals("Rp 420.000", CurrencyFmt.full(420))
+        assertEquals("Rp 1.250.000", CurrencyFmt.full(1250))
+        assertEquals("Rp 30rb", CurrencyFmt.compact(30))
+        assertEquals("Rp 4jt", CurrencyFmt.compact(4000))
+        assertEquals("Rp 1,2jt", CurrencyFmt.compact(1250))
     }
 }

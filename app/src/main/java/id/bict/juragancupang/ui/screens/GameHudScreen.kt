@@ -1,5 +1,6 @@
 package id.bict.juragancupang.ui.screens
 
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -322,7 +323,7 @@ fun GameHudScreen(vm: GameViewModel) {
 private fun TopCabinetDock(vm: GameViewModel) {
     val _hud = vm.hudTick
     val st = vm.state
-    val coinsTxt = if (st.betaUnlimitedCoins) "∞" else "${st.coins}K"
+    val coinsTxt = if (st.betaUnlimitedCoins) "∞" else CurrencyFmt.full(st.coins)
     val isSoliter = st.activeTankId == "soliter_rack"
     val roomLabel = when (st.activeTankId) {
         "soliter_rack" -> "Rak Soliter"
@@ -348,6 +349,8 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 .background(Color.Black)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         )
+        val topBarBg = remember { vm.getAssetImageBitmap("game/ui/ui_top_bar_bg.png") }
+        val subBarBg = remember { vm.getAssetImageBitmap("game/ui/ui_sub_bar_bg.png") }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -362,12 +365,22 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(24.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0x4038BDF8), Color(0x160284C7), Color(0x24075985))))
-            )
+            if (topBarBg != null) {
+                Image(
+                    bitmap = topBarBg,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.FillBounds,
+                    alpha = 0.94f
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .blur(24.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0x4038BDF8), Color(0x160284C7), Color(0x24075985))))
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -500,11 +513,23 @@ private fun TopCabinetDock(vm: GameViewModel) {
             )
 
             // Row 2 (Docked cleanly inside TopCabinetDock): Air %, Speed 1x, and Fish Inspect Pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (subBarBg != null) {
+                    Image(
+                        bitmap = subBarBg,
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.FillBounds,
+                        alpha = 0.92f
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (subBarBg != null) 8.dp else 0.dp, vertical = if (subBarBg != null) 4.dp else 0.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     CraftPill(
                         bgColor = StudioColors.CabinetBot,
@@ -560,6 +585,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 }
             }
             }
+            }
         }
     }
 }
@@ -567,6 +593,12 @@ private fun TopCabinetDock(vm: GameViewModel) {
 @Composable
 private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifier) {
     val missionBadge = vm.sim.getClaimableMissionCount()
+    val btnAssetPaths = listOf(
+        "game/ui/ui_btn_toko.png",
+        "game/ui/ui_btn_kontes.png",
+        "game/ui/ui_btn_misi.png",
+        "game/ui/ui_btn_findex.png"
+    )
     val items: List<Triple<String, @Composable () -> Unit, () -> Unit>> = listOf(
         Triple("Toko", { StudioIcons.Shop(StudioColors.Honey, 18.dp) }) { vm.openModal(ActiveModal.SHOP) },
         Triple("Kontes", { StudioIcons.Trophy(StudioColors.Honey, 18.dp) }) { vm.openModal(ActiveModal.CONTEST) },
@@ -580,6 +612,7 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
     ) {
         items.forEachIndexed { idx, (label, icon, onClick) ->
             val hasBadge = idx == 2 && missionBadge > 0
+            val btnBmp = remember(idx) { vm.getAssetImageBitmap(btnAssetPaths[idx]) }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -589,15 +622,24 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                 }
             ) {
                 Box {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(Color(0x8C0E467A), Color(0x9E062445))))
-                            .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.Brass)), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        icon()
+                    if (btnBmp != null) {
+                        Image(
+                            bitmap = btnBmp,
+                            contentDescription = label,
+                            modifier = Modifier.size(48.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(Color(0x8C0E467A), Color(0x9E062445))))
+                                .border(1.3.dp, Brush.verticalGradient(listOf(Color(0xE6E0F2FE), StudioColors.Brass)), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            icon()
+                        }
                     }
                     if (hasBadge) {
                         Box(
@@ -703,7 +745,7 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                             }
                             if (tank.breedingPhase == "SEPARATED_CHIMNEY" || tank.breedingPhase == "READY_TO_RELEASE") {
                                 CraftButton(
-                                    if (catActive) "Kawinkan" else "Kawin -45K",
+                                    if (catActive) "Kawinkan" else "Kawin ${CurrencyFmt.compact(-35)}",
                                     tone = CraftTone.HONEY,
                                     fontSize = 11.sp,
                                     minHeight = 36.dp,
@@ -712,6 +754,11 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                                 ) {
                                     vm.runAndToast({ vm.sim.releaseBarrierAndSpawn() }, "splash")
                                 }
+                            }
+                        }
+                        if ((st.medStock["med_methylene"] ?: 0) > 0) {
+                            CraftButton("Methylene (${st.medStock["med_methylene"]})", tone = CraftTone.SKY, fontSize = 10.5.sp, minHeight = 36.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) {
+                                vm.runAndToast({ vm.sim.sterilizeBreedingWithMethylene() }, "splash")
                             }
                         }
                         if (tank.breedingPhase == "INCUBATING" && !tank.femalePulledSafely) {
@@ -797,7 +844,7 @@ private fun TankContextStrip(vm: GameViewModel, modifier: Modifier = Modifier) {
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     if (bmp != null) Image(bitmap = bmp, contentDescription = c.npcName, modifier = Modifier.size(16.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                    Text("${c.npcName} · ${c.offer}K", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isActive) StudioColors.WoodDark else StudioColors.Ink)
+                                    Text("${c.npcName} · ${CurrencyFmt.compact(c.offer)}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isActive) StudioColors.WoodDark else StudioColors.Ink)
                                 }
                             }
                         }
@@ -1032,21 +1079,36 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            val emptyCardBmp = remember { vm.getAssetImageBitmap("game/ui/ui_soliter_empty_card.png") }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(102.dp)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(Brush.verticalGradient(listOf(Color(0x551A6B82), Color(0x88092334))))
-                                    .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(11.dp)),
+                                    .then(
+                                        if (emptyCardBmp == null) {
+                                            Modifier
+                                                .background(Brush.verticalGradient(listOf(Color(0x551A6B82), Color(0x88092334))))
+                                                .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(11.dp))
+                                        } else Modifier
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
-                                    drawRoundRect(
-                                        color = Color(0x664CC9F0),
-                                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                                        style = Stroke(width = 1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
+                                if (emptyCardBmp != null) {
+                                    Image(
+                                        bitmap = emptyCardBmp,
+                                        contentDescription = null,
+                                        modifier = Modifier.matchParentSize(),
+                                        contentScale = ContentScale.FillBounds
                                     )
+                                } else {
+                                    Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                                        drawRoundRect(
+                                            color = Color(0x664CC9F0),
+                                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                                            style = Stroke(width = 1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
+                                        )
+                                    }
                                 }
                                 Text("Toples #${slotIdx + 1}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogMuted)
                             }
@@ -1320,7 +1382,7 @@ private fun InspectorPanel(
                     .clickable { vm.openModal(ActiveModal.APPRAISAL, fish.id) }
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
-                Text("Grade ${eval.grade} · ${valuation.finalPrice}K", color = StudioColors.WoodDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                Text("Grade ${eval.grade} · ${CurrencyFmt.compact(valuation.finalPrice)}", color = StudioColors.WoodDark, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
             }
         }
 
@@ -1391,7 +1453,7 @@ private fun InspectorPanel(
                         if (med != null) {
                             val stock = st.medStock[med.id] ?: 0
                             CraftButton(
-                                if (stock > 0) "Obati ($stock)" else "Obati ${med.price}K",
+                                if (stock > 0) "Obati ($stock)" else "Obati ${CurrencyFmt.compact(med.price)}",
                                 tone = if (stock > 0) CraftTone.LEAF else CraftTone.HONEY,
                                 fontSize = 10.sp,
                                 minHeight = 28.dp,
@@ -1415,7 +1477,7 @@ private fun InspectorPanel(
                             "DISLIKED" -> "✕ "
                             else -> ""
                         }
-                        val btnText = if (stock > 0) "$affTag$label ($stock)" else "$affTag+$label ${spec.cost}K"
+                        val btnText = if (stock > 0) "$affTag$label ($stock)" else "$affTag+$label ${CurrencyFmt.compact(spec.cost)}"
                         CraftButton(
                             text = btnText,
                             tone = if (aff.tier == "FAVORITE" && stock > 0) CraftTone.WOOD else CraftTone.CATALOG,
@@ -1437,6 +1499,12 @@ private fun InspectorPanel(
                     }
                     CraftButton("Ikut Kontes", tone = CraftTone.HONEY, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1f)) {
                         vm.openModal(ActiveModal.CONTEST)
+                    }
+                }
+                val mStock = st.medStock["med_methylene"] ?: 0
+                if (fish.disease == null && fish.immuneTimer <= 0f && mStock > 0) {
+                    CraftButton("Karantina Methylene Blue ($mStock)", tone = CraftTone.SKY, fontSize = 10.5.sp, minHeight = 32.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp), modifier = Modifier.fillMaxWidth()) {
+                        vm.runAndToast({ vm.sim.treatFish(fish, "med_methylene") }, "splash")
                     }
                 }
 
@@ -1561,7 +1629,8 @@ private fun KiosVnOverlay(
     val avatarFile = when (cust.mood) {
         "HAPPY_DEAL", "SOLD_PACK" -> cust.avatarPath.replace(".png", "_happy.png")
         "COUNTER" -> cust.avatarPath.replace(".png", "_counter.png")
-        "ANNOYED", "WALKOUT" -> cust.avatarPath.replace(".png", "_annoyed.png")
+        "ANNOYED" -> cust.avatarPath.replace(".png", "_annoyed.png")
+        "WALKOUT" -> cust.avatarPath.replace(".png", "_angry.png")
         else -> cust.avatarPath
     }
     val fish = vm.state.fishes.find { it.id == cust.fishId }
@@ -1633,8 +1702,15 @@ private fun KiosVnOverlay(
         "ANNOYED", "WALKOUT" -> "Kesal" to StudioColors.Coral
         else -> "Mengamati" to StudioColors.WoodMid
     }
-    // _annoyed sprites (except hobbyist) face/point left; mirror when ANNOYED so they face inward toward center, keep left-facing on WALKOUT
-    val facingFlip = if (cust.mood == "ANNOYED" && !cust.avatarPath.contains("hobbyist")) -1f else 1f
+    // Align NPC stage side (BottomStart vs BottomEnd) with the active expression's natural gaze so they always look inward without mirroring uniform badges
+    val looksLeft = when {
+        cust.mood == "WALKOUT" -> true
+        cust.mood == "HAPPY_DEAL" || cust.mood == "SOLD_PACK" -> false
+        cust.mood == "ANNOYED" -> cust.avatarPath.contains("collector")
+        else -> cust.gaze == "left"
+    }
+    val stageAlign = if (looksLeft) Alignment.BottomEnd else Alignment.BottomStart
+    val tiltDir = if (looksLeft) -1f else 1f
 
     Box(
         modifier = modifier
@@ -1645,16 +1721,20 @@ private fun KiosVnOverlay(
         // Layer 0 (Bawah): Proportional Waist-Up Visual Novel Character Stage behind the dialog card
         Box(
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 4.dp, bottom = 152.dp)
+                .align(stageAlign)
+                .padding(
+                    start = if (looksLeft) 0.dp else 4.dp,
+                    end = if (looksLeft) 4.dp else 0.dp,
+                    bottom = 152.dp
+                )
                 .size(width = 186.dp, height = 216.dp)
                 .zIndex(0f)
                 .graphicsLayer {
                     translationX = reactionX.value
                     translationY = idleBob + reactionY.value
-                    scaleX = reactionScale.value * facingFlip
+                    scaleX = reactionScale.value
                     scaleY = reactionScale.value
-                    rotationZ = reactionTilt.value * facingFlip
+                    rotationZ = reactionTilt.value * tiltDir
                 },
             contentAlignment = Alignment.BottomCenter
         ) {
@@ -1678,9 +1758,12 @@ private fun KiosVnOverlay(
             if (popBadge != null) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 4.dp)
-                        .graphicsLayer { scaleX = facingFlip }
+                        .align(if (looksLeft) Alignment.TopStart else Alignment.TopEnd)
+                        .padding(
+                            top = 6.dp,
+                            start = if (looksLeft) 4.dp else 0.dp,
+                            end = if (looksLeft) 0.dp else 4.dp
+                        )
                         .clip(RoundedCornerShape(999.dp))
                         .background(if ("+" in popBadge) StudioColors.Leaf else StudioColors.Coral)
                         .border(1.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(999.dp))
@@ -1811,12 +1894,12 @@ private fun KiosVnOverlay(
                         modifier = Modifier.weight(1f)
                     )
                     Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(StudioColors.Honey).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                        Text("${cust.offer}K", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
+                        Text(CurrencyFmt.full(cust.offer), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.WoodDark)
                     }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftButton("Terima +${cust.offer}K", tone = CraftTone.LEAF, fontSize = 11.5.sp, minHeight = 40.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), modifier = Modifier.weight(1.7f)) {
+                    CraftButton("Terima +${CurrencyFmt.compact(cust.offer)}", tone = CraftTone.LEAF, fontSize = 11.5.sp, minHeight = 40.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), modifier = Modifier.weight(1.7f)) {
                         vm.customerAct(cust.id, "accept")
                     }
                     CraftButton("Tolak", tone = CraftTone.CORAL, fontSize = 11.sp, minHeight = 40.dp, enabled = !isDeparting, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp), modifier = Modifier.weight(0.75f)) {
@@ -1915,24 +1998,39 @@ private fun BottomCabinetDock(vm: GameViewModel) {
         }
 
         // Deep Ocean Blue Frosted Glass Bottom Navigation Bar with Elevated Center Active Room
+        val bottomDockBg = remember { vm.getAssetImageBitmap("game/ui/ui_bottom_dock.png") }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x9E051D38))))
-                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), Color(0x5538BDF8))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .then(
+                    if (bottomDockBg == null) {
+                        Modifier
+                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x9E051D38))))
+                            .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), Color(0x5538BDF8))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    } else Modifier
+                )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(24.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
-            )
+            if (bottomDockBg != null) {
+                Image(
+                    bitmap = bottomDockBg,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.FillBounds
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .blur(24.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .padding(horizontal = if (bottomDockBg != null) 18.dp else 8.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1964,9 +2062,14 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     modifier = Modifier
                         .weight(1.2f)
                         .defaultMinSize(minHeight = 56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF2274A5), Color(0xFF0E3958))))
-                        .border(1.6.dp, StudioColors.Sky, RoundedCornerShape(16.dp))
+                        .then(
+                            if (bottomDockBg == null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.verticalGradient(listOf(Color(0xFF2274A5), Color(0xFF0E3958))))
+                                    .border(1.6.dp, StudioColors.Sky, RoundedCornerShape(16.dp))
+                            } else Modifier
+                        )
                         .clickable {
                             vm.audio.playSfx("click")
                             val nextIdx = (rooms.indexOfFirst { it.first == st.activeTankId } + 1) % rooms.size

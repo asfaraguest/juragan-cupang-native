@@ -13,6 +13,7 @@ import id.bict.juragancupang.domain.grading.GradingEngine
 import id.bict.juragancupang.domain.grading.IbcPillars
 import id.bict.juragancupang.domain.model.BettaGenome
 import id.bict.juragancupang.domain.model.ContractMission
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.model.FxEvent
 import id.bict.juragancupang.domain.model.GameState
@@ -175,9 +176,9 @@ class GameSimulation(initialState: GameState) {
 
     companion object {
         val FOOD_SPECS: Map<String, FoodSpecDef> = linkedMapOf(
-            "PELLET" to FoodSpecDef("PELLET", "Pelet", 20, 28f, 2.5f, 2f),
-            "MOSQUITO" to FoodSpecDef("MOSQUITO", "Jentik", 45, 34f, 5.5f, 6f),
-            "WORMS" to FoodSpecDef("WORMS", "Cacing", 65, 45f, 8.5f, 8f)
+            "PELLET" to FoodSpecDef("PELLET", "Pelet", 30, 28f, 2.5f, 2f),
+            "MOSQUITO" to FoodSpecDef("MOSQUITO", "Jentik", 65, 34f, 5.5f, 6f),
+            "WORMS" to FoodSpecDef("WORMS", "Cacing", 95, 45f, 8.5f, 8f)
         )
         private val FOOD_ORDER = listOf("PELLET", "MOSQUITO", "WORMS")
 
@@ -753,9 +754,9 @@ class GameSimulation(initialState: GameState) {
             state.chaptersClaimed.add(chDef.id)
             addCoins(chDef.bonusReward)
             addXp(90)
-            chapterBonusMsg = " + Bonus Tuntas ${chDef.title} (+${chDef.bonusReward} Koin)!"
+            chapterBonusMsg = " + Bonus Tuntas ${chDef.title} (+${CurrencyFmt.full(chDef.bonusReward)})!"
         }
-        return ActionResult(true, "Misi \"${m.title}\" selesai! +${m.reward} Koin$chapterBonusMsg")
+        return ActionResult(true, "Misi \"${m.title}\" selesai! +${CurrencyFmt.full(m.reward)}$chapterBonusMsg")
     }
 
     fun claimContract(contractId: String): ActionResult {
@@ -771,7 +772,7 @@ class GameSimulation(initialState: GameState) {
         val pool = CONTRACT_TEMPLATES.filter { it.id !in usedIds }.ifEmpty { CONTRACT_TEMPLATES }
         val nextTpl = pool[(idx + state.stats.fedCount + state.salesCompleted) % pool.size]
         state.activeContracts[idx] = makeContractFromTemplate(state, nextTpl, idx + 10)
-        return ActionResult(true, "Kontrak \"${c.title}\" tuntas! +${c.reward} Koin & kontrak baru aktif.")
+        return ActionResult(true, "Kontrak \"${c.title}\" tuntas! +${CurrencyFmt.full(c.reward)} & kontrak baru aktif.")
     }
 
     fun notifyTankTap(tankId: String, nx: Float, ny: Float) {
@@ -807,10 +808,10 @@ class GameSimulation(initialState: GameState) {
 
     fun buyFood(type: String, qty: Int = 5): ActionResult {
         val spec = FOOD_SPECS[type] ?: return ActionResult(false, "Pakan tidak valid.")
-        if (!spendCoins(spec.cost)) return ActionResult(false, "Koin tidak cukup (butuh ${spec.cost}).")
+        if (!spendCoins(spec.cost)) return ActionResult(false, "Saldo tidak cukup (butuh ${CurrencyFmt.full(spec.cost)}).")
         state.foodStock[type] = (state.foodStock[type] ?: 0) + qty
         addXp(4)
-        return ActionResult(true, "Membeli +$qty ${spec.label} (-${spec.cost} Koin).")
+        return ActionResult(true, "Membeli +$qty ${spec.label} (-${CurrencyFmt.full(spec.cost)}).")
     }
 
     private fun applyFeedingNutrition(fish: FishEntity, type: String, portionMult: Float = 1.0f): FoodAffinityResult {
@@ -870,7 +871,7 @@ class GameSimulation(initialState: GameState) {
 
     fun buyMedicine(medId: String): ActionResult {
         val med = ShopCatalog.getMedicineItem(medId) ?: return ActionResult(false, "Obat tidak ditemukan.")
-        if (!spendCoins(med.price)) return ActionResult(false, "Koin tidak cukup (butuh ${med.price}).")
+        if (!spendCoins(med.price)) return ActionResult(false, "Saldo tidak cukup (butuh ${CurrencyFmt.full(med.price)}).")
         state.medStock[med.id] = (state.medStock[med.id] ?: 0) + 1
         addXp(8)
         return ActionResult(true, "Membeli 1x ${med.name} (Stok: ${state.medStock[med.id]}).")
@@ -878,8 +879,23 @@ class GameSimulation(initialState: GameState) {
 
     fun treatFish(fish: FishEntity?, medId: String): ActionResult {
         if (fish == null) return ActionResult(false, "Pilih ikan terlebih dulu.")
-        val disId = fish.disease ?: return ActionResult(false, "${fish.name} dalam keadaan sehat, tidak perlu obat.")
         val med = ShopCatalog.getMedicineItem(medId) ?: return ActionResult(false, "Obat tidak valid.")
+        val disId = fish.disease
+        if (disId == null) {
+            if (medId == "med_methylene") {
+                val stock = state.medStock[med.id] ?: 0
+                if (stock <= 0) return ActionResult(false, "Stok Methylene Blue habis! Beli di Toko -> Obat & Karantina.")
+                state.medStock[med.id] = stock - 1
+                fish.health = min(100f, fish.health + 12f)
+                fish.stress = max(0f, fish.stress - 22f)
+                fish.finDamage = max(0f, fish.finDamage - 5f)
+                fish.immuneTimer = max(fish.immuneTimer, 180f)
+                addXp(12)
+                fxEvents.add(FxEvent("FISH_CURED", fish.tankId, fish.x, fish.y, fish.z, msg = "${fish.name} mandi karantina Methylene Blue!"))
+                return ActionResult(true, "Karantina ${fish.name} sukses: Stres turun, sirip bersih, kebal penyakit 180 dtk!")
+            }
+            return ActionResult(false, "${fish.name} dalam keadaan sehat, tidak perlu obat.")
+        }
         val dis = ShopCatalog.getDiseaseDef(disId)
         if (disId !in med.cures) {
             val rightMed = dis?.cureMedId?.let { ShopCatalog.getMedicineItem(it) }
@@ -911,12 +927,29 @@ class GameSimulation(initialState: GameState) {
         return ActionResult(true, "${fish.name} sembuh dari $curedDiseaseName! (Kebal ${fish.immuneTimer.roundToInt()} dtk)")
     }
 
+    fun sterilizeBreedingWithMethylene(): ActionResult {
+        val stock = state.medStock["med_methylene"] ?: 0
+        if (stock <= 0) return ActionResult(false, "Stok Methylene Blue habis! Bisa didapat dari Ekspedisi Karst atau Toko.")
+        val bTank = state.tanks["breeding_tank"] ?: return ActionResult(false, "Tank breeding tidak tersedia.")
+        state.medStock["med_methylene"] = stock - 1
+        bTank.waterQuality = min(100f, bTank.waterQuality + 20f)
+        for (f in state.fishes) {
+            if (f.tankId != "breeding_tank") continue
+            f.stress = max(0f, f.stress - 12f)
+            f.finDamage = max(0f, f.finDamage - 4f)
+            f.health = min(100f, f.health + 10f)
+            f.immuneTimer = max(f.immuneTimer, 180f)
+        }
+        addXp(15)
+        return ActionResult(true, "Tetes Methylene Blue di Breeding: Air +20%, telur & burayak terlindungi anti-jamur!")
+    }
+
     fun buySpecies(speciesId: String): ActionResult {
         val sp = SpeciesCatalog.getSpecies(speciesId)
         if (!isSpeciesUnlocked(sp)) {
             return ActionResult(false, "${sp.name} terkunci! Syarat: ${SpeciesCatalog.getSpeciesUnlockHint(sp)}.", locked = true)
         }
-        if (!hasCoins(sp.price)) return ActionResult(false, "Koin tidak cukup (butuh ${sp.price}).")
+        if (!hasCoins(sp.price)) return ActionResult(false, "Saldo tidak cukup (butuh ${CurrencyFmt.full(sp.price)}).")
         val slot = findFreeSoliterSlot()
         val targetTank = if (slot >= 0) "soliter_rack" else "display_tank"
         val cap = state.tanks[targetTank]?.capacity ?: 6
@@ -956,8 +989,8 @@ class GameSimulation(initialState: GameState) {
             return ActionResult(false, "Habitat terkunci! Selesaikan semua ekspedisi Rarity sebelumnya dulu.")
         }
         val fee = HabitatCatalog.getExpeditionFee(speciesId)
-        if (!spendCoins(fee)) return ActionResult(false, "Butuh $fee Koin untuk biaya ekspedisi ke habitat ${sp.name}!")
-        return ActionResult(true, "Berangkat ekspedisi ke ${sp.origin} (-$fee Koin)!")
+        if (!spendCoins(fee)) return ActionResult(false, "Butuh ${CurrencyFmt.full(fee)} untuk biaya ekspedisi ke habitat ${sp.name}!")
+        return ActionResult(true, "Berangkat ekspedisi ke ${sp.origin} (-${CurrencyFmt.full(fee)})!")
     }
 
     fun grantExpeditionFoodLoot(loot: ExpeditionFoodLoot?): ExpeditionFoodLoot {
@@ -1078,7 +1111,7 @@ class GameSimulation(initialState: GameState) {
         val item = ShopCatalog.getSoliterItem(itemId) ?: return ActionResult(false, "Perlengkapan tidak ditemukan.")
         if (itemId == "soliter_rack_expand") {
             if (state.soliterLevel >= item.maxQty) return ActionResult(false, "Rak Soliter sudah mencapai kapasitas maksimal (12 Slot)!")
-            if (!spendCoins(item.price)) return ActionResult(false, "Butuh ${item.price} Koin!")
+            if (!spendCoins(item.price)) return ActionResult(false, "Butuh ${CurrencyFmt.full(item.price)}!")
             state.soliterLevel++
             val cap = 6 + state.soliterLevel * 2
             state.tanks["soliter_rack"]?.capacity = cap
@@ -1086,7 +1119,7 @@ class GameSimulation(initialState: GameState) {
             return ActionResult(true, "Rak Soliter diperluas menjadi $cap toples!")
         }
         if (itemId in state.ownedItems) return ActionResult(false, "${item.name} sudah terpasang!")
-        if (!spendCoins(item.price)) return ActionResult(false, "Butuh ${item.price} Koin!")
+        if (!spendCoins(item.price)) return ActionResult(false, "Butuh ${CurrencyFmt.full(item.price)}!")
         state.ownedItems.add(itemId)
         addXp(22)
         return ActionResult(true, "${item.name} dipasang! (${item.effectLabel})")
@@ -1095,7 +1128,7 @@ class GameSimulation(initialState: GameState) {
     fun buyAquaticPlant(plantId: String): ActionResult {
         val plant = ShopCatalog.getPlantItem(plantId) ?: return ActionResult(false, "Tanaman air tidak ditemukan.")
         if (plantId in state.ownedPlants) return ActionResult(false, "${plant.name} sudah tumbuh di Aquascape!")
-        if (!spendCoins(plant.price)) return ActionResult(false, "Butuh ${plant.price} Koin!")
+        if (!spendCoins(plant.price)) return ActionResult(false, "Butuh ${CurrencyFmt.full(plant.price)}!")
         state.ownedPlants.add(plantId)
         addXp(20)
         return ActionResult(true, "${plant.name} ditanam! (${plant.effectLabel})")
@@ -1105,7 +1138,7 @@ class GameSimulation(initialState: GameState) {
         val mate = ShopCatalog.getTankMate(mateId) ?: return ActionResult(false, "Teman tank tidak ditemukan.")
         val current = state.ownedTankMates[mateId] ?: 0
         if (current >= mate.maxQty) return ActionResult(false, "${mate.name} sudah mencapai batas (${mate.maxQty})!")
-        if (!spendCoins(mate.price)) return ActionResult(false, "Butuh ${mate.price} Koin!")
+        if (!spendCoins(mate.price)) return ActionResult(false, "Butuh ${CurrencyFmt.full(mate.price)}!")
         state.ownedTankMates[mateId] = current + 1
         addXp(18)
         return ActionResult(true, "${mate.name} ditambahkan ke Aquascape! (${current + 1}/${mate.maxQty})")
@@ -1127,7 +1160,7 @@ class GameSimulation(initialState: GameState) {
         if (!removeOneTankMate(mateId)) return ActionResult(false, "Tidak ada ${mate.name} di Aquascape.")
         val refund = max(1, (mate.price * 0.65f).toInt())
         state.coins += refund
-        return ActionResult(true, "${mate.name} dilepas/dijual (+${refund} Koin).")
+        return ActionResult(true, "${mate.name} dilepas/dijual (+${CurrencyFmt.full(refund)}).")
     }
 
     fun moveFish(fish: FishEntity, destTankId: String): ActionResult {
@@ -1171,11 +1204,11 @@ class GameSimulation(initialState: GameState) {
     fun claimEmergencyAid(): ActionResult {
         val totalFood = state.foodStock.values.sum()
         if (state.coins >= 25 || totalFood > 0) {
-            return ActionResult(false, "Bantuan darurat hanya berlaku saat Koin < 25 dan seluruh pakan habis.")
+            return ActionResult(false, "Bantuan darurat hanya berlaku saat saldo < Rp 25.000 dan seluruh pakan habis.")
         }
         state.foodStock["PELLET"] = (state.foodStock["PELLET"] ?: 0) + 8
         addCoins(45)
-        return ActionResult(true, "Bantuan Komunitas: +8 Pelet & +45 Koin agar studio tetap berjalan!")
+        return ActionResult(true, "Bantuan Komunitas: +8 Pelet & +Rp 45.000 agar studio tetap berjalan!")
     }
 
     fun sellFish(fish: FishEntity): ActionResult {
@@ -1185,7 +1218,7 @@ class GameSimulation(initialState: GameState) {
         state.shopCustomers.removeAll { it.fishId == fish.id }
         addCoins(price)
         state.selectedFishId = state.fishes.firstOrNull()?.id
-        return ActionResult(true, "Jual cepat +$price Koin (72% harga pasar; jual di Kios untuk 100%+).")
+        return ActionResult(true, "Jual cepat +${CurrencyFmt.full(price)} (72% harga pasar; jual di Kios untuk 100%+).")
     }
 
     fun spawnShopCustomer(rng: () -> Double = { Random.nextDouble() }): ShopCustomer? {
@@ -1305,14 +1338,14 @@ class GameSimulation(initialState: GameState) {
         }
 
         val isSickHobbyistSale = fish.disease != null && cust.profileId == "hobbyist"
-        val repChange = if (isSickHobbyistSale) -3 else 4
+        val repChange = if (isSickHobbyistSale) -3 else 5
         if (isSickHobbyistSale) {
             prevMem.trust = max(-4, prevMem.trust - 1)
             state.shopReputation = max(0, state.shopReputation - 3)
         } else {
             prevMem.dealsDone += 1
             prevMem.trust = min(10, prevMem.trust + if (cust.negoCount == 0) 2 else 1)
-            state.shopReputation = min(100, state.shopReputation + 4)
+            state.shopReputation = min(100, state.shopReputation + 5)
         }
 
         val packedCust = cust.copy(
@@ -1333,9 +1366,9 @@ class GameSimulation(initialState: GameState) {
         state.selectedFishId = state.fishes.firstOrNull()?.id
         fxEvents.add(FxEvent("PACKING_DONE", "sell_tank", fish.x, fish.y, fish.z))
         val msg = if (isSickHobbyistSale) {
-            "${fish.name} dibeli ${cust.title} (+${cust.offer} Koin), tapi ketahuan sakit setelah dibawa pulang (-3 Reputasi)!"
+            "${fish.name} dibeli ${cust.title} (+${CurrencyFmt.full(cust.offer)}), tapi ketahuan sakit setelah dibawa pulang (-3 Reputasi)!"
         } else {
-            "Packing oksigen selesai! ${fish.name} dibeli ${cust.title} (+${cust.offer} Koin, +4 Rep)!"
+            "Packing oksigen selesai! ${fish.name} dibeli ${cust.title} (+${CurrencyFmt.full(cust.offer)}, +5 Rep)!"
         }
         return ActionResult(
             ok = true,
@@ -1408,8 +1441,8 @@ class GameSimulation(initialState: GameState) {
                     accepted = true,
                     isPartialCounter = isPartialCounter,
                     cust = cust.copy(),
-                    msg = if (isPartialCounter) "${cust.title} hanya sanggup naik mentok jadi ${cust.offer} Koin!"
-                    else "${cust.title} setuju naik harga jadi ${cust.offer} Koin!"
+                    msg = if (isPartialCounter) "${cust.title} hanya sanggup naik mentok jadi ${CurrencyFmt.full(cust.offer)}!"
+                    else "${cust.title} setuju naik harga jadi ${CurrencyFmt.full(cust.offer)}!"
                 )
             }
         }
@@ -1430,7 +1463,7 @@ class GameSimulation(initialState: GameState) {
                     accepted = true,
                     isPartialCounter = true,
                     cust = cust.copy(),
-                    msg = "${cust.title} menawar balik di titik tengah ${cust.offer} Koin!"
+                    msg = "${cust.title} menawar balik di titik tengah ${CurrencyFmt.full(cust.offer)}!"
                 )
             }
         }
@@ -1512,19 +1545,19 @@ class GameSimulation(initialState: GameState) {
         state.shopCustomers.removeAll { it.fishId in soldIds }
         addCoins(total)
         state.selectedFishId = state.fishes.firstOrNull()?.id
-        return ActionResult(true, "Jual grosir ${keepOneOut.size} ekor Kios selesai (+$total Koin, 72% pasar).")
+        return ActionResult(true, "Jual grosir ${keepOneOut.size} ekor Kios selesai (+${CurrencyFmt.full(total)}, 72% pasar).")
     }
 
     fun cleanWater(tankId: String): ActionResult {
         val cost = if (tankId == "soliter_rack") 20 else 35
-        if (!spendCoins(cost)) return ActionResult(false, "Butuh $cost Koin untuk kuras air.")
+        if (!spendCoins(cost)) return ActionResult(false, "Butuh ${CurrencyFmt.full(cost)} untuk kuras air.")
         state.tanks[tankId]?.waterQuality = 100f
         addXp(8)
         return ActionResult(true, "Air bersih 100% (-$cost K)!")
     }
 
     fun addKetapang(tankId: String): ActionResult {
-        if (!spendCoins(30)) return ActionResult(false, "Butuh 30 Koin untuk daun ketapang.")
+        if (!spendCoins(30)) return ActionResult(false, "Butuh Rp 30.000 untuk daun ketapang.")
         state.tanks[tankId]?.let { t ->
             t.ketapang = min(100f, t.ketapang + 35f)
         }
@@ -1551,7 +1584,7 @@ class GameSimulation(initialState: GameState) {
             )
         }
         if (!spendCoins(tCfg.fee)) {
-            return ContestReport(ok = false, msg = "Biaya daftar ${tCfg.fee} Koin tidak cukup.")
+            return ContestReport(ok = false, msg = "Biaya daftar ${CurrencyFmt.full(tCfg.fee)} tidak cukup.")
         }
 
         val heat = GradingEngine.evaluateContestHeat(fish, tCfg.id, rng)
@@ -1574,14 +1607,14 @@ class GameSimulation(initialState: GameState) {
                 addCoins(reward)
                 addXp(tCfg.xpWin)
                 podiumLabel = "JUARA 1 (${tCfg.id})"
-                msg = "JUARA 1 ${tCfg.id}! Skor ${heat.playerScore} mengungguli 3 lawan se-divisi. +$reward Koin & Piala!"
+                msg = "JUARA 1 ${tCfg.id}! Skor ${heat.playerScore} mengungguli 3 lawan se-divisi. +${CurrencyFmt.full(reward)} & Piala!"
             }
             heat.runnerUp -> {
                 reward = (tCfg.reward * 0.45f).roundToInt()
                 addCoins(reward)
                 addXp(14)
                 podiumLabel = "JUARA 2 (${tCfg.id})"
-                msg = "Juara 2 ${tCfg.id} (Skor ${heat.playerScore} vs ${heat.topScore})! Hadiah pembinaan +$reward Koin."
+                msg = "Juara 2 ${tCfg.id} (Skor ${heat.playerScore} vs ${heat.topScore})! Hadiah pembinaan +${CurrencyFmt.full(reward)}."
             }
             else -> {
                 addXp(6)
@@ -1615,8 +1648,8 @@ class GameSimulation(initialState: GameState) {
     }
 
     fun buyCatalyst(): ActionResult {
-        val cost = 180
-        if (!spendCoins(cost)) return ActionResult(false, "Butuh $cost Koin untuk Katalis Bio-Lab.")
+        val cost = 320
+        if (!spendCoins(cost)) return ActionResult(false, "Butuh ${CurrencyFmt.full(cost)} untuk Katalis Bio-Lab.")
         state.labCatalystStock++
         addXp(15)
         return ActionResult(true, "Membeli 1 Katalis Bio-Lab (UV + Mineral Guanin)!")
@@ -1657,8 +1690,8 @@ class GameSimulation(initialState: GameState) {
         if (usingCatalyst) {
             state.labCatalystStock--
             if (state.labCatalystStock <= 0) state.useLabCatalyst = false
-        } else if (!spendCoins(45)) {
-            return ActionResult(false, "Butuh 45 Koin untuk persiapan media sarang & pakan artemia pijah!")
+        } else if (!spendCoins(35)) {
+            return ActionResult(false, "Butuh Rp 35.000 untuk persiapan media sarang & pakan artemia pijah!")
         }
 
         val mStrat = getReproStrategy(male)
@@ -1816,10 +1849,10 @@ class GameSimulation(initialState: GameState) {
             male.aiState = "PATROL"
             male.behaviorTimer = 2.5f
         }
-        male.spawnCooldown = 75f
+        male.spawnCooldown = 55f
         male.hunger = max(15f, male.hunger - 12f)
         val liveFemale = state.fishes.find { it.id == female.id } ?: female
-        liveFemale.spawnCooldown = 105f
+        liveFemale.spawnCooldown = 80f
         liveFemale.hunger = max(15f, liveFemale.hunger - 12f)
         state.stats.bredCount++
         addXp(40 + mutHits * 20)
@@ -1900,8 +1933,8 @@ class GameSimulation(initialState: GameState) {
 
             val bioloadRate = 0.03f +
                 adultsLoad * 0.038f +
-                juvLoad * 0.025f +
-                fryLoad * 0.014f +
+                juvLoad * 0.018f +
+                fryLoad * 0.008f +
                 pelletWaste * 0.035f * bonuses.wasteCleanMult +
                 sickLoad * 0.055f +
                 overcrowd * 0.08f +
@@ -2100,7 +2133,7 @@ class GameSimulation(initialState: GameState) {
                             .ifEmpty { SpeciesCatalog.getSpecies(f.speciesId).name }
                     }
                 }
-                f.stage == "ADULT" && f.ageSeconds >= 950f -> f.stage = "SENIOR"
+                f.stage == "ADULT" && f.ageSeconds >= 1800f -> f.stage = "SENIOR"
             }
 
             val seniorHungerMult = if (f.stage == "SENIOR") 0.85f else 1.0f

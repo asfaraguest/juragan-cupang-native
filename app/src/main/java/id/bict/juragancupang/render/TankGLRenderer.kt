@@ -437,7 +437,25 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             "game/env/leaf_lotus.png" to false,
             "game/env/plant_carpet.png" to false,
             "game/env/ketapang_leaf.png" to false,
-            "game/env/bubble_nest.png" to false
+            "game/env/bubble_nest.png" to false,
+            "game/env/leaf_ludwigia.png" to false,
+            "game/env/plant_anubias.png" to false,
+            "game/env/plant_frogbit.png" to false,
+            "game/env/prop_driftwood.png" to false,
+            "game/env/prop_moss_ball.png" to false,
+            "game/env/prop_seiryu.png" to false,
+            "game/env/prop_dragon_stone.png" to false,
+            "game/env/prop_clay_cave.png" to false,
+            "game/env/equip_sponge_filter.png" to false,
+            "game/env/equip_led_lamp.png" to false,
+            "game/env/equip_heater.png" to false,
+            "game/env/water_churn_foam.png" to false,
+            "game/env/water_duckweed.png" to false,
+            "game/env/nest_start.png" to false,
+            "game/env/nest_medium.png" to false,
+            "game/env/nest_large.png" to false,
+            "game/env/nest_eggs.png" to false,
+            "game/env/nest_fry.png" to false
         )
         for ((p, rep) in envPaths) {
             SpriteMutator.loadAssetBitmap(context.assets, p)?.let { bmp ->
@@ -721,6 +739,51 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 drawLitProp(mossTuftMesh, rockTex, mx, my, mz, 0f, 0f, 0f, 0.98f, 0.58f, 0.80f, 0.29f, 0.49f, 0.24f, 1f)
             }
 
+            // Illustrated Hardscape & Aquascape Accents (Spider Driftwood, Seiryu, Dragon Stone, Clay Cave, Marimo Ball, Red Ludwigia)
+            val sScale = if (isPortrait) 0.82f else 1.0f
+            texIds["game/env/prop_driftwood.png"]?.let { dTex ->
+                drawLitProp(haloPlane, dTex, -0.05f, -0.72f, -1.32f, 0f, 0f, 0f, 1.38f * sScale, 0.96f * sScale, 1f, 0.96f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
+            }
+            texIds["game/env/prop_seiryu.png"]?.let { syTex ->
+                drawLitProp(haloPlane, syTex, -rx * 0.62f, -1.24f, -0.82f, 0f, 0f, 0f, 0.62f * sScale, 0.54f * sScale, 1f, 0.95f, 0.96f, 0.98f, 1f, alphaTest = 0.14f)
+            }
+            texIds["game/env/prop_dragon_stone.png"]?.let { drTex ->
+                drawLitProp(haloPlane, drTex, rx * 0.58f, -1.24f, -0.88f, 0f, 0f, 0f, 0.68f * sScale, 0.56f * sScale, 1f, 0.96f, 0.94f, 0.90f, 1f, alphaTest = 0.14f)
+            }
+            texIds["game/env/prop_clay_cave.png"]?.let { cvTex ->
+                drawLitProp(haloPlane, cvTex, -rx * 0.34f, -1.30f, -0.58f, 0f, 0f, 0f, 0.52f * sScale, 0.42f * sScale, 1f, 0.96f, 0.93f, 0.90f, 1f, alphaTest = 0.14f)
+            }
+            texIds["game/env/prop_moss_ball.png"]?.let { mbTex ->
+                drawLitProp(haloPlane, mbTex, rx * 0.28f, -1.36f, -0.50f, 0f, 0f, sin(elapsed * 0.9f) * 2f, 0.28f * sScale, 0.32f * sScale, 1f, 0.95f, 0.98f, 0.92f, 1f, alphaTest = 0.14f)
+            }
+            texIds["game/env/leaf_ludwigia.png"]?.let { ludTex ->
+                for ((lx, lz) in listOf(-rx * 0.84f to -1.42f, rx * 0.82f to -1.38f)) {
+                    val ludSway = sin(elapsed * 1.15f + lx) * 3.2f
+                    drawLitProp(haloPlane, ludTex, lx, -0.78f, lz, 0f, 0f, ludSway, 0.72f * sScale, 1.05f * sScale, 1f, 0.98f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
+                }
+            }
+
+            // Aquarium Equipment (Sponge Filter + Churn Foam, Submersible Heater, Clip-on LED Lamp)
+            texIds["game/env/equip_sponge_filter.png"]?.let { sfTex ->
+                val fx = if (isPortrait) 1.32f else 1.88f
+                drawLitProp(haloPlane, sfTex, fx, -0.68f, -1.36f, 0f, 0f, 0f, 0.46f * sScale, 0.92f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
+                texIds["game/env/water_churn_foam.png"]?.let { cfTex ->
+                    val foamPulse = 0.92f + sin(elapsed * 4.2f) * 0.08f
+                    drawLitProp(haloPlane, cfTex, fx - 0.04f, 1.28f, -1.32f, 0f, 0f, 0f, 0.36f * sScale * foamPulse, 0.30f * sScale * foamPulse, 1f, 0.92f, 0.98f, 1f, 0.85f, alphaTest = 0.12f)
+                }
+            }
+            if ("soliter_heater" in snap.ownedItems || snap.tankId == "breeding_tank") {
+                texIds["game/env/equip_heater.png"]?.let { htTex ->
+                    val hx = if (isPortrait) -1.34f else -1.92f
+                    drawLitProp(haloPlane, htTex, hx, 0.18f, -1.48f, 0f, 0f, 0f, 0.28f * sScale, 0.92f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
+                }
+            }
+            if ("shop_led_display" in snap.ownedItems) {
+                texIds["game/env/equip_led_lamp.png"]?.let { ledTex ->
+                    drawLitProp(haloPlane, ledTex, -0.45f, 1.36f, -1.25f, 0f, 0f, 0f, 0.62f * sScale, 0.62f * sScale, 1f, 0.98f, 0.99f, 1f, 1f, alphaTest = 0.14f, lightBoost = 0.6f)
+                }
+            }
+
             // Botanical Aquatic Plant Clusters (Twisted Vallisneria, Radial Rosette Sword, Stemmed Red Tiger Lotus + Pads)
             val px = worldSpanX * (if (isPortrait) 0.58f else 0.46f)
             val pOffsets = if (isPortrait) floatArrayOf(-px * 1.06f, -px * 0.78f, -px * 0.48f, px * 0.48f, px * 0.78f, px * 1.06f)
@@ -817,7 +880,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                 }
                 if ("plant_anubias" in snap.ownedPlants) {
-                    val anuTex = texIds["game/env/leaf_sword.png"]
+                    val anuTex = texIds["game/env/plant_anubias.png"] ?: texIds["game/env/leaf_sword.png"]
                     for ((ci, anchor) in listOf(floatArrayOf(-0.42f, -0.86f, -1.05f), floatArrayOf(0.24f, -0.78f, -1.02f)).withIndex()) {
                         // Creeping rhizome crown
                         drawLitProp(mossTuftMesh, null, anchor[0], anchor[1], anchor[2], 0f, 0f, 0f, 0.52f, 0.25f, 0.42f, 0.16f, 0.36f, 0.18f, 1f)
@@ -835,30 +898,26 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                 }
                 if ("plant_pistia" in snap.ownedPlants) {
+                    val frogTex = texIds["game/env/plant_frogbit.png"]
+                    val duckTex = texIds["game/env/water_duckweed.png"]
                     val pistiaPos = if (isPortrait) listOf(-0.85f, -0.25f, 0.35f, 0.85f) else listOf(-1.25f, -0.45f, 0.25f, 1.15f)
                     for ((pi, pxi) in pistiaPos.withIndex()) {
-                        val py = 1.38f + sin(elapsed * 1.4f + pi * 1.2f) * 0.015f
-                        for (l in 0 until 6) {
-                            val ly = (l.toFloat() / 6f) * 360f + pi * 35f
-                            val tierScale = if (l % 2 == 0) 0.95f else 0.72f
-                            drawLitProp(
-                                pistiaLeafMesh, null,
-                                pxi, py, -0.25f,
-                                if (l % 2 == 0) -14f else -28f, ly, 0f,
-                                tierScale, tierScale, tierScale,
-                                0.48f, 0.80f, 0.34f, 1f
-                            )
-                        }
-                        // Feathery dangling pale roots below each Water Lettuce rosette
-                        for (rIdx in -2..2) {
-                            val rLen = 0.18f + ((pi + rIdx + 4) % 3) * 0.08f
-                            drawLitProp(
-                                boxMesh, null,
-                                pxi + rIdx * 0.025f, py - rLen * 0.54f, -0.25f + (rIdx % 2) * 0.02f,
-                                0f, 0f, sin(elapsed * 1.6f + rIdx + pi) * 5f,
-                                0.006f, rLen, 0.006f,
-                                0.84f, 0.80f, 0.66f, 0.86f
-                            )
+                        val py = 1.36f + sin(elapsed * 1.4f + pi * 1.2f) * 0.015f
+                        val activeTex = if (pi % 2 == 0) frogTex else duckTex
+                        if (activeTex != null) {
+                            drawLitProp(haloPlane, activeTex, pxi, py - 0.08f, -0.25f, 0f, 0f, sin(elapsed * 1.2f + pi) * 2.5f, 0.46f, 0.36f, 1f, 0.96f, 1f, 0.94f, 1f, alphaTest = 0.14f)
+                        } else {
+                            for (l in 0 until 6) {
+                                val ly = (l.toFloat() / 6f) * 360f + pi * 35f
+                                val tierScale = if (l % 2 == 0) 0.95f else 0.72f
+                                drawLitProp(
+                                    pistiaLeafMesh, null,
+                                    pxi, py, -0.25f,
+                                    if (l % 2 == 0) -14f else -28f, ly, 0f,
+                                    tierScale, tierScale, tierScale,
+                                    0.48f, 0.80f, 0.34f, 1f
+                                )
+                            }
                         }
                     }
                 }
@@ -1528,7 +1587,14 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (snap.tankId == "breeding_tank") {
             if (snap.breedingStrategy != "MOUTHBROODER" && snap.nestSize > 8f) {
                 val nScale = 0.35f + (snap.nestSize / 100f) * 0.95f
-                val nestTex = texIds["game/env/bubble_nest.png"] ?: 0
+                val nestPath = when {
+                    snap.breedingPhase == "FRY_FREE_SWIM" -> "game/env/nest_fry.png"
+                    snap.breedingPhase == "INCUBATING" -> "game/env/nest_eggs.png"
+                    snap.nestSize >= 70f -> "game/env/nest_large.png"
+                    snap.nestSize >= 35f -> "game/env/nest_medium.png"
+                    else -> "game/env/nest_start.png"
+                }
+                val nestTex = texIds[nestPath] ?: texIds["game/env/bubble_nest.png"] ?: 0
                 drawUnlit(nestMainPlane, nestTex, 0f, 1.38f, -0.2f, -77f, 0f, 0f, nScale, nScale, nScale, 1f, 1f, 1f, 0.94f, false)
                 drawUnlit(nestUpperPlane, nestTex, 0.06f * nScale, 1.405f, -0.16f, -81f, 0f, 14f, nScale, nScale, nScale, 1f, 1f, 1f, 0.94f, false)
                 // 12 3D foam spheres for bubble-nest depth & specular highlight

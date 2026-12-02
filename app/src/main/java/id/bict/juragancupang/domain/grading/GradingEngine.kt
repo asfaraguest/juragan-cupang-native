@@ -1,6 +1,7 @@
 package id.bict.juragancupang.domain.grading
 
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.model.GeneticQuality
 import id.bict.juragancupang.domain.model.LabelValue
@@ -156,9 +157,9 @@ object GradingEngine {
     )
 
     val CONTEST_TIERS: Map<String, ContestTierDef> = linkedMapOf(
-        "LOKAL" to ContestTierDef("LOKAL", "Kelas LOKAL", "Kompetisi Komunitas Daerah", "B", 58, 24f, 50f, 75f, 60f, 10f, 30, 60, 40, 110),
-        "NASIONAL" to ContestTierDef("NASIONAL", "Kelas NASIONAL", "Kejuaraan Nasional IBCA", "A", 74, 14f, 65f, 60f, 90f, 12f, 45, 76, 100, 260),
-        "DUNIA" to ContestTierDef("DUNIA", "Kelas DUNIA", "World Grand Champion IBCA", "S", 86, 7f, 80f, 45f, 120f, 15f, 70, 88, 220, 520)
+        "LOKAL" to ContestTierDef("LOKAL", "Kelas LOKAL", "Kompetisi Komunitas Daerah", "B", 58, 24f, 50f, 75f, 50f, 10f, 30, 60, 35, 130),
+        "NASIONAL" to ContestTierDef("NASIONAL", "Kelas NASIONAL", "Kejuaraan Nasional IBCA", "A", 74, 14f, 65f, 60f, 75f, 12f, 45, 76, 90, 340),
+        "DUNIA" to ContestTierDef("DUNIA", "Kelas DUNIA", "World Grand Champion IBCA", "S", 86, 7f, 80f, 45f, 100f, 15f, 70, 88, 200, 720)
     )
 
     val DEFAULT_GENETIC_QUALITY = GeneticQuality()
@@ -388,17 +389,18 @@ object GradingEngine {
         val ageMult = when (fish.stage) {
             "FRY" -> 0.25f
             "JUVENILE" -> 0.60f
-            "SENIOR" -> 0.85f
+            "SENIOR" -> 0.90f
             else -> 1.0f
         }
+        val genMult = 1.0f + ((fish.generation - 1).coerceIn(0, 4) * 0.05f)
         val effTrophies = fish.trophies.coerceAtMost(3)
         val trophyBonus = effTrophies * 80
 
-        val rawComputed = speciesBase * rarityMult * gradeMult * scorePrecisionMult * mutMult * ageMult + trophyBonus
+        val rawComputed = speciesBase * rarityMult * gradeMult * scorePrecisionMult * mutMult * ageMult * genMult + trophyBonus
         val finalPrice = maxOf(35, rawComputed.roundToInt())
 
         val reasons = mutableListOf(
-            LabelValue("Basis Spesies (${sp.name})", "$speciesBase K"),
+            LabelValue("Basis Spesies (${sp.name})", CurrencyFmt.full(speciesBase)),
             if (rarityMult > 1f) {
                 LabelValue("Evolusi Rarity Mutasi (${rarDef.label})", "×${String.format("%.2f", rarityMult)}")
             } else {
@@ -409,6 +411,9 @@ object GradingEngine {
         if (mutMult > 1f) {
             reasons.add(LabelValue(if (fish.isFictional) "Temuan Fiksi Ilmiah" else "Mutasi Genetika", "×${String.format("%.2f", mutMult)}"))
         }
+        if (genMult > 1f) {
+            reasons.add(LabelValue("Silsilah Pemuliaan (F${fish.generation})", "×${String.format("%.2f", genMult)}"))
+        }
         when (fish.stage) {
             "FRY" -> reasons.add(LabelValue("Usia Burayak (Belum Dewasa)", "×${String.format("%.2f", ageMult)}"))
             "JUVENILE" -> reasons.add(LabelValue("Usia Remaja / Pembesaran", "×${String.format("%.2f", ageMult)}"))
@@ -416,7 +421,7 @@ object GradingEngine {
         }
         if (trophyBonus > 0) {
             val capTxt = if (fish.trophies > 3) " (maks 3/${fish.trophies})" else ""
-            reasons.add(LabelValue("Prestasi Piala IBCA$capTxt", "+$trophyBonus K"))
+            reasons.add(LabelValue("Prestasi Piala IBCA$capTxt", "+${CurrencyFmt.full(trophyBonus)}"))
         }
         if (evalRes.dqReasons.isNotEmpty()) {
             reasons.add(LabelValue("Catatan Fault: ${evalRes.dqReasons[0]}", "Diskon Grade C"))

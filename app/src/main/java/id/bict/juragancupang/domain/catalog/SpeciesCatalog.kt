@@ -82,23 +82,23 @@ object SpeciesCatalog {
 
     val SPECIES_LIST: List<SpeciesDef> = listOf(
         // === DOMESTIC SHOW MORPHS ===
-        SpeciesDef("splendens_halfmoon", "Halfmoon Red Blue", "Betta splendens (HM)", "Thailand / Global", "DOMESTIC_SHOW", "COMMON", "HALFMOON", "NORMAL", "RED", "ROYAL_BLUE", "BICOLOR", 1.00f, 1.00f, 1.25f, 0.60f, 220),
-        SpeciesDef("splendens_rosetail", "Rosetail Gold Feathertail", "Betta splendens (OHM/RT)", "Show Line Asia", "DOMESTIC_SHOW", "RARE", "ROSETAIL", "NORMAL", "GOLD", "PLATINUM_WHITE", "BUTTERFLY", 1.02f, 0.96f, 1.42f, 0.78f, 480),
-        SpeciesDef("splendens_koi_plakat", "Koi Galaxy Plakat", "Betta splendens (HMPK)", "Indonesia / Thailand", "DOMESTIC_SHOW", "COMMON", "PLAKAT", "NORMAL", "RED", "ROYAL_BLUE", "KOI", 1.00f, 0.90f, 0.92f, 0.68f, 290),
-        SpeciesDef("splendens_nemo_candy", "Nemo Candy Plakat", "Betta splendens (HMPK)", "Indonesia Show Line", "DOMESTIC_SHOW", "UNCOMMON", "PLAKAT", "NORMAL", "ORANGE_NEMO", "PLATINUM_WHITE", "KOI", 0.98f, 0.90f, 0.90f, 0.72f, 340),
-        SpeciesDef("splendens_samurai", "Black Samurai Plakat", "Betta splendens (Dragon)", "Indonesia", "DOMESTIC_SHOW", "RARE", "PLAKAT", "NORMAL", "BLACK_MELANO", "PLATINUM_WHITE", "SAMURAI", 1.02f, 0.88f, 0.90f, 0.85f, 420),
-        SpeciesDef("splendens_crowntail", "Crowntail Royal Blue", "Betta splendens (CT Serit)", "Indonesia", "DOMESTIC_SHOW", "UNCOMMON", "CROWNTAIL", "NORMAL", "ROYAL_BLUE", "BLACK_MELANO", "GALAXY", 1.00f, 1.02f, 1.22f, 0.72f, 310),
-        SpeciesDef("splendens_halfsun", "Halfsun Crimson Combtail", "Betta splendens (HS)", "Show Hybrid", "DOMESTIC_SHOW", "UNCOMMON", "HALFSUN", "NORMAL", "RED", "GOLD", "BICOLOR", 1.00f, 1.00f, 1.24f, 0.62f, 350),
-        SpeciesDef("splendens_doubletail", "Doubletail Gold Phoenix", "Betta splendens (DT)", "Thailand", "DOMESTIC_SHOW", "RARE", "DOUBLETAIL", "NORMAL", "GOLD", "RED", "BUTTERFLY", 0.96f, 0.88f, 1.26f, 0.74f, 520),
-        SpeciesDef("splendens_veiltail", "Veiltail Classic Cobalt", "Betta splendens (VT)", "Global Classic", "DOMESTIC_SHOW", "COMMON", "VEILTAIL", "NORMAL", "STEEL_BLUE", "RED", "SOLID", 0.98f, 1.02f, 1.38f, 0.45f, 160),
-        SpeciesDef("splendens_delta", "Super Delta Turquoise", "Betta splendens (SDL)", "Thailand", "DOMESTIC_SHOW", "COMMON", "DELTA", "NORMAL", "TURQUOISE", "PLATINUM_WHITE", "BUTTERFLY", 1.00f, 1.00f, 1.15f, 0.65f, 240),
-        SpeciesDef("splendens_dumbo", "Platinum Dumbo Halfmoon", "Betta splendens (Big Ear)", "Thailand", "DOMESTIC_SHOW", "UNCOMMON", "HALFMOON", "DUMBO_EAR", "PLATINUM_WHITE", "ROYAL_BLUE", "BUTTERFLY", 1.00f, 0.98f, 1.24f, 0.80f, 390),
-        SpeciesDef("splendens_avatar", "Avatar Emerald Starlight", "Betta splendens (Avatar)", "Indonesia", "DOMESTIC_SHOW", "EPIC", "HALFMOON", "NORMAL", "BLACK_MELANO", "TURQUOISE", "AVATAR", 1.02f, 0.96f, 1.26f, 0.92f, 560),
-        SpeciesDef("splendens_giant", "Giant Copper Samurai", "Betta splendens (Giant)", "Thailand Giant Line", "DOMESTIC_SHOW", "EPIC", "PLAKAT", "NORMAL", "COPPER_METALLIC", "BLACK_MELANO", "SAMURAI", 1.32f, 0.92f, 0.94f, 0.84f, 640),
+        SpeciesDef("splendens_halfmoon", "Halfmoon Red Blue", "Betta splendens (HM)", "Thailand / Global", "DOMESTIC_SHOW", "COMMON", "HALFMOON", "NORMAL", "RED", "ROYAL_BLUE", "BICOLOR", 1.00f, 1.00f, 1.25f, 0.60f, 280),
+        SpeciesDef("splendens_rosetail", "Rosetail Gold Feathertail", "Betta splendens (OHM/RT)", "Show Line Asia", "DOMESTIC_SHOW", "RARE", "ROSETAIL", "NORMAL", "GOLD", "PLATINUM_WHITE", "BUTTERFLY", 1.02f, 0.96f, 1.42f, 0.78f, 680),
+        SpeciesDef("splendens_koi_plakat", "Koi Galaxy Plakat", "Betta splendens (HMPK)", "Indonesia / Thailand", "DOMESTIC_SHOW", "COMMON", "PLAKAT", "NORMAL", "RED", "ROYAL_BLUE", "KOI", 1.00f, 0.90f, 0.92f, 0.68f, 340),
+        SpeciesDef("splendens_nemo_candy", "Nemo Candy Plakat", "Betta splendens (HMPK)", "Indonesia Show Line", "DOMESTIC_SHOW", "UNCOMMON", "PLAKAT", "NORMAL", "ORANGE_NEMO", "PLATINUM_WHITE", "KOI", 0.98f, 0.90f, 0.90f, 0.72f, 440),
+        SpeciesDef("splendens_samurai", "Black Samurai Plakat", "Betta splendens (Dragon)", "Indonesia", "DOMESTIC_SHOW", "RARE", "PLAKAT", "NORMAL", "BLACK_MELANO", "PLATINUM_WHITE", "SAMURAI", 1.02f, 0.88f, 0.90f, 0.85f, 600),
+        SpeciesDef("splendens_crowntail", "Crowntail Royal Blue", "Betta splendens (CT Serit)", "Indonesia", "DOMESTIC_SHOW", "UNCOMMON", "CROWNTAIL", "NORMAL", "ROYAL_BLUE", "BLACK_MELANO", "GALAXY", 1.00f, 1.02f, 1.22f, 0.72f, 410),
+        SpeciesDef("splendens_halfsun", "Halfsun Crimson Combtail", "Betta splendens (HS)", "Show Hybrid", "DOMESTIC_SHOW", "UNCOMMON", "HALFSUN", "NORMAL", "RED", "GOLD", "BICOLOR", 1.00f, 1.00f, 1.24f, 0.62f, 460),
+        SpeciesDef("splendens_doubletail", "Doubletail Gold Phoenix", "Betta splendens (DT)", "Thailand", "DOMESTIC_SHOW", "RARE", "DOUBLETAIL", "NORMAL", "GOLD", "RED", "BUTTERFLY", 0.96f, 0.88f, 1.26f, 0.74f, 720),
+        SpeciesDef("splendens_veiltail", "Veiltail Classic Cobalt", "Betta splendens (VT)", "Global Classic", "DOMESTIC_SHOW", "COMMON", "VEILTAIL", "NORMAL", "STEEL_BLUE", "RED", "SOLID", 0.98f, 1.02f, 1.38f, 0.45f, 220),
+        SpeciesDef("splendens_delta", "Super Delta Turquoise", "Betta splendens (SDL)", "Thailand", "DOMESTIC_SHOW", "COMMON", "DELTA", "NORMAL", "TURQUOISE", "PLATINUM_WHITE", "BUTTERFLY", 1.00f, 1.00f, 1.15f, 0.65f, 300),
+        SpeciesDef("splendens_dumbo", "Platinum Dumbo Halfmoon", "Betta splendens (Big Ear)", "Thailand", "DOMESTIC_SHOW", "UNCOMMON", "HALFMOON", "DUMBO_EAR", "PLATINUM_WHITE", "ROYAL_BLUE", "BUTTERFLY", 1.00f, 0.98f, 1.24f, 0.80f, 520),
+        SpeciesDef("splendens_avatar", "Avatar Emerald Starlight", "Betta splendens (Avatar)", "Indonesia", "DOMESTIC_SHOW", "EPIC", "HALFMOON", "NORMAL", "BLACK_MELANO", "TURQUOISE", "AVATAR", 1.02f, 0.96f, 1.26f, 0.92f, 860),
+        SpeciesDef("splendens_giant", "Giant Copper Samurai", "Betta splendens (Giant)", "Thailand Giant Line", "DOMESTIC_SHOW", "EPIC", "PLAKAT", "NORMAL", "COPPER_METALLIC", "BLACK_MELANO", "SAMURAI", 1.32f, 0.92f, 0.94f, 0.84f, 940),
 
         // === ALIEN HYBRIDS ===
-        SpeciesDef("alien_emerald", "Alien Emerald Green", "B. splendens × smaragdina", "Thailand Lab Hybrid", "HYBRID_ALIEN", "EPIC", "SPADETAIL", "NORMAL", "EMERALD_GREEN", "BLACK_MELANO", "ALIEN_WEB", 1.04f, 1.14f, 0.95f, 0.96f, 620),
-        SpeciesDef("alien_royal", "Alien Royal Steel Hybrid", "Betta Alien Blue Mask", "Thailand Lab Hybrid", "HYBRID_ALIEN", "EPIC", "SPADETAIL", "NORMAL", "ROYAL_BLUE", "BLACK_MELANO", "ALIEN_WEB", 1.04f, 1.14f, 0.96f, 0.95f, 650),
+        SpeciesDef("alien_emerald", "Alien Emerald Green", "B. splendens × smaragdina", "Thailand Lab Hybrid", "HYBRID_ALIEN", "EPIC", "SPADETAIL", "NORMAL", "EMERALD_GREEN", "BLACK_MELANO", "ALIEN_WEB", 1.04f, 1.14f, 0.95f, 0.96f, 920),
+        SpeciesDef("alien_royal", "Alien Royal Steel Hybrid", "Betta Alien Blue Mask", "Thailand Lab Hybrid", "HYBRID_ALIEN", "EPIC", "SPADETAIL", "NORMAL", "ROYAL_BLUE", "BLACK_MELANO", "ALIEN_WEB", 1.04f, 1.14f, 0.96f, 0.95f, 960),
 
         // === SPLENDENS WILD COMPLEX ===
         SpeciesDef("wild_splendens", "Wild Splendens Asli", "Betta splendens (Wild)", "Thailand Tengah", "WILD_BUBBLE", "COMMON", "ROUNDTAIL", "NORMAL", "CLARET_WINE", "TURQUOISE", "WILD_BARRED", 0.92f, 1.22f, 0.78f, 0.72f, 360),
@@ -138,10 +138,10 @@ object SpeciesCatalog {
         SpeciesDef("wild_dimidiata", "Dimidiata Threadfin Blue", "Betta dimidiata", "Kapuas Kalbar", "WILD_MOUTHBROODER", "EPIC", "SPADETAIL", "NORMAL", "ROYAL_BLUE", "CLARET_WINE", "CRESCENT_RIM", 0.86f, 1.24f, 1.05f, 0.86f, 780),
 
         // === +8 DISCOVERIES (50 TOTAL) ===
-        SpeciesDef("splendens_hellboy", "Hellboy Copper Red HMPK", "Betta splendens (Hellboy)", "Jakarta / Bangkok Show Line", "DOMESTIC_SHOW", "RARE", "PLAKAT", "NORMAL", "RED", "COPPER_METALLIC", "SAMURAI", 1.02f, 0.90f, 0.94f, 0.84f, 490),
-        SpeciesDef("splendens_black_orchid", "Black Orchid Crowntail", "Betta splendens (Orchid CT)", "Indonesia Show Line", "DOMESTIC_SHOW", "EPIC", "CROWNTAIL", "NORMAL", "BLACK_MELANO", "ROYAL_BLUE", "GALAXY", 1.02f, 1.00f, 1.28f, 0.88f, 610),
-        SpeciesDef("splendens_koi_copper", "Copper Galaxy Dumbo HM", "Betta splendens (Dumbo Koi)", "Bandung Show Stable", "DOMESTIC_SHOW", "EPIC", "HALFMOON", "DUMBO_EAR", "ORANGE_NEMO", "COPPER_METALLIC", "KOI", 1.02f, 0.96f, 1.26f, 0.86f, 660),
-        SpeciesDef("alien_mahachai_cobalt", "Alien Mahachai Cobalt", "B. mahachaiensis × splendens", "Swamp Introgression Lab", "HYBRID_ALIEN", "LEGENDARY", "SPADETAIL", "NORMAL", "ROYAL_BLUE", "BIOLUM_CYAN", "ALIEN_WEB", 1.06f, 1.15f, 0.98f, 0.96f, 890),
+        SpeciesDef("splendens_hellboy", "Hellboy Copper Red HMPK", "Betta splendens (Hellboy)", "Jakarta / Bangkok Show Line", "DOMESTIC_SHOW", "RARE", "PLAKAT", "NORMAL", "RED", "COPPER_METALLIC", "SAMURAI", 1.02f, 0.90f, 0.94f, 0.84f, 690),
+        SpeciesDef("splendens_black_orchid", "Black Orchid Crowntail", "Betta splendens (Orchid CT)", "Indonesia Show Line", "DOMESTIC_SHOW", "EPIC", "CROWNTAIL", "NORMAL", "BLACK_MELANO", "ROYAL_BLUE", "GALAXY", 1.02f, 1.00f, 1.28f, 0.88f, 890),
+        SpeciesDef("splendens_koi_copper", "Copper Galaxy Dumbo HM", "Betta splendens (Dumbo Koi)", "Bandung Show Stable", "DOMESTIC_SHOW", "EPIC", "HALFMOON", "DUMBO_EAR", "ORANGE_NEMO", "COPPER_METALLIC", "KOI", 1.02f, 0.96f, 1.26f, 0.86f, 940),
+        SpeciesDef("alien_mahachai_cobalt", "Alien Mahachai Cobalt", "B. mahachaiensis × splendens", "Swamp Introgression Lab", "HYBRID_ALIEN", "LEGENDARY", "SPADETAIL", "NORMAL", "ROYAL_BLUE", "BIOLUM_CYAN", "ALIEN_WEB", 1.06f, 1.15f, 0.98f, 0.96f, 1350),
         SpeciesDef("wild_uberis", "Uberis Kubu Emerald Ruby", "Betta uberis", "Kubu Kalimantan Barat", "WILD_BUBBLE", "RARE", "ROUNDTAIL", "NORMAL", "CLARET_WINE", "TURQUOISE", "CRESCENT_RIM", 0.78f, 1.26f, 0.76f, 0.82f, 580),
         SpeciesDef("wild_burdigala", "Burdigala Bangka Jewel", "Betta burdigala", "Kepulauan Bangka", "WILD_BUBBLE", "EPIC", "ROUNDTAIL", "NORMAL", "RED", "EMERALD_GREEN", "CRESCENT_RIM", 0.78f, 1.28f, 0.78f, 0.85f, 710),
         SpeciesDef("wild_spilotogena", "Spilotogena Bintan Copper", "Betta spilotogena", "Pulau Bintan Kepri", "WILD_MOUTHBROODER", "RARE", "ROUNDTAIL", "NORMAL", "COPPER_METALLIC", "ROYAL_BLUE", "WILD_BARRED", 0.98f, 1.20f, 0.80f, 0.76f, 630),

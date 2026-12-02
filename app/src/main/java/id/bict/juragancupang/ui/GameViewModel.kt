@@ -1,5 +1,6 @@
 package id.bict.juragancupang.ui
 
+import id.bict.juragancupang.domain.model.CurrencyFmt
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -603,7 +604,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val extraParts = buildList {
             if (bonusCoins > 0) {
                 sim.state.coins += bonusCoins
-                add("+${bonusCoins}K Harta Rawa")
+                add("+${CurrencyFmt.full(bonusCoins)} Harta Rawa")
             }
             if (res.foodReward.ketapangLeaves > 0) add("+${res.foodReward.ketapangLeaves} Ketapang Liar")
             val medTotal = res.foodReward.meds.values.sum()
@@ -735,7 +736,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     res.cust?.let { packed ->
                         val repTag = if (packed.repDelta >= 0) "+${packed.repDelta} Rep" else "${packed.repDelta} Rep"
                         departingNpcs = departingNpcs.filter { it.cust.id != custId } +
-                            DepartingNpcState(packed, "+${packed.offer}K · $repTag", nowMs + 1050L)
+                            DepartingNpcState(packed, "+${CurrencyFmt.compact(packed.offer)} · $repTag", nowMs + 1050L)
                         activeCustomerId = packed.id
                     }
                 }
