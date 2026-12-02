@@ -349,8 +349,6 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 .background(Color.Black)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         )
-        val topBarBg = remember { vm.getAssetImageBitmap("game/ui/ui_top_bar_bg.png") }
-        val subBarBg = remember { vm.getAssetImageBitmap("game/ui/ui_sub_bar_bg.png") }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -359,28 +357,18 @@ private fun TopCabinetDock(vm: GameViewModel) {
                     Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x99051F3B)))
                 )
                 .border(
-                    1.2.dp,
-                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCC7DD3FC))),
+                    1.3.dp,
+                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xCCE5C17B))),
                     RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            if (topBarBg != null) {
-                Image(
-                    bitmap = topBarBg,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds,
-                    alpha = 0.94f
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .blur(24.dp)
-                        .background(Brush.verticalGradient(listOf(Color(0x4038BDF8), Color(0x160284C7), Color(0x24075985))))
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(24.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x4038BDF8), Color(0x160284C7), Color(0x24075985))))
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -404,7 +392,7 @@ private fun TopCabinetDock(vm: GameViewModel) {
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(StudioColors.JarLightTop, StudioColors.GlassDeep)))
-                            .border(1.5.dp, StudioColors.Sky, CircleShape)
+                            .border(1.6.dp, Brush.linearGradient(listOf(Color(0xFFE8C57B), StudioColors.Sky)), CircleShape)
                             .padding(3.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -513,23 +501,11 @@ private fun TopCabinetDock(vm: GameViewModel) {
             )
 
             // Row 2 (Docked cleanly inside TopCabinetDock): Air %, Speed 1x, and Fish Inspect Pill
-            Box(modifier = Modifier.fillMaxWidth()) {
-                if (subBarBg != null) {
-                    Image(
-                        bitmap = subBarBg,
-                        contentDescription = null,
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.FillBounds,
-                        alpha = 0.92f
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = if (subBarBg != null) 8.dp else 0.dp, vertical = if (subBarBg != null) 4.dp else 0.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     CraftPill(
                         bgColor = StudioColors.CabinetBot,
@@ -585,7 +561,6 @@ private fun TopCabinetDock(vm: GameViewModel) {
                 }
             }
             }
-            }
         }
     }
 }
@@ -622,11 +597,11 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                 }
             ) {
                 Box {
-                    if (btnBmp != null) {
+                            if (btnBmp != null) {
                         Image(
                             bitmap = btnBmp,
                             contentDescription = label,
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(50.dp),
                             contentScale = ContentScale.Fit
                         )
                     } else {
@@ -662,8 +637,9 @@ private fun RightQuickActionRail(vm: GameViewModel, modifier: Modifier = Modifie
                     color = StudioColors.Ink,
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x99051320))
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .background(Color(0xB3061A2B))
+                        .border(0.8.dp, Color(0x66D4AF6A), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
                 )
             }
         }
@@ -1079,36 +1055,21 @@ private fun SoliterRackGrid(vm: GameViewModel) {
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            val emptyCardBmp = remember { vm.getAssetImageBitmap("game/ui/ui_soliter_empty_card.png") }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(102.dp)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .then(
-                                        if (emptyCardBmp == null) {
-                                            Modifier
-                                                .background(Brush.verticalGradient(listOf(Color(0x551A6B82), Color(0x88092334))))
-                                                .border(1.dp, StudioColors.GlassBorder, RoundedCornerShape(11.dp))
-                                        } else Modifier
-                                    ),
+                                    .background(Brush.verticalGradient(listOf(Color(0x551A6B82), Color(0x88092334))))
+                                    .border(1.dp, Brush.verticalGradient(listOf(StudioColors.GlassBorder, Color(0x66D4AF6A))), RoundedCornerShape(11.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (emptyCardBmp != null) {
-                                    Image(
-                                        bitmap = emptyCardBmp,
-                                        contentDescription = null,
-                                        modifier = Modifier.matchParentSize(),
-                                        contentScale = ContentScale.FillBounds
+                                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                                    drawRoundRect(
+                                        color = Color(0x664CC9F0),
+                                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                                        style = Stroke(width = 1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
                                     )
-                                } else {
-                                    Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
-                                        drawRoundRect(
-                                            color = Color(0x664CC9F0),
-                                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                                            style = Stroke(width = 1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
-                                        )
-                                    }
                                 }
                                 Text("Toples #${slotIdx + 1}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = StudioColors.CatalogMuted)
                             }
@@ -1997,40 +1958,29 @@ private fun BottomCabinetDock(vm: GameViewModel) {
             }
         }
 
-        // Deep Ocean Blue Frosted Glass Bottom Navigation Bar with Elevated Center Active Room
-        val bottomDockBg = remember { vm.getAssetImageBitmap("game/ui/ui_bottom_dock.png") }
+        // Deep Ocean Blue Frosted Glass Bottom Navigation Bar with Gold-Accented Elevated Center Room
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (bottomDockBg == null) {
-                        Modifier
-                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x9E051D38))))
-                            .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xCCE0F2FE), Color(0x5538BDF8))), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    } else Modifier
+                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Brush.verticalGradient(listOf(Color(0x870B3866), Color(0x9E051D38))))
+                .border(
+                    1.3.dp,
+                    Brush.horizontalGradient(listOf(Color(0x997DD3FC), Color(0xCCE5C17B), Color(0x997DD3FC))),
+                    RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
                 )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            if (bottomDockBg != null) {
-                Image(
-                    bitmap = bottomDockBg,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .blur(24.dp)
-                        .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(24.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x3D38BDF8), Color(0x160284C7), Color(0x24075985))))
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (bottomDockBg != null) 18.dp else 8.dp, vertical = 7.dp),
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2057,19 +2007,14 @@ private fun BottomCabinetDock(vm: GameViewModel) {
                     }
                 )
 
-                // Center Elevated Glowing Active Room Tile (matches mockup center Tank icon)
+                // Center Elevated Glowing Active Room Tile (ocean glass + metallic gold rim accent)
                 Column(
                     modifier = Modifier
                         .weight(1.2f)
                         .defaultMinSize(minHeight = 56.dp)
-                        .then(
-                            if (bottomDockBg == null) {
-                                Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Brush.verticalGradient(listOf(Color(0xFF2274A5), Color(0xFF0E3958))))
-                                    .border(1.6.dp, StudioColors.Sky, RoundedCornerShape(16.dp))
-                            } else Modifier
-                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2274A5), Color(0xFF0E3958))))
+                        .border(1.7.dp, Brush.verticalGradient(listOf(Color(0xFFE8C57B), StudioColors.Sky)), RoundedCornerShape(16.dp))
                         .clickable {
                             vm.audio.playSfx("click")
                             val nextIdx = (rooms.indexOfFirst { it.first == st.activeTankId } + 1) % rooms.size
