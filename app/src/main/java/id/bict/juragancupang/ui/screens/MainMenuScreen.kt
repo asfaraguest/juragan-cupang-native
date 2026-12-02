@@ -167,27 +167,19 @@ fun MainMenuScreen(vm: GameViewModel) {
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Standalone Play button styled with the exact 4 in-game side icons Deep Ocean Medallion language
+            // Compact, refined Deep Ocean Start CTA above the bottom dock
             Box(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
-                    .graphicsLayer {
-                        translationX = -vm.parallaxX * 3.5f
-                        translationY = vm.parallaxY * 2f
-                    },
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 OceanMedallionActionButton(
                     text = if (hasProgress) "Lanjutkan Bermain" else "Mulai Studio Baru",
-                    modifier = Modifier.widthIn(min = 245.dp, max = 330.dp).fillMaxWidth(),
-                    minHeight = 54.dp,
-                    fontSize = 16.sp,
-                    leading = {
-                        OceanCircleMedallion(size = 32.dp) {
-                            StudioIcons.Play(StudioColors.CyanIce, 15.dp)
-                        }
-                    },
+                    modifier = Modifier.widthIn(min = 200.dp, max = 250.dp),
+                    minHeight = 46.dp,
+                    fontSize = 14.sp,
+                    leading = { StudioIcons.Play(StudioColors.CyanIce, 15.dp) },
                     onClick = {
                         vm.audio.playSfx("click")
                         vm.enterGame()

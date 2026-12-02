@@ -461,18 +461,18 @@ fun OceanMedallionActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 54.dp,
-    fontSize: TextUnit = 15.5.sp,
+    minHeight: Dp = 46.dp,
+    fontSize: TextUnit = 14.sp,
     leading: (@Composable () -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.955f else 1f,
-        animationSpec = tween(durationMillis = 55),
+        targetValue = if (pressed) 0.965f else 1f,
+        animationSpec = tween(durationMillis = 50),
         label = "medallionActionScale"
     )
-    val shape = RoundedCornerShape(999.dp)
+    val shape = RoundedCornerShape(14.dp)
 
     Box(
         modifier = modifier
@@ -480,59 +480,51 @@ fun OceanMedallionActionButton(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(
-                Brush.radialGradient(
-                    colors = listOf(Color(0xFF0F4C81), Color(0xFF072B50), Color(0xFF041428))
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xEB0E4172), Color(0xF5051D38))
                 )
             )
             .drawBehind {
                 val w = size.width
                 val h = size.height
                 if (w <= 4f || h <= 4f) return@drawBehind
-                val r = h * 0.5f
-                val inset = 2.6.dp.toPx()
+                val inset = 2.dp.toPx()
+                val innerCr = 12.dp.toPx()
 
-                // Subtle water caustic highlights across upper medallion face
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0x4DE0F2FE), Color(0x667DD3FC), Color(0x4DE0F2FE), Color.Transparent)
-                    ),
-                    start = Offset(r * 0.65f, 3.6.dp.toPx()),
-                    end = Offset((w - r * 0.65f).coerceAtLeast(r * 0.65f), 3.6.dp.toPx()),
-                    strokeWidth = 1.6.dp.toPx()
-                )
-
-                // Dark abyssal recessed groove inside outer ice-cyan metallic rim
+                // Recessed abyssal groove inside clean cyan bezel
                 drawRoundRect(
-                    color = Color(0xEB031326),
+                    color = Color(0x88031326),
                     topLeft = Offset(inset, inset),
                     size = Size((w - inset * 2f).coerceAtLeast(1f), (h - inset * 2f).coerceAtLeast(1f)),
-                    cornerRadius = CornerRadius((r - inset).coerceAtLeast(4f)),
-                    style = Stroke(width = 1.6.dp.toPx())
+                    cornerRadius = CornerRadius(innerCr),
+                    style = Stroke(width = 1.dp.toPx())
                 )
-
-                // Corner specular star glints matching the 4 HUD side icons
-                drawOceanStarGlint(Offset(r * 0.48f, h * 0.25f), armLen = 4.8.dp.toPx(), alpha = 0.95f)
-                drawOceanStarGlint(Offset(w - r * 0.46f, h * 0.76f), armLen = 4.0.dp.toPx(), alpha = 0.82f)
+                // Soft top specular rim sheen
+                drawLine(
+                    color = Color(0x52E0F2FE),
+                    start = Offset(14.dp.toPx(), 1.2.dp.toPx()),
+                    end = Offset((w - 14.dp.toPx()).coerceAtLeast(14.dp.toPx()), 1.2.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
             }
             .border(
-                width = 1.8.dp,
+                width = 1.2.dp,
                 brush = Brush.verticalGradient(
-                    listOf(Color(0xFFF0F9FF), StudioColors.CyanIce, Color(0xFF0284C7), Color(0xFF075985))
+                    listOf(StudioColors.CyanIce, StudioColors.OceanAccent, Color(0xFF0369A1))
                 ),
                 shape = shape
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (leading != null) leading()
             Text(
                 text = text,
-                fontFamily = AveriaDisplayFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = fontSize,
                 color = StudioColors.Ink,
@@ -636,7 +628,7 @@ fun MythicAuraSpriteBackdrop(
         if (cw <= 1f || ch <= 1f) return@Canvas
         val minDim = minOf(cw, ch)
         if (glowBmp != null) {
-            val gW = (minDim * 0.96f).toInt().coerceAtLeast(1)
+            val gW = (minDim * 0.92f).toInt().coerceAtLeast(1)
             val gH = ((gW * glowBmp.height) / glowBmp.width.coerceAtLeast(1)).coerceAtLeast(1)
             val gx = ((cw - gW) * 0.5f).toInt()
             val gy = ((ch - gH) * 0.5f).toInt()
@@ -644,11 +636,11 @@ fun MythicAuraSpriteBackdrop(
                 image = glowBmp,
                 dstOffset = androidx.compose.ui.unit.IntOffset(gx, gy),
                 dstSize = androidx.compose.ui.unit.IntSize(gW, gH),
-                alpha = (0.13f * alpha).coerceIn(0f, 1f)
+                alpha = (0.05f * alpha).coerceIn(0f, 1f)
             )
         }
         if (uniqueBmp != null) {
-            val uScale = minDim * 0.70f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
+            val uScale = minDim * 0.66f / maxOf(uniqueBmp.width, uniqueBmp.height).coerceAtLeast(1)
             val uW = (uniqueBmp.width * uScale).toInt().coerceAtLeast(1)
             val uH = (uniqueBmp.height * uScale).toInt().coerceAtLeast(1)
             val ux = ((cw - uW) * 0.5f).toInt()
@@ -659,7 +651,7 @@ fun MythicAuraSpriteBackdrop(
                 image = uniqueBmp,
                 dstOffset = androidx.compose.ui.unit.IntOffset(ux, uy),
                 dstSize = androidx.compose.ui.unit.IntSize(uW, uH),
-                alpha = (0.10f * alpha).coerceIn(0f, 1f)
+                alpha = (0.04f * alpha).coerceIn(0f, 1f)
             )
             drawContext.canvas.restore()
         }
