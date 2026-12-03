@@ -746,18 +746,6 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             drawLitProp(boxMesh, null, 0f, rearRimY, -1.46f, 0f, 0f, 0f, edgeX * 2.45f, 0.026f, 0.04f, 0.14f, 0.34f, 0.44f, 0.85f)
             drawLitProp(boxMesh, null, 0f, rearRimY + 0.015f, -1.45f, 0f, 0f, 0f, edgeX * 2.45f, 0.008f, 0.045f, 0.72f, 0.92f, 0.99f, 0.90f, lightBoost = 0.25f)
 
-            // Crisp Rimless Glass Tank Walls & Front Meniscus Bevel (especially distinct on Menu showcase & Aquascape)
-            if (isAquascape || isBreeding) {
-                val wallH = (rearRimY + 1.48f).coerceAtLeast(2.4f)
-                val wallMidY = (rearRimY - 1.48f) * 0.5f
-                val wallX = edgeX * 1.07f
-                // Left & Right luminous glass edges
-                drawLitProp(boxMesh, null, -wallX, wallMidY, -0.35f, 0f, 0f, 0f, 0.018f, wallH, 0.04f, 0.52f, 0.86f, 0.96f, 0.72f, lightBoost = 0.35f)
-                drawLitProp(boxMesh, null, wallX, wallMidY, -0.35f, 0f, 0f, 0f, 0.018f, wallH, 0.04f, 0.52f, 0.86f, 0.96f, 0.72f, lightBoost = 0.35f)
-                // Front rimless glass top edge highlight
-                drawLitProp(boxMesh, null, 0f, rearRimY + 0.04f, -0.35f, 0f, 0f, 0f, wallX * 2.01f, 0.014f, 0.03f, 0.78f, 0.96f, 1.0f, 0.82f, lightBoost = 0.45f)
-            }
-
             // Aquarium Equipment (Rear corners, aspect-correct, clear of plants & swim zone)
             texIds["game/env/equip_sponge_filter.png"]?.let { sfTex ->
                 val fx = edgeX * 0.95f
