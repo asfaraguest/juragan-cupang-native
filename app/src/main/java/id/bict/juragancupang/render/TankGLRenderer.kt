@@ -453,7 +453,6 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             "game/env/equip_sponge_filter.png" to false,
             "game/env/equip_led_lamp.png" to false,
             "game/env/equip_heater.png" to false,
-            "game/env/tank_glass_rimless.png" to false,
             "game/env/water_churn_foam.png" to false,
             "game/env/water_duckweed.png" to false,
             "game/env/nest_start.png" to false,
@@ -688,10 +687,10 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             }
         }
 
-        // Sand seabed (omitted in Kios so floating middle-zone showcase shelf stays clean)
+        // Sand & natural river gravel seabed (omitted in Kios so floating middle-zone showcase shelf stays clean)
         if (!isKiosk) {
             val sandTex = texIds["game/env/sand_3d.png"]
-            drawLitProp(sandBedMesh, sandTex, 0f, -1.52f, -0.5f, -90f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 6f, uvRepY = 2f)
+            drawLitProp(sandBedMesh, sandTex, 0f, -1.52f, -0.5f, -90f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, uvRepX = 7.5f, uvRepY = 2.8f)
         }
 
         // Dancing caustics
@@ -742,23 +741,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val edgeX = if (isPortrait) 1.08f else min(worldSpanX * 0.52f, 2.30f)
             val sScale = if (isPortrait) 0.86f else 1.0f
 
-            // Back-layer Rimless 3D Glass Tank & Top-Surface Receding Perspective (BEHIND all tank item assets)
             val rearRimY = if (isPortrait) 1.73f else 1.69f
-            if (isAquascape || isBreeding) {
-                GLES30.glEnable(GLES30.GL_BLEND)
-                GLES30.glDepthMask(false)
-                texIds["game/env/tank_glass_rimless.png"]?.let { glassTex ->
-                    val glassW = if (isPortrait) 2.50f else min(worldSpanX * 1.12f, 4.90f)
-                    val glassH = if (isPortrait) 3.30f else 3.24f
-                    drawUnlit(unitPlane, glassTex, 0f, 0.12f, -1.72f, 0f, 0f, 0f, glassW, glassH, 1f, 0.94f, 0.99f, 1.0f, 0.78f, false)
-                }
-                // Top-surface aqua glass pane leading backward from front top edge toward rear rim
-                drawUnlit(unitPlane, 0, 0f, (1.46f + rearRimY) * 0.5f, -0.72f, -78f, 0f, 0f, edgeX * 2.40f, 1.56f, 1f, 0.52f, 0.88f, 0.96f, 0.12f, false)
-                GLES30.glDepthMask(true)
-                GLES30.glDisable(GLES30.GL_BLEND)
-            }
-            drawLitProp(boxMesh, null, 0f, rearRimY, -1.46f, 0f, 0f, 0f, edgeX * 2.45f, 0.026f, 0.04f, 0.14f, 0.34f, 0.44f, 0.85f)
-            drawLitProp(boxMesh, null, 0f, rearRimY + 0.015f, -1.45f, 0f, 0f, 0f, edgeX * 2.45f, 0.008f, 0.045f, 0.72f, 0.92f, 0.99f, 0.90f, lightBoost = 0.25f)
 
             // Aquarium Equipment (Rear corners, grounded cleanly on sand & clear of plants)
             texIds["game/env/equip_sponge_filter.png"]?.let { sfTex ->
@@ -1009,7 +992,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     val actor = tankMateActors.getOrPut(key) {
                         val seed = (k * 1.37f + mateId.hashCode() * 0.13f)
                         val initX = sin(seed) * (worldSpanX * 0.28f)
-                        val initZ = -0.35f + cos(seed) * 0.22f
+                        val initZ = -0.16f + (k % 4) * 0.06f
                         TankMateActor(
                             x = initX,
                             y = sandSurfaceY(initX, initZ) + 0.06f,
@@ -1041,7 +1024,9 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
                     when (mateId) {
                         "mate_nerite" -> {
-                            // Nerite Snail: slow steady crawler on sand or climbing front glass to rasp algae
+                            // Nerite Snail: slow steady crawler on open foreground gravel or climbing front glass
+                            val snailLaneZ = -0.10f + (k % 3) * 0.06f
+                            val snailFloorY = sandSurfaceY(actor.x, snailLaneZ) + 0.062f
                             if (actor.timer <= 0f) {
                                 actor.state = when (actor.state) {
                                     "CRAWL" -> if (Random.nextFloat() < 0.48f) "CLIMB" else "IDLE"
@@ -1060,8 +1045,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             when (actor.state) {
                                 "CRAWL" -> {
                                     targetVx = actor.vx
-                                    actor.y += (-1.34f - actor.y) * frameDt * 2.5f
-                                    actor.z += (0.15f - actor.z) * frameDt
+                                    actor.y += (snailFloorY - actor.y) * frameDt * 3.5f
+                                    actor.z += (snailLaneZ - actor.z) * frameDt * 2.5f
                                     actor.facingRight = actor.vx >= 0f
                                 }
                                 "CLIMB" -> {
@@ -1073,13 +1058,16 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                     actor.z += (0.55f - actor.z) * frameDt * 3f
                                 }
                                 else -> {
-                                    actor.y += (-1.34f - actor.y) * frameDt * 2f
+                                    actor.y += (snailFloorY - actor.y) * frameDt * 3.0f
+                                    actor.z += (snailLaneZ - actor.z) * frameDt * 2.5f
                                 }
                             }
                             accelRate = 2.5f
                         }
                         "mate_rcs", "mate_amano" -> {
-                            // Shrimp: walk & graze grounded on sandSurfaceY (never floating in mid-water), low backward dart when startled
+                            // Shrimp: walk & graze grounded on open foreground gravel (clear of all tank assets)
+                            val shrimpLaneZ = -0.18f + (k % 3) * 0.065f
+                            actor.z += (shrimpLaneZ - actor.z) * frameDt * 3.0f
                             val shrimpFootY = sandSurfaceY(actor.x, actor.z) + (if (mateId == "mate_amano") 0.068f else 0.058f)
                             if (nearestBettaDist < 0.45f && actor.state != "DART") {
                                 actor.state = "DART"
@@ -1115,7 +1103,10 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             }
                         }
                         "mate_cory" -> {
-                            // Corydoras Panda: bottom-dwelling schooling scavenger, snout-down scavenging, occasional air gulp swim
+                            // Corydoras Panda: bottom-dwelling schooling scavenger on open foreground gravel lane
+                            val coryLaneZ = -0.14f + (k % 3) * 0.06f
+                            actor.z += (coryLaneZ - actor.z) * frameDt * 2.5f
+                            val coryFloorY = sandSurfaceY(actor.x, actor.z) + 0.088f
                             if (nearestBettaDist < 0.45f && actor.state != "DART") {
                                 actor.state = "DART"
                                 actor.timer = 0.55f
@@ -1146,17 +1137,17 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                 "DART" -> {
                                     if (prevState != "DART") actor.smoothVx = actor.vx
                                     targetVx = actor.vx * 0.25f
-                                    actor.y += (-1.30f - actor.y) * frameDt * 3f
+                                    actor.y += (coryFloorY + 0.04f - actor.y) * frameDt * 3.5f
                                     accelRate = 3.8f
                                 }
                                 "SCAVENGE" -> {
                                     targetVx = actor.vx * 0.72f
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    actor.y += (coryFloorY - actor.y) * frameDt * 4.5f
                                     accelRate = 4.5f
                                 }
                                 else -> {
                                     targetVx = actor.vx * 0.08f
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    actor.y += (coryFloorY - actor.y) * frameDt * 4.5f
                                     accelRate = 5.0f
                                 }
                             }
@@ -1195,7 +1186,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                     accelRate = 5.0f
                                 }
                                 else -> {
-                                    actor.y += (-1.18f - actor.y) * frameDt * 2.5f
+                                    actor.y += (-0.35f - actor.y) * frameDt * 2.5f
+                                    actor.z += (0.04f - actor.z) * frameDt * 2.0f
                                     accelRate = 5.5f
                                 }
                             }
@@ -1319,12 +1311,13 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     if (mTex != 0) {
                         val isFrontGlass = actor.state == "SUCK_GLASS" || actor.state == "GLASS_EAT"
                         if (!isFrontGlass) {
-                            val heightOffSand = (actor.y - (-1.45f)).coerceIn(0f, 1.4f)
+                            val floorY = sandSurfaceY(actor.x, actor.z)
+                            val heightOffSand = (actor.y - floorY).coerceIn(0f, 1.4f)
                             val shAlpha = (0.28f * (1f - heightOffSand * 0.55f)).coerceIn(0.06f, 0.28f)
                             val shScale = baseSize * (1.25f + heightOffSand * 0.35f)
                             drawUnlit(
                                 shadowCircle, 0,
-                                actor.x, -1.502f, actor.z,
+                                actor.x, floorY + 0.014f, actor.z,
                                 -90f, 0f, 0f,
                                 shScale * 1.35f, shScale * 0.72f, 1f,
                                 0.02f, 0.06f, 0.10f, shAlpha,
