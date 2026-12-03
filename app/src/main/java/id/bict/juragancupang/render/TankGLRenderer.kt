@@ -742,19 +742,33 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val edgeX = if (isPortrait) 1.08f else min(worldSpanX * 0.52f, 2.30f)
             val sScale = if (isPortrait) 0.86f else 1.0f
 
-            // Subtle rear aquarium glass top rim so clip-on LED lamp rests physically on the tank frame
+            // Back-layer Rimless 3D Glass Tank & Top-Surface Receding Perspective (BEHIND all tank item assets)
             val rearRimY = if (isPortrait) 1.73f else 1.69f
+            if (isAquascape || isBreeding) {
+                GLES30.glEnable(GLES30.GL_BLEND)
+                GLES30.glDepthMask(false)
+                texIds["game/env/tank_glass_rimless.png"]?.let { glassTex ->
+                    val glassW = if (isPortrait) 2.50f else min(worldSpanX * 1.12f, 4.90f)
+                    val glassH = if (isPortrait) 3.30f else 3.24f
+                    drawUnlit(unitPlane, glassTex, 0f, 0.12f, -1.72f, 0f, 0f, 0f, glassW, glassH, 1f, 0.94f, 0.99f, 1.0f, 0.78f, false)
+                }
+                // Top-surface aqua glass pane leading backward from front top edge toward rear rim
+                drawUnlit(unitPlane, 0, 0f, (1.46f + rearRimY) * 0.5f, -0.72f, -78f, 0f, 0f, edgeX * 2.40f, 1.56f, 1f, 0.52f, 0.88f, 0.96f, 0.12f, false)
+                GLES30.glDepthMask(true)
+                GLES30.glDisable(GLES30.GL_BLEND)
+            }
             drawLitProp(boxMesh, null, 0f, rearRimY, -1.46f, 0f, 0f, 0f, edgeX * 2.45f, 0.026f, 0.04f, 0.14f, 0.34f, 0.44f, 0.85f)
             drawLitProp(boxMesh, null, 0f, rearRimY + 0.015f, -1.45f, 0f, 0f, 0f, edgeX * 2.45f, 0.008f, 0.045f, 0.72f, 0.92f, 0.99f, 0.90f, lightBoost = 0.25f)
 
-            // Aquarium Equipment (Rear corners, aspect-correct, clear of plants & swim zone)
+            // Aquarium Equipment (Rear corners, grounded cleanly on sand & clear of plants)
             texIds["game/env/equip_sponge_filter.png"]?.let { sfTex ->
-                val fx = edgeX * 0.95f
-                drawLitProp(unitPlane, sfTex, fx, -0.92f, -1.52f, 0f, 0f, 0f, 0.34f * sScale, 0.88f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
+                val fx = edgeX * 0.92f
+                val fy = sandSurfaceY(fx, -1.54f) + 0.42f * sScale
+                drawLitProp(unitPlane, sfTex, fx, fy, -1.54f, 0f, 0f, 0f, 0.34f * sScale, 0.88f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
             }
             if ("soliter_heater" in snap.ownedItems || isBreeding) {
                 texIds["game/env/equip_heater.png"]?.let { htTex ->
-                    drawLitProp(unitPlane, htTex, -edgeX * 0.96f, -0.18f, -1.56f, 0f, 0f, 0f, 0.21f * sScale, 0.82f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
+                    drawLitProp(unitPlane, htTex, -edgeX * 0.94f, -0.10f, -1.58f, 0f, 0f, 0f, 0.21f * sScale, 0.82f * sScale, 1f, 0.96f, 0.97f, 0.98f, 1f, alphaTest = 0.14f)
                 }
             }
             if (isAquascape && "shop_led_display" in snap.ownedItems) {
@@ -762,40 +776,54 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     // Clamp grips the rear glass top rim; gooseneck & LED bar rise cleanly above water
                     val lampW = 0.36f * sScale
                     val lampH = 0.54f * sScale
-                    drawLitProp(unitPlane, ledTex, -edgeX * 0.72f, rearRimY + lampH * 0.37f, -1.43f, 0f, 0f, 0f, lampW, lampH, 1f, 0.98f, 0.99f, 1f, 1f, alphaTest = 0.14f, lightBoost = 0.6f)
+                    drawLitProp(unitPlane, ledTex, -edgeX * 0.68f, rearRimY + lampH * 0.37f, -1.43f, 0f, 0f, 0f, lampW, lampH, 1f, 0.98f, 0.99f, 1f, 1f, alphaTest = 0.14f, lightBoost = 0.6f)
                 }
             }
 
             if (isAquascape) {
-                // Aquascape Centerpiece & Layered Hardscape (zero duplicate 3D blobs/branches)
+                // Aquascape Centerpiece & Layered Hardscape (distinct X/Z lanes, grounded on sandSurfaceY so nothing clips or sinks)
                 texIds["game/env/prop_driftwood.png"]?.let { dTex ->
-                    drawLitProp(unitPlane, dTex, 0f, -1.04f, -1.14f, 0f, 0f, 0f, 1.42f * sScale, 0.665f * sScale, 1f, 0.96f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
+                    val dy = sandSurfaceY(0f, -1.10f) + 0.31f * sScale
+                    drawLitProp(unitPlane, dTex, 0f, dy, -1.10f, 0f, 0f, 0f, 1.36f * sScale, 0.64f * sScale, 1f, 0.96f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/prop_seiryu.png"]?.let { syTex ->
-                    drawLitProp(unitPlane, syTex, -edgeX * 0.62f, -1.26f, -0.88f, 0f, 0f, 0f, 0.54f * sScale, 0.41f * sScale, 1f, 0.95f, 0.96f, 0.98f, 1f, alphaTest = 0.14f)
+                    val sx = -edgeX * 0.68f
+                    val sy = sandSurfaceY(sx, -0.82f) + 0.17f * sScale
+                    drawLitProp(unitPlane, syTex, sx, sy, -0.82f, 0f, 0f, 0f, 0.50f * sScale, 0.38f * sScale, 1f, 0.95f, 0.96f, 0.98f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/prop_dragon_stone.png"]?.let { drTex ->
-                    drawLitProp(unitPlane, drTex, edgeX * 0.62f, -1.26f, -0.88f, 0f, 0f, 0f, 0.62f * sScale, 0.39f * sScale, 1f, 0.96f, 0.94f, 0.90f, 1f, alphaTest = 0.14f)
+                    val dx = edgeX * 0.68f
+                    val dy = sandSurfaceY(dx, -0.82f) + 0.16f * sScale
+                    drawLitProp(unitPlane, drTex, dx, dy, -0.82f, 0f, 0f, 0f, 0.56f * sScale, 0.36f * sScale, 1f, 0.96f, 0.94f, 0.90f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/prop_clay_cave.png"]?.let { cvTex ->
-                    drawLitProp(unitPlane, cvTex, -edgeX * 0.28f, -1.34f, -0.56f, 0f, 0f, 0f, 0.48f * sScale, 0.29f * sScale, 1f, 0.96f, 0.93f, 0.90f, 1f, alphaTest = 0.14f)
+                    val cx = -edgeX * 0.30f
+                    val cy = sandSurfaceY(cx, -0.56f) + 0.12f * sScale
+                    drawLitProp(unitPlane, cvTex, cx, cy, -0.56f, 0f, 0f, 0f, 0.44f * sScale, 0.27f * sScale, 1f, 0.96f, 0.93f, 0.90f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/prop_moss_ball.png"]?.let { mbTex ->
-                    drawLitProp(unitPlane, mbTex, edgeX * 0.30f, -1.36f, -0.52f, 0f, 0f, sin(elapsed * 0.9f) * 2f, 0.25f * sScale, 0.25f * sScale, 1f, 0.95f, 0.98f, 0.92f, 1f, alphaTest = 0.14f)
+                    val mx = edgeX * 0.32f
+                    val my = sandSurfaceY(mx, -0.52f) + 0.10f * sScale
+                    drawLitProp(unitPlane, mbTex, mx, my, -0.52f, 0f, 0f, sin(elapsed * 0.9f) * 2f, 0.23f * sScale, 0.23f * sScale, 1f, 0.95f, 0.98f, 0.92f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/leaf_ludwigia.png"]?.let { ludTex ->
-                    for ((lx, lz) in listOf(-edgeX * 0.68f to -1.36f, edgeX * 0.68f to -1.36f)) {
+                    for ((lx, lz) in listOf(-edgeX * 0.52f to -1.36f, edgeX * 0.52f to -1.36f)) {
                         val ludSway = sin(elapsed * 1.15f + lx) * 2.8f
-                        drawLitProp(unitPlane, ludTex, lx, -0.94f, lz, 0f, 0f, ludSway, 0.54f * sScale, 0.65f * sScale, 1f, 0.98f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
+                        val ly = sandSurfaceY(lx, lz) + 0.29f * sScale
+                        drawLitProp(unitPlane, ludTex, lx, ly, lz, 0f, 0f, ludSway, 0.50f * sScale, 0.62f * sScale, 1f, 0.98f, 0.94f, 0.92f, 1f, alphaTest = 0.14f)
                     }
                 }
             } else if (isBreeding) {
                 // Clean Breeding Tank hardscape tucked to the sides so divider, pair & nest stay clear
                 texIds["game/env/prop_clay_cave.png"]?.let { cvTex ->
-                    drawLitProp(unitPlane, cvTex, -edgeX * 0.54f, -1.34f, -0.72f, 0f, 0f, 0f, 0.44f * sScale, 0.26f * sScale, 1f, 0.96f, 0.93f, 0.90f, 1f, alphaTest = 0.14f)
+                    val cx = -edgeX * 0.54f
+                    val cy = sandSurfaceY(cx, -0.72f) + 0.12f * sScale
+                    drawLitProp(unitPlane, cvTex, cx, cy, -0.72f, 0f, 0f, 0f, 0.44f * sScale, 0.26f * sScale, 1f, 0.96f, 0.93f, 0.90f, 1f, alphaTest = 0.14f)
                 }
                 texIds["game/env/prop_moss_ball.png"]?.let { mbTex ->
-                    drawLitProp(unitPlane, mbTex, edgeX * 0.54f, -1.36f, -0.68f, 0f, 0f, sin(elapsed * 0.9f) * 2f, 0.24f * sScale, 0.24f * sScale, 1f, 0.95f, 0.98f, 0.92f, 1f, alphaTest = 0.14f)
+                    val mx = edgeX * 0.54f
+                    val my = sandSurfaceY(mx, -0.68f) + 0.10f * sScale
+                    drawLitProp(unitPlane, mbTex, mx, my, -0.68f, 0f, 0f, sin(elapsed * 0.9f) * 2f, 0.24f * sScale, 0.24f * sScale, 1f, 0.95f, 0.98f, 0.92f, 1f, alphaTest = 0.14f)
                 }
             }
 
@@ -823,57 +851,61 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
 
-            // Carpet Cushions framing outer foreground edges in Aquascape
+            // Carpet Cushions framing outer foreground edges in Aquascape (grounded on sandSurfaceY)
             if (isAquascape) {
                 val carpetTex = texIds["game/env/plant_carpet.png"]
-                val carpetX = floatArrayOf(-edgeX * 0.78f, edgeX * 0.78f)
-                val carpetZ = floatArrayOf(-0.62f, -0.62f)
-                val carpetS = (if (isPortrait) 0.62f else 0.76f)
+                val carpetX = floatArrayOf(-edgeX * 0.84f, edgeX * 0.84f)
+                val carpetZ = floatArrayOf(-0.54f, -0.54f)
+                val carpetS = (if (isPortrait) 0.58f else 0.72f)
                 for (i in 0..1) {
                     val sway = sin(elapsed * 1.3f + i * 1.2f) * 1.0f
-                    drawLitProp(carpetCushionMesh, carpetTex, carpetX[i], -1.53f, carpetZ[i], 0f, if (i == 1) -20f else 18f, sway, carpetS, carpetS, carpetS, 0.94f, 1f, 0.90f, 1f, alphaTest = 0.08f)
+                    val cy = sandSurfaceY(carpetX[i], carpetZ[i]) + 0.02f
+                    drawLitProp(carpetCushionMesh, carpetTex, carpetX[i], cy, carpetZ[i], 0f, if (i == 1) -20f else 18f, sway, carpetS, carpetS, carpetS, 0.94f, 1f, 0.90f, 1f, alphaTest = 0.08f)
                 }
             }
 
-            // Ketapang leaves resting cleanly on open sand pockets (never overlapping surface frogbits or lamp)
+            // Ketapang leaves resting cleanly on open sand pockets (never buried in dunes)
             val kShow = if (snap.ketapang >= 70f) 3 else if (snap.ketapang >= 34f) 2 else if (snap.ketapang >= 12f) 1 else 0
             val kTex = texIds["game/env/ketapang_leaf.png"]
             val kSpecs = if (isBreeding) {
                 listOf(
-                    floatArrayOf(edgeX * 0.34f, -1.42f, -0.42f, -68f, -18f, 12f),
-                    floatArrayOf(-edgeX * 0.34f, -1.42f, -0.42f, -72f, 22f, -10f),
-                    floatArrayOf(edgeX * 0.48f, -1.41f, -0.78f, -66f, 8f, -6f)
+                    floatArrayOf(edgeX * 0.34f, -0.40f, -68f, -18f, 12f),
+                    floatArrayOf(-edgeX * 0.34f, -0.40f, -72f, 22f, -10f),
+                    floatArrayOf(edgeX * 0.48f, -0.78f, -66f, 8f, -6f)
                 )
             } else {
                 listOf(
-                    floatArrayOf(0.02f, -1.42f, -0.32f, -70f, 14f, -8f),
-                    floatArrayOf(edgeX * 0.48f, -1.41f, -0.68f, -66f, -20f, 10f),
-                    floatArrayOf(-edgeX * 0.48f, -1.41f, -0.70f, -68f, 16f, -14f)
+                    floatArrayOf(0.02f, -0.28f, -70f, 14f, -8f),
+                    floatArrayOf(edgeX * 0.52f, -0.42f, -66f, -20f, 10f),
+                    floatArrayOf(-edgeX * 0.52f, -0.44f, -68f, 16f, -14f)
                 )
             }
             for (i in 0 until kShow) {
                 val ks = kSpecs[i]
-                val ky = ks[1] + sin(elapsed * 0.55f + i * 1.7f) * 0.006f
-                val krz = ks[5] + sin(elapsed * 0.7f + i) * 0.6f
-                drawLitProp(ketapangPlane, kTex, ks[0], ky, ks[2], ks[3], ks[4], krz, sScale, sScale, sScale, 0.98f, 0.94f, 0.87f, 1f, alphaTest = 0.14f)
+                val ky = sandSurfaceY(ks[0], ks[1]) + 0.035f + sin(elapsed * 0.55f + i * 1.7f) * 0.005f
+                val krz = ks[4] + sin(elapsed * 0.7f + i) * 0.6f
+                drawLitProp(ketapangPlane, kTex, ks[0], ky, ks[1], ks[2], ks[3], krz, sScale, sScale, sScale, 0.98f, 0.94f, 0.87f, 1f, alphaTest = 0.14f)
             }
 
-            // Owned Shop Plants — strictly inside Aquascape ("display_tank")
+            // Owned Shop Plants — strictly inside Aquascape ("display_tank"), clear of hardscape
             if (isAquascape) {
                 if ("plant_javamoss" in snap.ownedPlants) {
                     val mossCarpetTex = texIds["game/env/plant_carpet.png"]
-                    for ((mx, my, mz) in listOf(floatArrayOf(-edgeX * 0.68f, -1.44f, -0.76f), floatArrayOf(edgeX * 0.68f, -1.44f, -0.76f))) {
-                        drawLitProp(carpetCushionMesh, mossCarpetTex, mx, my, mz, 8f, mx * 30f, 0f, 0.54f * sScale, 0.70f * sScale, 0.54f * sScale, 0.55f, 0.82f, 0.50f, 1f, alphaTest = 0.08f)
+                    for (mx in listOf(-edgeX * 0.16f, edgeX * 0.16f)) {
+                        val mz = -0.86f
+                        val my = sandSurfaceY(mx, mz) + 0.04f
+                        drawLitProp(carpetCushionMesh, mossCarpetTex, mx, my, mz, 8f, mx * 30f, 0f, 0.46f * sScale, 0.62f * sScale, 0.46f * sScale, 0.55f, 0.82f, 0.50f, 1f, alphaTest = 0.08f)
                     }
                 }
                 if ("plant_anubias" in snap.ownedPlants) {
                     val anuTex = texIds["game/env/plant_anubias.png"] ?: texIds["game/env/leaf_sword.png"]
-                    for ((ax, ay, az, aw, ah) in listOf(
-                        floatArrayOf(-0.24f * sScale, -0.96f, -1.06f, 0.38f * sScale, 0.33f * sScale),
-                        floatArrayOf(0.24f * sScale, -0.92f, -1.06f, 0.34f * sScale, 0.29f * sScale)
+                    val driftBaseY = sandSurfaceY(0f, -1.10f)
+                    for ((ax, ayOff, az, aw, ah) in listOf(
+                        floatArrayOf(-0.22f * sScale, 0.44f * sScale, -1.00f, 0.36f * sScale, 0.31f * sScale),
+                        floatArrayOf(0.22f * sScale, 0.48f * sScale, -1.00f, 0.32f * sScale, 0.27f * sScale)
                     )) {
                         val sway = sin(elapsed * 1.1f + ax) * 2.0f
-                        drawLitProp(unitPlane, anuTex, ax, ay, az, 0f, 0f, sway, aw, ah, 1f, 0.96f, 1f, 0.94f, 1f, alphaTest = 0.14f)
+                        drawLitProp(unitPlane, anuTex, ax, driftBaseY + ayOff, az, 0f, 0f, sway, aw, ah, 1f, 0.96f, 1f, 0.94f, 1f, alphaTest = 0.14f)
                     }
                 }
                 if ("plant_pistia" in snap.ownedPlants) {
@@ -905,13 +937,15 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
                 if ("plant_vallisneria" in snap.ownedPlants) {
                     val valTex = texIds["game/env/leaf_vallis.png"]
-                    val valCols = listOf(-edgeX * 0.76f, edgeX * 0.76f)
+                    val valCols = listOf(-edgeX * 0.66f, edgeX * 0.66f)
                     for ((vi, vx) in valCols.withIndex()) {
                         for (b in ownedVallisBlades.indices) {
                             val swayZ = ((b - 1.5f) * 5f) + sin(elapsed * 1.35f + vi * 0.9f + b) * 4.0f
+                            val vz = -1.34f + (b - 1.5f) * 0.03f
+                            val vy = sandSurfaceY(vx, vz) + 0.02f
                             drawLitProp(
                                 ownedVallisBlades[b], valTex,
-                                vx + (b - 1.5f) * 0.035f, -1.46f, -1.36f + (b - 1.5f) * 0.03f,
+                                vx + (b - 1.5f) * 0.035f, vy, vz,
                                 6f, b * 42f, swayZ,
                                 1f, 1f, 1f,
                                 0.92f, 1.0f, 0.90f, 1f,
@@ -974,10 +1008,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     val key = "${mateId}_$k"
                     val actor = tankMateActors.getOrPut(key) {
                         val seed = (k * 1.37f + mateId.hashCode() * 0.13f)
+                        val initX = sin(seed) * (worldSpanX * 0.28f)
+                        val initZ = -0.35f + cos(seed) * 0.22f
                         TankMateActor(
-                            x = sin(seed) * (worldSpanX * 0.28f),
-                            y = -1.32f,
-                            z = -0.25f + cos(seed) * 0.35f,
+                            x = initX,
+                            y = sandSurfaceY(initX, initZ) + 0.06f,
+                            z = initZ,
                             vx = if (k % 2 == 0) 0.16f else -0.16f,
                             state = if (mateId == "mate_nerite") "CRAWL" else "IDLE",
                             timer = 1.5f + (k % 3) * 1.2f,
@@ -1043,46 +1079,37 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             accelRate = 2.5f
                         }
                         "mate_rcs", "mate_amano" -> {
-                            // Shrimp: walk & graze on sand/moss, occasional short swim hops, backward dart when startled by Betta
-                            if (nearestBettaDist < 0.52f && actor.state != "DART") {
+                            // Shrimp: walk & graze grounded on sandSurfaceY (never floating in mid-water), low backward dart when startled
+                            val shrimpFootY = sandSurfaceY(actor.x, actor.z) + (if (mateId == "mate_amano") 0.068f else 0.058f)
+                            if (nearestBettaDist < 0.45f && actor.state != "DART") {
                                 actor.state = "DART"
-                                actor.timer = 0.52f
-                                actor.vx = awayDir * 1.25f
-                                actor.vy = 0.36f
+                                actor.timer = 0.36f
+                                actor.vx = awayDir * 1.05f
+                                actor.vy = 0.14f
                                 actor.facingRight = awayDir < 0f // shrimp darts tail-first (backward)!
                             } else if (actor.timer <= 0f) {
-                                actor.state = when (Random.nextFloat()) {
-                                    in 0f..0.48f -> "WALK"
-                                    in 0.48f..0.78f -> "IDLE"
-                                    else -> "SWIM"
-                                }
-                                actor.timer = if (actor.state == "SWIM") 1.8f else 2.8f + Random.nextFloat() * 2f
-                                val spd = if (mateId == "mate_amano") 0.24f else 0.18f
+                                actor.state = if (Random.nextFloat() < 0.68f) "WALK" else "IDLE"
+                                actor.timer = if (actor.state == "WALK") 2.6f + Random.nextFloat() * 2.4f else 1.6f + Random.nextFloat() * 1.8f
+                                val spd = if (mateId == "mate_amano") 0.22f else 0.17f
                                 actor.vx = (if (Random.nextBoolean()) 1f else -1f) * spd
-                                actor.vy = if (actor.state == "SWIM") 0.14f else 0f
+                                actor.vy = 0f
                                 if (actor.state != "IDLE") actor.facingRight = actor.vx >= 0f
                             }
                             when (actor.state) {
                                 "DART" -> {
                                     if (prevState != "DART") { actor.smoothVx = actor.vx; actor.smoothVy = actor.vy }
                                     targetVx = actor.vx * 0.15f
-                                    targetVy = -0.25f
-                                    accelRate = 3.2f
-                                }
-                                "SWIM" -> {
-                                    targetVx = actor.vx * 1.35f
-                                    targetVy = actor.vy + sin(elapsed * 3.8f + k) * 0.09f
-                                    actor.facingRight = targetVx >= 0f
-                                    accelRate = 4.2f
+                                    targetVy = (shrimpFootY - actor.y) * 4.5f
+                                    accelRate = 3.6f
                                 }
                                 "WALK" -> {
                                     targetVx = actor.vx
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    actor.y += (shrimpFootY - actor.y) * (1f - exp(-12f * frameDt))
                                     actor.facingRight = targetVx >= 0f
                                     accelRate = 5.5f
                                 }
                                 else -> {
-                                    actor.y += (-1.34f - actor.y) * frameDt * 3.5f
+                                    actor.y += (shrimpFootY - actor.y) * (1f - exp(-12f * frameDt))
                                     accelRate = 6.0f
                                 }
                             }
@@ -1180,7 +1207,12 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     actor.smoothVx += (targetVx - actor.smoothVx) * kSmooth
                     actor.smoothVy += (targetVy - actor.smoothVy) * kSmooth
                     actor.x += actor.smoothVx * frameDt
-                    actor.y = (actor.y + actor.smoothVy * frameDt).coerceIn(-1.36f, 0.45f)
+                    if (mateId == "mate_rcs" || mateId == "mate_amano") {
+                        val floorY = sandSurfaceY(actor.x, actor.z) + (if (mateId == "mate_amano") 0.068f else 0.058f)
+                        actor.y = (actor.y + actor.smoothVy * frameDt).coerceIn(floorY - 0.01f, floorY + 0.16f)
+                    } else {
+                        actor.y = (actor.y + actor.smoothVy * frameDt).coerceIn(-1.36f, 0.45f)
+                    }
                     actor.phase += frameDt * (1.8f + abs(actor.smoothVx) * 6f)
 
                     // Smooth 3D Y-axis turnaround (no instant 180-deg flip snap)
@@ -1238,8 +1270,8 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         }
                         "mate_rcs", "mate_amano" -> when (actor.state) {
                             "WALK" -> {
-                                bobY = abs(sin(actor.phase * 7.5f)) * 0.014f
-                                targetPitchDeg = sin(actor.phase * 7.5f) * 2.8f
+                                bobY = abs(sin(actor.phase * 7.5f)) * 0.004f
+                                targetPitchDeg = sin(actor.phase * 7.5f) * 1.8f
                             }
                             "SWIM" -> {
                                 bobY = sin(actor.phase * 4.5f) * 0.025f
@@ -1723,15 +1755,6 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(waterSurfaceProg, "uKetapang"), ketapangNorm)
                 waterSurfaceMesh.draw()
             }
-
-            // Upscaled rimless 3D perspective glass tank frame (clean alpha interior)
-            if (snap.tankId == "display_tank" || snap.tankId == "breeding_tank") {
-                texIds["game/env/tank_glass_rimless.png"]?.let { glassTex ->
-                    val glassW = if (isPortrait) 2.26f else min(worldSpanX * 1.02f, 4.50f)
-                    val glassH = if (isPortrait) 3.24f else 3.18f
-                    drawUnlit(unitPlane, glassTex, 0f, 0.14f, 0.08f, 0f, 0f, 0f, glassW, glassH, 1f, 0.96f, 1.0f, 1.0f, 0.88f, false)
-                }
-            }
         }
 
         // Drain and step FX particles
@@ -1852,6 +1875,10 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(litPropProg, "uMVP"), 1, false, mvpMatrix, 0)
         GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(litPropProg, "uNormalMat"), 1, false, normalMatrix, 0)
         mesh.draw()
+    }
+
+    private fun sandSurfaceY(wx: Float, wz: Float): Float {
+        return -1.52f + sin(wx * 0.85f) * 0.11f + cos((-0.5f - wz) * 1.4f) * 0.07f
     }
 
     private fun drawUnlit(
