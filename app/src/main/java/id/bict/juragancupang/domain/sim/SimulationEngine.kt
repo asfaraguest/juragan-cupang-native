@@ -576,7 +576,7 @@ class GameSimulation(initialState: GameState) {
 
         fun computeFishGrade(f: FishEntity): String = GradingEngine.evaluateFishGrade(f).grade
         fun computeSellPrice(f: FishEntity): Int = GradingEngine.getFishValuationBreakdown(f).finalPrice
-        fun getQuickSellPrice(f: FishEntity): Int = max(15, (computeSellPrice(f) * 0.72f).roundToInt())
+        fun getQuickSellPrice(f: FishEntity): Int = max(15, (computeSellPrice(f) * 0.65f).roundToInt())
         fun getJuraganLevel(state: GameState): Int {
             var lvl = 1
             var req = 100
@@ -1015,41 +1015,97 @@ class GameSimulation(initialState: GameState) {
         val roll = rng()
         val rolledRarity = when (box.id) {
             "bm_street" -> when {
-                roll < 0.55 -> "COMMON"
-                roll < 0.88 -> "UNCOMMON"
-                else -> "RARE"
+                roll < 0.55 -> "RARE"
+                roll < 0.91 -> "EPIC"
+                roll < 0.995 -> "LEGENDARY"
+                else -> "MYTHIC"
             }
             "bm_smuggler" -> when {
-                roll < 0.30 -> "UNCOMMON"
-                roll < 0.78 -> "RARE"
-                else -> "EPIC"
+                roll < 0.22 -> "RARE"
+                roll < 0.74 -> "EPIC"
+                roll < 0.975 -> "LEGENDARY"
+                else -> "MYTHIC"
             }
             else -> when {
-                roll < 0.35 -> "RARE"
-                roll < 0.80 -> "EPIC"
-                else -> "LEGENDARY"
+                roll < 0.42 -> "EPIC"
+                roll < 0.92 -> "LEGENDARY"
+                else -> "MYTHIC"
             }
         }
+
+        val id = "betta_${state.nextIdCounter++}"
+        val sex = if (rng() < 0.55) "MALE" else "FEMALE"
+
+        if (rolledRarity == "MYTHIC" && GeneticsEngine.MYTHIC_VARIANTS.isNotEmpty()) {
+            val mv = GeneticsEngine.MYTHIC_VARIANTS[(rng() * GeneticsEngine.MYTHIC_VARIANTS.size).toInt().coerceIn(0, GeneticsEngine.MYTHIC_VARIANTS.lastIndex)]
+            unlockSpecies(mv.baseSpriteId)
+            if (mv.id !in state.discoveredMutations) state.discoveredMutations.add(mv.id)
+            state.stats.mutationsCount++
+            state.stats.mythicCount++
+            val mythicFry = makeFishFromSpecies(
+                speciesId = mv.baseSpriteId,
+                id = id,
+                customName = "Burayak ${mv.name}",
+                sex = sex,
+                tankId = targetTank,
+                slot = max(0, slot),
+                x = 0.3f + rng().toFloat() * 0.4f,
+                y = 0.55f + rng().toFloat() * 0.2f,
+                z = 0.45f,
+                stage = "FRY",
+                colorIntensityOverride = 92f,
+                mentalOverride = 78f,
+                heterosisHealthOverride = 96f,
+                stressOverride = 10f,
+                geneticQualityOverride = GeneticQuality("BREEDING", 5.5f, 5.5f, 4.8f, 4.0f, listOf("S+", "S+"), "CONSISTENT_CHAMPION"),
+                scienceNoteOverride = "Jackpot ${box.name}: ${mv.scienceNote}",
+                customSpritePath = "game/bettas/${mv.id}.png",
+                customDepthPath = "game/bettas/${mv.id}_depth.png",
+                customBodyScale = mv.bodyScale
+            ).apply {
+                tail = mv.tail
+                pec = mv.pec
+                pri = mv.pri
+                sec = mv.sec
+                pat = mv.pat
+                mutationId = mv.id
+                isFictional = true
+                isMutantColor = true
+                isMutantTail = true
+                isMutantFin = true
+                rarity = "MYTHIC"
+                baseRarity = "MYTHIC"
+            }
+            state.fishes.add(mythicFry)
+            state.selectedFishId = mythicFry.id
+            addXp(80)
+            return ActionResult(true, "JACKPOT ${box.name}: mendapat ${mythicFry.name} [MITOS]!", fish = mythicFry)
+        }
+
         val pool = SpeciesCatalog.SPECIES_LIST.filter { it.rarity == rolledRarity }
             .ifEmpty { SpeciesCatalog.SPECIES_LIST }
         val sp = pool[(rng() * pool.size).toInt().coerceIn(0, pool.lastIndex)]
         unlockSpecies(sp.id)
 
         val isMutated = rng() < box.mutationChance
-        val sex = if (rng() < 0.55) "MALE" else "FEMALE"
         var mutId: String? = null
         var isFic = false
         var mutColor = false
         var mutTail = false
+        var mutFin = false
         var customName = "Burayak ${sp.name}"
-        var customSprite: String? = null
-        var customDepth: String? = null
         var tailOverride = sp.tail
+        var pecOverride = sp.pec
         var priOverride = sp.pri
         var secOverride = sp.sec
+        var patOverride = sp.pat
+
+        val colorKeys = SpeciesCatalog.COLORS.keys.toList()
+        val tailKeys = SpeciesCatalog.TAILS.keys.toList()
+        val patKeys = listOf("SOLID", "BICOLOR", "KOI", "MARBLE", "SAMURAI", "AVATAR")
 
         if (isMutated) {
-            if (box.id == "bm_syndicate" && rng() < 0.35 && GeneticsEngine.FICTIONAL_VARIANTS.isNotEmpty()) {
+            if (box.id != "bm_street" && rng() < 0.35 && GeneticsEngine.FICTIONAL_VARIANTS.isNotEmpty()) {
                 val fv = GeneticsEngine.FICTIONAL_VARIANTS[(rng() * GeneticsEngine.FICTIONAL_VARIANTS.size).toInt().coerceIn(0, GeneticsEngine.FICTIONAL_VARIANTS.lastIndex)]
                 mutId = fv.id
                 isFic = true
@@ -1058,24 +1114,29 @@ class GameSimulation(initialState: GameState) {
                 tailOverride = fv.tail
                 priOverride = fv.pri
                 secOverride = fv.sec
+                patOverride = fv.pat
                 customName = "Burayak ${fv.name}"
                 if (fv.id !in state.discoveredMutations) state.discoveredMutations.add(fv.id)
                 state.stats.mutationsCount++
             } else {
                 mutColor = true
-                val colorKeys = SpeciesCatalog.COLORS.keys.toList()
-                val tailKeys = SpeciesCatalog.TAILS.keys.toList()
                 if (colorKeys.isNotEmpty()) priOverride = colorKeys[(rng() * colorKeys.size).toInt().coerceIn(0, colorKeys.lastIndex)]
-                if (rng() < 0.5 && tailKeys.isNotEmpty()) {
+                if (colorKeys.isNotEmpty() && rng() < 0.70) secOverride = colorKeys[(rng() * colorKeys.size).toInt().coerceIn(0, colorKeys.lastIndex)]
+                if (patKeys.isNotEmpty() && rng() < 0.65) patOverride = patKeys[(rng() * patKeys.size).toInt().coerceIn(0, patKeys.lastIndex)]
+                if (tailKeys.isNotEmpty() && rng() < 0.60) {
                     tailOverride = tailKeys[(rng() * tailKeys.size).toInt().coerceIn(0, tailKeys.lastIndex)]
                     mutTail = true
+                }
+                if (rng() < 0.30) {
+                    pecOverride = "DUMBO"
+                    mutFin = true
                 }
                 customName = "Burayak ${sp.name} (Mutant)"
                 state.stats.mutationsCount++
             }
         }
 
-        val id = "betta_${state.nextIdCounter++}"
+        val chaosRoll = GradingEngine.rollWildCatchQuality(rng)
         val fry = makeFishFromSpecies(
             speciesId = sp.id,
             id = id,
@@ -1087,27 +1148,29 @@ class GameSimulation(initialState: GameState) {
             y = 0.55f + rng().toFloat() * 0.2f,
             z = 0.45f,
             stage = "FRY",
-            colorIntensityOverride = if (isMutated) 78f else 64f,
-            mentalOverride = 32f,
+            geneticQualityOverride = chaosRoll.geneticQuality.copy(source = "BREEDING"),
+            colorIntensityOverride = if (isMutated) max(76f, chaosRoll.initColorIntensity.toFloat()) else chaosRoll.initColorIntensity.toFloat(),
+            mentalOverride = chaosRoll.initMental.toFloat(),
             heterosisHealthOverride = 88f,
-            stressOverride = 18f,
+            stressOverride = 16f,
             scienceNoteOverride = "Didapat dari ${box.name} (${SpeciesCatalog.getRarityDef(rolledRarity).label}) — tumbuh menjadi ${sp.sci}."
         ).apply {
             tail = tailOverride
+            pec = pecOverride
             pri = priOverride
             sec = secOverride
+            pat = patOverride
             mutationId = mutId
             isFictional = isFic
             isMutantColor = mutColor
             isMutantTail = mutTail
+            isMutantFin = mutFin
             rarity = rolledRarity
             baseRarity = rolledRarity
-            if (customSprite != null) customSpritePath = customSprite
-            if (customDepth != null) customDepthPath = customDepth
         }
         state.fishes.add(fry)
         state.selectedFishId = fry.id
-        addXp(25)
+        addXp(35)
         val rarLabel = SpeciesCatalog.getRarityDef(rolledRarity).label
         val mutNote = if (isMutated) " + Mutasi Langka!" else ""
         return ActionResult(true, "Membuka ${box.name}: mendapat $customName [$rarLabel$mutNote]!", fish = fry)

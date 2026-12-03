@@ -331,30 +331,30 @@ object ShopCatalog {
     val BLACKMARKET_BOXES: List<BlackmarketBoxDef> = listOf(
         BlackmarketBoxDef(
             id = "bm_street",
-            name = "Kantong Burayak Jalanan",
-            tag = "BM-I",
-            price = 45,
-            desc = "Burayak misterius tanpa silsilah dari pengepul pasar malam.",
-            oddsHint = "55% Common · 33% Uncommon · 12% Rare · 10% Mutasi",
-            mutationChance = 0.10
+            name = "Blindbox Perunggu (Klandestin)",
+            tag = "TIER 1",
+            price = 350,
+            desc = "Peti rahasia tingkat awal berisi burayak acak dengan gen tak terduga.",
+            oddsHint = "55% Rare · 36% Epic · 8,5% Legendary · 0,5% Mitos · 22% Mutasi",
+            mutationChance = 0.22
         ),
         BlackmarketBoxDef(
             id = "bm_smuggler",
-            name = "Kapsul Galur Gelap",
-            tag = "BM-II",
-            price = 165,
-            desc = "Bibit burayak pilihan dari jalur kolektor bawah tanah.",
-            oddsHint = "30% Uncommon · 48% Rare · 22% Epic · 24% Mutasi",
-            mutationChance = 0.24
+            name = "Blindbox Perak (Sindikat)",
+            tag = "TIER 2",
+            price = 950,
+            desc = "Kontainer sindikat kolektor gelap berpeluang tinggi mencetak galur langka.",
+            oddsHint = "22% Rare · 52% Epic · 23,5% Legendary · 2,5% Mitos · 38% Mutasi",
+            mutationChance = 0.38
         ),
         BlackmarketBoxDef(
             id = "bm_syndicate",
-            name = "Peti Kolektor Pasar Gelap",
-            tag = "BM-III",
-            price = 580,
-            desc = "Lotere elit berisiko tinggi berisi burayak galur langka/fiksi.",
-            oddsHint = "35% Rare · 45% Epic · 20% Legendary · 45% Mutasi",
-            mutationChance = 0.45
+            name = "Blindbox Emas (Lelang VVIP)",
+            tag = "TIER 3",
+            price = 2500,
+            desc = "Lotere pasar gelap paling mahal dengan peluang burayak Legendary hingga Mitos.",
+            oddsHint = "42% Epic · 50% Legendary · 8% Mitos · 60% Mutasi/Fiksi",
+            mutationChance = 0.60
         )
     )
 
@@ -613,10 +613,20 @@ object ShopCatalog {
         )
         val minRoom = maxOf(3, (appraisedMid * 0.06f).roundToInt())
         val rawMaxOffer = (basePrice * ceilingMult * maxOf(0.78f, conditionMult) * matchBoost * trendMult * bonuses.shopPriceBonusMult * repBonus * trustBonus).roundToInt()
-        val maxOfferCap = (basePrice * 2.25f).roundToInt()
-        val maxOffer = maxOf(
-            appraisedMid + minRoom,
-            minOf(rawMaxOffer, maxOfferCap)
+        val isEliteOrUnique = grade in setOf("S", "S+") ||
+            fish.isFictional ||
+            fish.mutationId?.startsWith("mythic_") == true ||
+            (fish.isMutantColor && (fish.isMutantTail || fish.isMutantFin))
+        val nonEliteCap = when {
+            isEliteOrUnique -> Int.MAX_VALUE
+            grade == "A" -> 780
+            grade == "B" -> 360
+            else -> 140
+        }
+        val maxOfferCap = minOf((basePrice * 2.25f).roundToInt(), nonEliteCap)
+        val maxOffer = minOf(
+            maxOfferCap,
+            maxOf(appraisedMid + minRoom, rawMaxOffer)
         )
 
         val dealsDone = mem?.dealsDone ?: 0

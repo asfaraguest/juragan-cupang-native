@@ -1586,7 +1586,7 @@ private fun InspectorPanel(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftButton("Audit (${CurrencyFmt.compact(valuation.finalPrice)})", tone = CraftTone.CATALOG, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(0.9f)) { vm.openModal(ActiveModal.APPRAISAL, fish.id) }
-                    CraftButton("Jual Cepat 72% (+${CurrencyFmt.compact(quickPrice)})", tone = CraftTone.CORAL, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1.4f)) { vm.runAndToast({ vm.sim.sellFish(fish) }, "coin") }
+                    CraftButton("Jual Cepat 65% (+${CurrencyFmt.compact(quickPrice)})", tone = CraftTone.CORAL, fontSize = 10.5.sp, minHeight = 34.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp), modifier = Modifier.weight(1.4f)) { vm.runAndToast({ vm.sim.sellFish(fish) }, "coin") }
                 }
             }
         }

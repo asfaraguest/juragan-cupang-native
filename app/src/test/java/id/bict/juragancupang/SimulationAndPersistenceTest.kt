@@ -619,5 +619,30 @@ class SimulationAndPersistenceTest {
         assertEquals("Galur Champion (S × A)", GradingEngine.formatGeneticOrigin(GeneticQuality("BREEDING", parentGrades = listOf("S", "A"), inheritanceMode = "CONSISTENT_CHAMPION")))
         val fmtGeno = GeneticsEngine.formatGenotype(GeneticsEngine.ensureGenome(fry, SpeciesCatalog.getSpecies(fry.speciesId)))
         assertFalse("^" in fmtGeno, "Genotype must not contain raw caret notation: $fmtGeno")
+
+        // 7. Economy balance: non-unique fish below Grade S cannot reach 1,000,000+ (1000+ units)
+        val legSp = SpeciesCatalog.SPECIES_LIST.first { it.rarity == "LEGENDARY" }
+        val nonEliteLeg = GameSimulation.makeFishFromSpecies(
+            legSp.id, "betta_leg_a", stage = "ADULT", tankId = "sell_tank",
+            colorIntensityOverride = 74f, mentalOverride = 65f, heterosisHealthOverride = 88f
+        ).apply { trophies = 3; generation = 4 }
+        val nonEliteEval = GradingEngine.evaluateFishGrade(nonEliteLeg)
+        if (nonEliteEval.grade !in setOf("S", "S+")) {
+            val valBrk = GradingEngine.getFishValuationBreakdown(nonEliteLeg)
+            assertTrue(valBrk.finalPrice < 1000, "Sub-S non-unique valuation (${valBrk.finalPrice}) must stay < 1000")
+            val collector = ShopCatalog.CUSTOMER_PROFILES.first { it.id == "collector" }
+            val app = ShopCatalog.appraiseFishForCustomer(
+                nonEliteLeg, collector, st, valBrk.finalPrice, nonEliteEval.grade, legSp.rarity,
+                ShopCatalog.computeEcosystemBonuses(st)
+            )
+            assertTrue(app.maxOffer < 1000, "Sub-S non-unique Kios maxOffer (${app.maxOffer}) must stay < 1000")
+        }
+
+        // 8. Blindbox Tier 3 can roll Mythic on high roll (>= 0.92)
+        st.coins = 5000
+        val mythicRollRes = sim.buyBlackmarketBurayak("bm_syndicate", rng = { 0.95 })
+        assertTrue(mythicRollRes.ok)
+        assertEquals("MYTHIC", mythicRollRes.fish?.rarity)
+        assertEquals("FRY", mythicRollRes.fish?.stage)
     }
 }

@@ -400,7 +400,7 @@ private fun ShopModalBody(vm: GameViewModel) {
         ) {
             for ((id, lbl) in listOf(
                 "FISH" to "Cupang",
-                "BLACKMARKET" to "Pasar Gelap",
+                "BLACKMARKET" to "Blindbox",
                 "RESEARCH" to "Riset Lab",
                 "MEDS" to if (totalSickFish > 0) "Obat ($totalSickFish!)" else "Pakan",
                 "ITEMS" to "Alat",
@@ -620,13 +620,13 @@ private fun ShopModalBody(vm: GameViewModel) {
                     item {
                         CraftCard(bgColor = Color(0xFF0A2036), borderColor = Color(0xFFC084FC), contentPadding = PaddingValues(10.dp)) {
                             Text(
-                                "Pasar Gelap Burayak Acak (Mystery Fry)",
+                                "Blindbox Pasar Gelap (Gacha Bertingkat)",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.sp,
                                 color = Color(0xFFE9D5FF)
                             )
                             Text(
-                                "Setiap paket berisi 1 burayak misterius (tahap FRY). Jenis asli & mutasinya baru terlihat seiring ia tumbuh dewasa!",
+                                "Kotak misteri berisiko tinggi & mahal dengan peluang mencetak burayak Legendary hingga Mitos (tahap FRY) dan sifat genetik acak!",
                                 fontSize = 11.sp,
                                 color = StudioColors.CatalogMuted
                             )
