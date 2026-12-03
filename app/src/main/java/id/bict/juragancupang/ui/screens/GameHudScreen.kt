@@ -1368,6 +1368,28 @@ private fun InspectorPanel(
 
         Spacer(Modifier.height(6.dp))
 
+        ShopCatalog.getMythicAuraSummary(fish.mutationId)?.let { auraSummary ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xCC0A2D4D))
+                    .border(1.dp, StudioColors.CyanIce.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    auraSummary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = StudioColors.CyanIce,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
         // 4. Compact 2-Tab Row (Rawat & Latih | Pindah & Jual)
         Row(
             modifier = Modifier

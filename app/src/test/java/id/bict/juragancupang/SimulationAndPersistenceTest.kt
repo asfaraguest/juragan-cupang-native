@@ -3,6 +3,7 @@ package id.bict.juragancupang
 import id.bict.juragancupang.audio.BgmCatalog
 import id.bict.juragancupang.data.SaveRepository
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
+import id.bict.juragancupang.domain.catalog.ShopCatalog
 import id.bict.juragancupang.domain.catalog.SpeciesCatalog
 import id.bict.juragancupang.domain.genetics.GeneticsEngine
 import id.bict.juragancupang.domain.grading.GradingEngine
@@ -557,5 +558,60 @@ class SimulationAndPersistenceTest {
         assertTrue(GameSimulation.getJuraganLevel(st) < 6, "Lv.6 should require >500 XP")
         st.xp = 1200
         assertTrue(GameSimulation.getJuraganLevel(st) >= 6)
+    }
+
+    @Test
+    fun `realistic growth pace, safe offline catch-up, research, blackmarket burayak, and mythic buffs work`() {
+        val st = GameSimulation.createNewState().apply { coins = 5000 }
+        val sim = GameSimulation(st)
+
+        // 1. Blackmarket burayak spawns as FRY and unlocks species
+        val bmRes = sim.buyBlackmarketBurayak("bm_smuggler", rng = { 0.15 })
+        assertTrue(bmRes.ok)
+        val fry = bmRes.fish!!
+        assertEquals("FRY", fry.stage)
+        assertTrue(fry.speciesId in st.unlockedSpecies)
+
+        // 2. Realistic growth pace: FRY stays FRY at 150s, promotes at 240s, ADULT at 660s
+        fry.ageSeconds = 150f
+        sim.step(1f)
+        assertEquals("FRY", fry.stage)
+
+        fry.ageSeconds = 245f
+        sim.step(1f)
+        assertEquals("JUVENILE", fry.stage)
+
+        fry.ageSeconds = 665f
+        sim.step(1f)
+        assertEquals("ADULT", fry.stage)
+
+        // 3. Research Lv 1..3 updates bonuses
+        val resFeed = sim.upgradeResearch("FEED")
+        assertTrue(resFeed.ok)
+        assertEquals(1, st.researchLevels["FEED"])
+        assertTrue(ShopCatalog.computeEcosystemBonuses(st).growthBonusMult > 1.10f)
+
+        // 4. Safe offline catch-up grows fry & recovers cooldowns without killing or dropping below safe floors
+        val offlineFry = GameSimulation.makeFishFromSpecies(
+            "splendens_halfmoon", "betta_off_1", stage = "FRY", tankId = "display_tank"
+        ).apply {
+            ageSeconds = 10f
+            spawnCooldown = 80f
+            hunger = 40f
+        }
+        st.fishes.add(offlineFry)
+        val now = System.currentTimeMillis()
+        st.lastSavedAt = now - (4L * 3600L * 1000L) // 4 hours offline
+        val rep = sim.applyOfflineProgress(now)
+        assertNotNull(rep)
+        assertTrue(offlineFry.stage in setOf("JUVENILE", "ADULT"))
+        assertEquals(0f, offlineFry.spawnCooldown, 0.01f)
+        assertTrue(offlineFry.hunger >= 28f)
+        assertTrue(st.tanks["display_tank"]!!.waterQuality >= 38f)
+
+        // 5. Mythic passive aura summary & tank buff
+        assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_leviathan"))
+        assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_celestial"))
+        assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_obsidian"))
     }
 }

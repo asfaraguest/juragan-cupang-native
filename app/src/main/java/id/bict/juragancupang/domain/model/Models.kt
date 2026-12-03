@@ -317,8 +317,16 @@ data class GameState(
     var activeContracts: MutableList<ContractMission> = mutableListOf(),
     var lastSavedAt: Long = 0L,
     var nextIdCounter: Int = 5,
+    var researchLevels: MutableMap<String, Int> = mutableMapOf(),
     var tanks: MutableMap<String, TankModel> = mutableMapOf(),
     var fishes: MutableList<FishEntity> = mutableListOf()
+)
+
+data class OfflineReport(
+    val elapsedMinutes: Int,
+    val grownToJuvenile: Int,
+    val grownToAdult: Int,
+    val cooldownsRecovered: Int
 )
 
 data class PelletEntity(

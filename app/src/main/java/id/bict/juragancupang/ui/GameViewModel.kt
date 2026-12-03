@@ -22,6 +22,7 @@ import id.bict.juragancupang.data.SaveRepository
 import id.bict.juragancupang.domain.catalog.HabitatCatalog
 import id.bict.juragancupang.domain.model.FishEntity
 import id.bict.juragancupang.domain.model.GameState
+import id.bict.juragancupang.domain.model.OfflineReport
 import id.bict.juragancupang.domain.model.ShopCustomer
 import id.bict.juragancupang.domain.sim.ActionResult
 import id.bict.juragancupang.domain.sim.ContestReport
@@ -50,7 +51,7 @@ enum class ScreenMode { MENU, PLAYING, PAUSED, EXPEDITION }
 
 enum class ActiveModal {
     NONE, SHOP, MISSIONS, ENCYCLOPEDIA, APPRAISAL, CONTEST,
-    QUICK_PAIR, BREEDING_PREDICT, STOCK_ETALASE, GUIDE, SETTINGS, NEW_GAME_CONFIRM
+    QUICK_PAIR, BREEDING_PREDICT, STOCK_ETALASE, GUIDE, SETTINGS, NEW_GAME_CONFIRM, OFFLINE_REPORT
 }
 
 enum class ActivePopover { NONE, TANK_SWITCH, FOOD, WATER_CARE, FEATURES }
@@ -93,6 +94,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var superuserUnlocked by mutableStateOf(false)
     var activeCustomerId by mutableStateOf<String?>(null)
     var appraisalFishId by mutableStateOf<String?>(null)
+    var lastOfflineReport by mutableStateOf<OfflineReport?>(null)
     var departingNpcs by mutableStateOf<List<DepartingNpcState>>(emptyList())
     var npcFeedbackMap by mutableStateOf<Map<String, NpcFeedbackState>>(emptyMap())
 
@@ -136,8 +138,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val saveSignal = Channel<Unit>(Channel.CONFLATED)
 
     init {
-        val loaded = saveRepo.load() ?: GameSimulation.createNewState()
-        sim = GameSimulation(loaded)
+        val loadedSave = saveRepo.load()
+        sim = GameSimulation(loadedSave ?: GameSimulation.createNewState())
+        if (loadedSave != null) {
+            lastOfflineReport = sim.applyOfflineProgress()
+        }
         audio.enabled = sim.state.soundEnabled
         audio.musicEnabled = sim.state.musicEnabled
         audio.start()
@@ -433,7 +438,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun enterGame() {
         screenMode = ScreenMode.PLAYING
-        activeModal = ActiveModal.NONE
+        activeModal = if (lastOfflineReport != null) ActiveModal.OFFLINE_REPORT else ActiveModal.NONE
         activePopover = ActivePopover.NONE
         hudHidden = false
         syncSceneBgm()

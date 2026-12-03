@@ -390,7 +390,8 @@ object GeneticsEngine {
         female: FishEntity,
         getSpeciesFn: (String?) -> SpeciesDef = SpeciesCatalog::getSpecies,
         useCatalyst: Boolean = false,
-        mythicPityCount: Int = 0
+        mythicPityCount: Int = 0,
+        mutationBonusMult: Float = 1.0f
     ): OffspringPrediction {
         val mSp = getSpeciesFn(male.speciesId)
         val fSp = getSpeciesFn(female.speciesId)
@@ -438,10 +439,10 @@ object GeneticsEngine {
             }
         }
 
-        val baseMutChance = (if (sameSpecies) 0.14 else 0.22) +
+        val baseMutChance = ((if (sameSpecies) 0.14 else 0.22) +
             (if (isWildDomestic) 0.08 else 0.0) +
-            (if (useCatalyst) 0.16 else 0.0)
-        val mutPct = min(54, (baseMutChance * 100).roundToInt())
+            (if (useCatalyst) 0.16 else 0.0)) * mutationBonusMult.toDouble()
+        val mutPct = min(65, (baseMutChance * 100).roundToInt())
 
         val potentialFictionals = mutableListOf<FictionalVariantDef>()
         val tails = listOf(male.tail, female.tail)
@@ -573,7 +574,8 @@ object GeneticsEngine {
         ketapang: Float = 50f,
         useCatalyst: Boolean = false,
         rng: () -> Double = { Random.nextDouble() },
-        mythicPityCount: Int = 0
+        mythicPityCount: Int = 0,
+        mutationBonusMult: Float = 1.0f
     ): BredOffspringSpec {
         val mSp = getSpeciesFn(male.speciesId)
         val fSp = getSpeciesFn(female.speciesId)
@@ -646,9 +648,9 @@ object GeneticsEngine {
 
         val outcrossBonus = if (mSp.id != fSp.id) 6 else 0
         val envBoost = (if (tankQuality >= 88f) 0.05 else 0.0) + (if (ketapang >= 45f) 0.04 else 0.0)
-        val mutRate = (if (mSp.id == fSp.id) 0.14 else 0.22) +
+        val mutRate = ((if (mSp.id == fSp.id) 0.14 else 0.22) +
             (if (isWildDomestic) 0.08 else 0.0) + envBoost +
-            (if (useCatalyst) 0.16 else 0.0)
+            (if (useCatalyst) 0.16 else 0.0)) * mutationBonusMult.toDouble()
 
         var mutationId: String? = null
         var isFictional = false

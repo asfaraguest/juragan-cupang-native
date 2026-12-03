@@ -111,7 +111,32 @@ data class EcosystemBonuses(
     val perchStressHealPerSec: Float,
     val airDrainMult: Float,
     val shopPriceBonusMult: Float,
-    val collectorChanceBoost: Float
+    val collectorChanceBoost: Float,
+    val researchFeedLevel: Int = 0,
+    val researchEnvLevel: Int = 0,
+    val researchPromoLevel: Int = 0,
+    val researchGeneticsLevel: Int = 0,
+    val growthBonusMult: Float = 1.0f,
+    val promoSpawnSpeedMult: Float = 1.0f,
+    val geneticsMutationMult: Float = 1.0f
+)
+
+data class ResearchTopicDef(
+    val id: String,
+    val name: String,
+    val desc: String,
+    val levelCosts: List<Int>,
+    val levelEffects: List<String>
+)
+
+data class BlackmarketBoxDef(
+    val id: String,
+    val name: String,
+    val tag: String,
+    val price: Int,
+    val desc: String,
+    val oddsHint: String,
+    val mutationChance: Double
 )
 
 data class AppraisalResult(
@@ -272,10 +297,86 @@ object ShopCatalog {
 
     fun getTankMate(id: String?): TankMateDef? = TANK_MATES.find { it.id == id }
 
+    val RESEARCH_TOPICS: List<ResearchTopicDef> = listOf(
+        ResearchTopicDef(
+            id = "FEED",
+            name = "Riset Nutrisi & Pakan",
+            desc = "Formula pakan mikro mempercepat pembesaran burayak & efisiensi nutrisi.",
+            levelCosts = listOf(180, 420, 900),
+            levelEffects = listOf("+15% Tumbuh Burayak", "+30% Tumbuh Burayak", "+45% Tumbuh Burayak & Hemat Lapar")
+        ),
+        ResearchTopicDef(
+            id = "ENV",
+            name = "Riset Ekologi & Bio-Air",
+            desc = "Menstabilkan bakteri pengurai di semua tank dan menekan penularan penyakit.",
+            levelCosts = listOf(220, 520, 1100),
+            levelEffects = listOf("-10% Kotor Air · -12% Penularan", "-20% Kotor Air · -24% Penularan", "-30% Kotor Air · -36% Penularan")
+        ),
+        ResearchTopicDef(
+            id = "PROMO",
+            name = "Riset Promosi & Branding Kios",
+            desc = "Menarik lebih banyak pembeli ke Etalase dan mendongkrak taksiran nilai.",
+            levelCosts = listOf(200, 480, 1000),
+            levelEffects = listOf("+12% Pembeli · +4% Harga Kios", "+24% Pembeli · +8% Harga Kios", "+36% Pembeli · +12% Harga Kios")
+        ),
+        ResearchTopicDef(
+            id = "GENETICS",
+            name = "Riset Genetika & Pijah",
+            desc = "Mempercepat kesiapan sarang busa dan meningkatkan peluang mutasi langka.",
+            levelCosts = listOf(260, 600, 1350),
+            levelEffects = listOf("+15% Cepat Sarang · +10% Mutasi", "+30% Cepat Sarang · +20% Mutasi", "+45% Cepat Sarang · +30% Mutasi")
+        )
+    )
+
+    val BLACKMARKET_BOXES: List<BlackmarketBoxDef> = listOf(
+        BlackmarketBoxDef(
+            id = "bm_street",
+            name = "Kantong Burayak Jalanan",
+            tag = "BM-I",
+            price = 45,
+            desc = "Burayak misterius tanpa silsilah dari pengepul pasar malam.",
+            oddsHint = "55% Common · 33% Uncommon · 12% Rare · 10% Mutasi",
+            mutationChance = 0.10
+        ),
+        BlackmarketBoxDef(
+            id = "bm_smuggler",
+            name = "Kapsul Galur Gelap",
+            tag = "BM-II",
+            price = 165,
+            desc = "Bibit burayak pilihan dari jalur kolektor bawah tanah.",
+            oddsHint = "30% Uncommon · 48% Rare · 22% Epic · 24% Mutasi",
+            mutationChance = 0.24
+        ),
+        BlackmarketBoxDef(
+            id = "bm_syndicate",
+            name = "Peti Kolektor Pasar Gelap",
+            tag = "BM-III",
+            price = 580,
+            desc = "Lotere elit berisiko tinggi berisi burayak galur langka/fiksi.",
+            oddsHint = "35% Rare · 45% Epic · 20% Legendary · 45% Mutasi",
+            mutationChance = 0.45
+        )
+    )
+
+    fun getResearchTopic(id: String?): ResearchTopicDef? = RESEARCH_TOPICS.find { it.id == id }
+
+    fun getBlackmarketBox(id: String?): BlackmarketBoxDef? = BLACKMARKET_BOXES.find { it.id == id }
+
+    fun getMythicAuraSummary(mutationId: String?): String? = when (mutationId) {
+        "mythic_leviathan" -> "Aura Abyssal: -25% kotor air & -40% penularan di tank ini"
+        "mythic_celestial" -> "Aura Celestial: +35% tumbuh burayak & +0.25/s pulih sirip"
+        "mythic_obsidian" -> "Aura Kronos: -30% cooldown pijah/kontes & +20% mutasi"
+        else -> null
+    }
+
     fun computeEcosystemBonuses(state: GameState?): EcosystemBonuses {
         val items = state?.ownedItems?.toSet() ?: emptySet()
         val plants = state?.ownedPlants?.toSet() ?: emptySet()
         val mates = state?.ownedTankMates ?: emptyMap()
+        val rFeed = (state?.researchLevels?.get("FEED") ?: 0).coerceIn(0, 3)
+        val rEnv = (state?.researchLevels?.get("ENV") ?: 0).coerceIn(0, 3)
+        val rPromo = (state?.researchLevels?.get("PROMO") ?: 0).coerceIn(0, 3)
+        val rGen = (state?.researchLevels?.get("GENETICS") ?: 0).coerceIn(0, 3)
         val hasLed = "shop_led_display" in items
         val hasFeeder = "auto_feeder" in items
         val hasCanister = "auto_canister" in items
@@ -296,6 +397,8 @@ object ShopCatalog {
         val canisterMult = if (hasCanister) 0.65f else 1.0f
         val skimmerMult = if (hasSkimmer) 0.70f else 1.0f
         val mateWaterMult = (1.0f - mateDecayRed).coerceIn(0.35f, 1.0f)
+        val envResearchMult = 1.0f - rEnv * 0.10f
+        val diseaseResearchMult = 1.0f - rEnv * 0.12f
 
         return EcosystemBonuses(
             hasDivider = "soliter_divider" in items,
@@ -307,17 +410,24 @@ object ShopCatalog {
             hasAutoSkimmer = hasSkimmer,
             soliterStressMult = if ("soliter_divider" in items) 0.60f else 1.0f,
             finHealPerSec = if ("soliter_heater" in items) 0.35f else 0.0f,
-            nestSpeedMult = (if ("soliter_heater" in items) 1.25f else 1.0f) * (if ("plant_pistia" in plants) 1.45f else 1.0f),
-            waterDecayMult = (plantWaterMult * canisterMult * skimmerMult * mateWaterMult).coerceAtLeast(0.18f),
+            nestSpeedMult = (if ("soliter_heater" in items) 1.25f else 1.0f) * (if ("plant_pistia" in plants) 1.45f else 1.0f) * (1.0f + rGen * 0.15f),
+            waterDecayMult = (plantWaterMult * canisterMult * skimmerMult * mateWaterMult * envResearchMult).coerceAtLeast(0.15f),
             waterCleanPerSec = (if (hasCanister) 0.14f else 0f) + mateCleanSec,
             wasteCleanMult = (if (hasSkimmer) 0.35f else 1.0f) * (1.0f - (mates.values.sum() * 0.05f).coerceAtMost(0.45f)),
-            diseaseSpreadMult = if (hasCanister) 0.50f else 1.0f,
+            diseaseSpreadMult = (if (hasCanister) 0.50f else 1.0f) * diseaseResearchMult,
             fryHealthBonus = if ("plant_javamoss" in plants) 12 else 0,
             plantStressMult = (if ("plant_pistia" in plants) 0.75f else 1.0f) * (1.0f - mateStressRed).coerceIn(0.65f, 1.0f),
             perchStressHealPerSec = if ("plant_anubias" in plants) 0.20f else 0.0f,
             airDrainMult = if ("plant_vallisneria" in plants) 0.80f else 1.0f,
-            shopPriceBonusMult = if (hasLed) 1.10f else 1.0f,
-            collectorChanceBoost = if (hasLed) 1.55f else 1.0f
+            shopPriceBonusMult = (if (hasLed) 1.10f else 1.0f) * (1.0f + rPromo * 0.04f),
+            collectorChanceBoost = (if (hasLed) 1.55f else 1.0f) * (1.0f + rPromo * 0.10f),
+            researchFeedLevel = rFeed,
+            researchEnvLevel = rEnv,
+            researchPromoLevel = rPromo,
+            researchGeneticsLevel = rGen,
+            growthBonusMult = 1.0f + rFeed * 0.15f,
+            promoSpawnSpeedMult = 1.0f + rPromo * 0.12f,
+            geneticsMutationMult = 1.0f + rGen * 0.10f
         )
     }
 

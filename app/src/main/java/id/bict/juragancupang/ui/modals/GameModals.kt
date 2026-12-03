@@ -196,6 +196,7 @@ fun ModalContainer(vm: GameViewModel) {
         ActiveModal.GUIDE -> "Buku Panduan Akuaris"
         ActiveModal.SETTINGS -> "Pengaturan Studio"
         ActiveModal.NEW_GAME_CONFIRM -> "Mulai Studio Baru?"
+        ActiveModal.OFFLINE_REPORT -> "Laporan Studio Saat Ditinggal"
         ActiveModal.NONE -> ""
     }
 
@@ -260,6 +261,7 @@ fun ModalContainer(vm: GameViewModel) {
                         ActiveModal.GUIDE -> GuideModalBody()
                         ActiveModal.SETTINGS -> SettingsModalBody(vm)
                         ActiveModal.NEW_GAME_CONFIRM -> NewGameConfirmBody(vm)
+                        ActiveModal.OFFLINE_REPORT -> OfflineReportModalBody(vm)
                         ActiveModal.NONE -> Unit
                     }
                 }
@@ -385,18 +387,21 @@ private fun ShopModalBody(vm: GameViewModel) {
             }
         }
 
-        // Clean Segmented Store Categories
+        // Clean Scrollable Segmented Store Categories
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(11.dp))
                 .background(StudioColors.CatalogSoft)
                 .border(1.dp, StudioColors.CatalogBorder.copy(alpha = 0.7f), RoundedCornerShape(11.dp))
+                .horizontalScroll(rememberScrollState())
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             for ((id, lbl) in listOf(
                 "FISH" to "Cupang",
+                "BLACKMARKET" to "Pasar Gelap",
+                "RESEARCH" to "Riset Lab",
                 "MEDS" to if (totalSickFish > 0) "Obat ($totalSickFish!)" else "Pakan",
                 "ITEMS" to "Alat",
                 "PLANTS" to "Tanam",
@@ -407,7 +412,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                 if (hasSickAlert) {
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .widthIn(min = 64.dp)
                             .height(34.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(Color(0xFF4A1822))
@@ -416,7 +421,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 vm.audio.playSfx("click")
                                 vm.shopTab = id
                             }
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -436,7 +441,7 @@ private fun ShopModalBody(vm: GameViewModel) {
                             vm.audio.playSfx("click")
                             vm.shopTab = id
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.widthIn(min = 64.dp),
                         fontSize = 10.5.sp
                     )
                 }
@@ -606,6 +611,76 @@ private fun ShopModalBody(vm: GameViewModel) {
                                 }
                                 CraftButton("Beli ${CurrencyFmt.compact(GameSimulation.CATALYST_COST)}", tone = CraftTone.HONEY, fontSize = 11.sp, minHeight = 40.dp) {
                                     vm.runAndToast({ vm.sim.buyCatalyst() }, "coin")
+                                }
+                            }
+                        }
+                    }
+                }
+                "BLACKMARKET" -> {
+                    item {
+                        CraftCard(bgColor = Color(0xFF0A2036), borderColor = Color(0xFFC084FC), contentPadding = PaddingValues(10.dp)) {
+                            Text(
+                                "Pasar Gelap Burayak Acak (Mystery Fry)",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                color = Color(0xFFE9D5FF)
+                            )
+                            Text(
+                                "Setiap paket berisi 1 burayak misterius (tahap FRY). Jenis asli & mutasinya baru terlihat seiring ia tumbuh dewasa!",
+                                fontSize = 11.sp,
+                                color = StudioColors.CatalogMuted
+                            )
+                        }
+                    }
+                    items(ShopCatalog.BLACKMARKET_BOXES, key = { it.id }) { box ->
+                        val canAfford = vm.sim.hasCoins(box.price)
+                        CraftCard(bgColor = StudioColors.CatalogCard, borderColor = Color(0x99A855F7), contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${box.name} [${box.tag}]", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
+                                    Text(box.desc, fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
+                                    Text(box.oddsHint, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.CyanIce)
+                                }
+                                CraftButton("Beli ${CurrencyFmt.compact(box.price)}", tone = if (canAfford) CraftTone.HONEY else CraftTone.CATALOG, fontSize = 11.sp, minHeight = 40.dp) {
+                                    vm.runAndToast({ vm.sim.buyBlackmarketBurayak(box.id) }, "fanfare")
+                                }
+                            }
+                        }
+                    }
+                }
+                "RESEARCH" -> {
+                    item {
+                        Text(
+                            "Riset Teknologi Studio (Permanen Lv 1–3)",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.5.sp,
+                            color = StudioColors.CyanIce
+                        )
+                    }
+                    items(ShopCatalog.RESEARCH_TOPICS, key = { it.id }) { topic ->
+                        val lv = (st.researchLevels[topic.id] ?: 0).coerceIn(0, 3)
+                        val maxed = lv >= 3
+                        val nextCost = if (!maxed) topic.levelCosts[lv] else 0
+                        val activeDesc = if (lv > 0) "Aktif Lv.$lv: ${topic.levelEffects[lv - 1]}" else "Belum diriset (Lv.0/3)"
+                        val nextDesc = if (!maxed) "Lv.${lv + 1}: ${topic.levelEffects[lv]}" else "Teknologi maksimal tercapai"
+                        CraftCard(bgColor = StudioColors.CatalogCard, borderColor = if (maxed) StudioColors.Leaf else StudioColors.CatalogBorder, contentPadding = PaddingValues(10.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${topic.name} (Lv.$lv/3)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StudioColors.CatalogInk)
+                                    Text(topic.desc, fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
+                                    Text(activeDesc, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = if (lv > 0) StudioColors.Leaf else StudioColors.CatalogMuted)
+                                    if (!maxed) {
+                                        Text(nextDesc, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.CyanIce)
+                                    }
+                                }
+                                CraftButton(
+                                    if (maxed) "Maks" else "Riset ${CurrencyFmt.compact(nextCost)}",
+                                    tone = if (maxed) CraftTone.CATALOG else if (vm.sim.hasCoins(nextCost)) CraftTone.HONEY else CraftTone.CATALOG,
+                                    enabled = !maxed,
+                                    fontSize = 11.sp,
+                                    minHeight = 40.dp
+                                ) {
+                                    vm.runAndToast({ vm.sim.upgradeResearch(topic.id) }, "fanfare")
                                 }
                             }
                         }
@@ -2073,6 +2148,36 @@ private fun NewGameConfirmBody(vm: GameViewModel) {
                 vm.resetNewGame()
                 vm.enterGame()
             }
+        }
+    }
+}
+
+@Composable
+private fun OfflineReportModalBody(vm: GameViewModel) {
+    val rep = vm.lastOfflineReport ?: return
+    val timeLabel = if (rep.elapsedMinutes >= 60) {
+        val h = rep.elapsedMinutes / 60
+        val m = rep.elapsedMinutes % 60
+        if (m > 0) "${h}j ${m}m" else "${h} jam"
+    } else "${rep.elapsedMinutes} menit"
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(11.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Waktu Ditinggal: $timeLabel", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, color = StudioColors.CyanIce)
+                Text("• Burayak menjadi Remaja: ${rep.grownToJuvenile} ekor", fontSize = 12.sp, color = StudioColors.CatalogInk)
+                Text("• Remaja matang Dewasa: ${rep.grownToAdult} ekor", fontSize = 12.sp, color = StudioColors.CatalogInk)
+                Text("• Cooldown pijah/kontes pulih: ${rep.cooldownsRecovered} ikan", fontSize = 12.sp, color = StudioColors.CatalogInk)
+                Text(
+                    "Simulasi offline aman aktif: tidak ada ikan mati; periksa pakan & kualitas air jika perlu.",
+                    fontSize = 10.5.sp,
+                    color = StudioColors.CatalogMuted
+                )
+            }
+        }
+        CraftButton("Lanjutkan Merawat Studio", tone = CraftTone.HONEY, minHeight = 44.dp, modifier = Modifier.fillMaxWidth()) {
+            vm.lastOfflineReport = null
+            vm.closeModal()
         }
     }
 }

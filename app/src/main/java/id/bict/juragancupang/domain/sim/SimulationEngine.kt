@@ -19,6 +19,7 @@ import id.bict.juragancupang.domain.model.FxEvent
 import id.bict.juragancupang.domain.model.GameState
 import id.bict.juragancupang.domain.model.GeneticQuality
 import id.bict.juragancupang.domain.model.NpcMemoryEntry
+import id.bict.juragancupang.domain.model.OfflineReport
 import id.bict.juragancupang.domain.model.PelletEntity
 import id.bict.juragancupang.domain.model.ShopCustomer
 import id.bict.juragancupang.domain.model.SpeciesDef
@@ -1000,6 +1001,220 @@ class GameSimulation(initialState: GameState) {
         return ActionResult(true, "Membeli ${sp.name}! Rawat & latih agar nilai jual & gradenya naik.", fish = fish)
     }
 
+    fun buyBlackmarketBurayak(boxId: String, rng: () -> Double = { Random.nextDouble() }): ActionResult {
+        val box = ShopCatalog.getBlackmarketBox(boxId) ?: return ActionResult(false, "Paket pasar gelap tidak ditemukan.")
+        if (!hasCoins(box.price)) return ActionResult(false, "Saldo tidak cukup (butuh ${CurrencyFmt.full(box.price)}).")
+        val slot = findFreeSoliterSlot()
+        val targetTank = if (slot >= 0) "soliter_rack" else "display_tank"
+        val cap = state.tanks[targetTank]?.capacity ?: 6
+        if (state.fishes.count { it.tankId == targetTank } >= cap) {
+            return ActionResult(false, "Rak Soliter & Aquascape penuh! Jual ikan dulu.")
+        }
+
+        spendCoins(box.price)
+        val roll = rng()
+        val rolledRarity = when (box.id) {
+            "bm_street" -> when {
+                roll < 0.55 -> "COMMON"
+                roll < 0.88 -> "UNCOMMON"
+                else -> "RARE"
+            }
+            "bm_smuggler" -> when {
+                roll < 0.30 -> "UNCOMMON"
+                roll < 0.78 -> "RARE"
+                else -> "EPIC"
+            }
+            else -> when {
+                roll < 0.35 -> "RARE"
+                roll < 0.80 -> "EPIC"
+                else -> "LEGENDARY"
+            }
+        }
+        val pool = SpeciesCatalog.SPECIES_LIST.filter { it.rarity == rolledRarity }
+            .ifEmpty { SpeciesCatalog.SPECIES_LIST }
+        val sp = pool[(rng() * pool.size).toInt().coerceIn(0, pool.lastIndex)]
+        unlockSpecies(sp.id)
+
+        val isMutated = rng() < box.mutationChance
+        val sex = if (rng() < 0.55) "MALE" else "FEMALE"
+        var mutId: String? = null
+        var isFic = false
+        var mutColor = false
+        var mutTail = false
+        var customName = "Burayak ${sp.name}"
+        var customSprite: String? = null
+        var customDepth: String? = null
+        var tailOverride = sp.tail
+        var priOverride = sp.pri
+        var secOverride = sp.sec
+
+        if (isMutated) {
+            if (box.id == "bm_syndicate" && rng() < 0.35 && GeneticsEngine.FICTIONAL_VARIANTS.isNotEmpty()) {
+                val fv = GeneticsEngine.FICTIONAL_VARIANTS[(rng() * GeneticsEngine.FICTIONAL_VARIANTS.size).toInt().coerceIn(0, GeneticsEngine.FICTIONAL_VARIANTS.lastIndex)]
+                mutId = fv.id
+                isFic = true
+                mutColor = true
+                mutTail = true
+                tailOverride = fv.tail
+                priOverride = fv.pri
+                secOverride = fv.sec
+                customName = "Burayak ${fv.name}"
+                if (fv.id !in state.discoveredMutations) state.discoveredMutations.add(fv.id)
+                state.stats.mutationsCount++
+            } else {
+                mutColor = true
+                val colorKeys = SpeciesCatalog.COLORS.keys.toList()
+                val tailKeys = SpeciesCatalog.TAILS.keys.toList()
+                if (colorKeys.isNotEmpty()) priOverride = colorKeys[(rng() * colorKeys.size).toInt().coerceIn(0, colorKeys.lastIndex)]
+                if (rng() < 0.5 && tailKeys.isNotEmpty()) {
+                    tailOverride = tailKeys[(rng() * tailKeys.size).toInt().coerceIn(0, tailKeys.lastIndex)]
+                    mutTail = true
+                }
+                customName = "Burayak ${sp.name} (Mutant)"
+                state.stats.mutationsCount++
+            }
+        }
+
+        val id = "betta_${state.nextIdCounter++}"
+        val fry = makeFishFromSpecies(
+            speciesId = sp.id,
+            id = id,
+            customName = customName,
+            sex = sex,
+            tankId = targetTank,
+            slot = max(0, slot),
+            x = 0.3f + rng().toFloat() * 0.4f,
+            y = 0.55f + rng().toFloat() * 0.2f,
+            z = 0.45f,
+            stage = "FRY",
+            colorIntensityOverride = if (isMutated) 78f else 64f,
+            mentalOverride = 32f,
+            heterosisHealthOverride = 88f,
+            stressOverride = 18f,
+            scienceNoteOverride = "Didapat dari ${box.name} (${SpeciesCatalog.getRarityDef(rolledRarity).label}) — tumbuh menjadi ${sp.sci}."
+        ).apply {
+            tail = tailOverride
+            pri = priOverride
+            sec = secOverride
+            mutationId = mutId
+            isFictional = isFic
+            isMutantColor = mutColor
+            isMutantTail = mutTail
+            rarity = rolledRarity
+            baseRarity = rolledRarity
+            if (customSprite != null) customSpritePath = customSprite
+            if (customDepth != null) customDepthPath = customDepth
+        }
+        state.fishes.add(fry)
+        state.selectedFishId = fry.id
+        addXp(25)
+        val rarLabel = SpeciesCatalog.getRarityDef(rolledRarity).label
+        val mutNote = if (isMutated) " + Mutasi Langka!" else ""
+        return ActionResult(true, "Membuka ${box.name}: mendapat $customName [$rarLabel$mutNote]!", fish = fry)
+    }
+
+    fun upgradeResearch(topicId: String): ActionResult {
+        val topic = ShopCatalog.getResearchTopic(topicId) ?: return ActionResult(false, "Topik riset tidak ditemukan.")
+        val curLv = (state.researchLevels[topicId] ?: 0).coerceIn(0, 3)
+        if (curLv >= 3) return ActionResult(false, "${topic.name} sudah mencapai level maksimal (Lv.3)!")
+        val cost = topic.levelCosts[curLv]
+        if (!spendCoins(cost)) return ActionResult(false, "Saldo tidak cukup (butuh ${CurrencyFmt.full(cost)}).")
+        val nextLv = curLv + 1
+        state.researchLevels[topicId] = nextLv
+        addXp(35 * nextLv)
+        return ActionResult(true, "${topic.name} naik ke Lv.$nextLv (${topic.levelEffects[curLv]})!")
+    }
+
+    private fun advanceFishLifeStage(f: FishEntity): String? {
+        val adultThreshold = if (f.tankId == "breeding_tank") 720f else 660f
+        return when {
+            f.stage == "FRY" && f.ageSeconds >= 240f -> {
+                f.stage = "JUVENILE"
+                "JUVENILE"
+            }
+            f.stage == "JUVENILE" && f.ageSeconds >= adultThreshold -> {
+                f.stage = "ADULT"
+                if (!f.isFictional && !f.isMutantColor && !f.isMutantTail && !f.isMutantFin) {
+                    f.name = SpeciesCatalog.getSpecies(f.speciesId).name
+                } else {
+                    f.name = f.name
+                        .replace(Regex("^Burayak\\s+", RegexOption.IGNORE_CASE), "")
+                        .replace(Regex("\\s+F1$", RegexOption.IGNORE_CASE), "")
+                        .ifEmpty { SpeciesCatalog.getSpecies(f.speciesId).name }
+                }
+                "ADULT"
+            }
+            f.stage == "ADULT" && f.ageSeconds >= 1800f -> {
+                f.stage = "SENIOR"
+                "SENIOR"
+            }
+            else -> null
+        }
+    }
+
+    fun applyOfflineProgress(nowMs: Long = System.currentTimeMillis()): OfflineReport? {
+        if (state.lastSavedAt <= 0L) {
+            state.lastSavedAt = nowMs
+            return null
+        }
+        val elapsedSec = ((nowMs - state.lastSavedAt) / 1000.0).toFloat()
+        if (elapsedSec < 180f) {
+            state.lastSavedAt = nowMs
+            return null
+        }
+        val simSec = min(elapsedSec, 6f * 3600f)
+        val bonuses = ShopCatalog.computeEcosystemBonuses(state)
+        val mythicsByTank = state.fishes
+            .filter { it.mutationId?.startsWith("mythic_") == true && it.stage != "FRY" }
+            .groupBy { it.tankId }
+            .mapValues { (_, list) -> list.mapNotNull { it.mutationId }.toSet() }
+
+        var grownJuv = 0
+        var grownAdult = 0
+        var cooldownsRecovered = 0
+        val offlineHours = simSec / 3600f
+
+        for (t in state.tanks.values) {
+            val abyssalMult = if ("mythic_leviathan" in (mythicsByTank[t.id] ?: emptySet())) 0.75f else 1.0f
+            val waterLoss = offlineHours * 10f * bonuses.waterDecayMult * abyssalMult
+            t.waterQuality = max(38f, t.waterQuality - waterLoss)
+        }
+
+        for (f in state.fishes) {
+            val tankMythics = mythicsByTank[f.tankId] ?: emptySet()
+            val hasCelestial = "mythic_celestial" in tankMythics
+            val hasKronos = "mythic_obsidian" in tankMythics
+            if (f.stage == "FRY" || f.stage == "JUVENILE") {
+                val growthGain = simSec * 0.35f * bonuses.growthBonusMult * (if (hasCelestial) 1.35f else 1.0f)
+                f.ageSeconds += growthGain
+                when (advanceFishLifeStage(f)) {
+                    "JUVENILE" -> grownJuv++
+                    "ADULT" -> grownAdult++
+                }
+            }
+            val cdRec = simSec * 0.50f * (if (hasKronos) 1.30f else 1.0f)
+            var recoveredHere = false
+            if (f.spawnCooldown > 0f) {
+                f.spawnCooldown = max(0f, f.spawnCooldown - cdRec)
+                if (f.spawnCooldown <= 0f) recoveredHere = true
+            }
+            if (f.contestCooldown > 0f) {
+                f.contestCooldown = max(0f, f.contestCooldown - cdRec)
+                if (f.contestCooldown <= 0f) recoveredHere = true
+            }
+            if (recoveredHere) cooldownsRecovered++
+            f.hunger = max(28f, f.hunger - offlineHours * 14f)
+        }
+
+        state.lastSavedAt = nowMs
+        return OfflineReport(
+            elapsedMinutes = (simSec / 60f).toInt().coerceAtLeast(1),
+            grownToJuvenile = grownJuv,
+            grownToAdult = grownAdult,
+            cooldownsRecovered = cooldownsRecovered
+        )
+    }
+
     fun startHabitatExpedition(speciesId: String): ActionResult {
         val sp = SpeciesCatalog.getSpecies(speciesId)
         if (!HabitatCatalog.isWildSpecies(sp)) return ActionResult(false, "Hanya spesies Wild Betta yang berada di habitat alam.")
@@ -1806,11 +2021,15 @@ class GameSimulation(initialState: GameState) {
             tank.ketapang in 35f..65f &&
             GeneticsEngine.predictOffspringProfile(male, female, SpeciesCatalog::getSpecies, usingCatalyst, state.stats.mythicPityCount).potentialMythics.isNotEmpty()
 
+        val hasKronos = state.fishes.any { it.tankId == "breeding_tank" && it.mutationId == "mythic_obsidian" && it.stage != "FRY" }
+        val mutMult = bonuses.geneticsMutationMult * (if (hasKronos) 1.20f else 1.0f)
+
         for (i in 0 until fryCount) {
             val outcome = GeneticsEngine.breedGenomes(
                 male, female, SpeciesCatalog::getSpecies,
                 tank.waterQuality, tank.ketapang, usingCatalyst, rng,
-                mythicPityCount = state.stats.mythicPityCount
+                mythicPityCount = state.stats.mythicPityCount,
+                mutationBonusMult = mutMult
             )
             unlockSpecies(outcome.speciesId)
             if (outcome.mutationId != null) {
@@ -1879,10 +2098,10 @@ class GameSimulation(initialState: GameState) {
             male.aiState = "PATROL"
             male.behaviorTimer = 2.5f
         }
-        male.spawnCooldown = 60f
+        male.spawnCooldown = 90f
         male.hunger = max(15f, male.hunger - 12f)
         val liveFemale = state.fishes.find { it.id == female.id } ?: female
-        liveFemale.spawnCooldown = 110f
+        liveFemale.spawnCooldown = 160f
         liveFemale.hunger = max(15f, liveFemale.hunger - 12f)
         state.stats.bredCount++
         addXp(40 + mutHits * 20)
@@ -1956,6 +2175,11 @@ class GameSimulation(initialState: GameState) {
             it.temp = if (bonuses.hasLedDisplay) 26.6f else 25.6f
         }
 
+        val mythicsByTank = state.fishes
+            .filter { it.mutationId?.startsWith("mythic_") == true && it.stage != "FRY" }
+            .groupBy { it.tankId }
+            .mapValues { (_, list) -> list.mapNotNull { it.mutationId }.toSet() }
+
         for (t in state.tanks.values) {
             val inTank = state.fishes.filter { it.tankId == t.id }
             val adultsLoad = inTank.count { it.stage == "ADULT" || it.stage == "SENIOR" }
@@ -1964,6 +2188,7 @@ class GameSimulation(initialState: GameState) {
             val sickLoad = inTank.count { it.disease != null }
             val overcrowd = max(0, inTank.size - t.capacity)
             val pelletWaste = pellets.count { it.tankId == t.id }
+            val abyssalTankMult = if ("mythic_leviathan" in (mythicsByTank[t.id] ?: emptySet())) 0.75f else 1.0f
 
             // Ketapang tannin stabilizes water in optimal range (20..68%), but excess decaying leaves (>78%) murk water
             val ketapangDecayMult = if (t.ketapang in 20f..68f) 0.82f else 1.0f
@@ -1979,7 +2204,7 @@ class GameSimulation(initialState: GameState) {
                 excessKetapangDecay
 
             t.waterQuality = (
-                t.waterQuality - bioloadRate * bonuses.waterDecayMult * ketapangDecayMult * simDt +
+                t.waterQuality - bioloadRate * bonuses.waterDecayMult * abyssalTankMult * ketapangDecayMult * simDt +
                     bonuses.waterCleanPerSec * simDt
                 ).coerceIn(20f, 100f)
 
@@ -2067,7 +2292,7 @@ class GameSimulation(initialState: GameState) {
             state.customerSpawnTimer -= simDt
             if (state.customerSpawnTimer <= 0f) {
                 spawnShopCustomer()
-                state.customerSpawnTimer = max(2.6f, 6.0f - state.shopReputation * 0.03f)
+                state.customerSpawnTimer = max(2.0f, (6.0f - state.shopReputation * 0.03f) / bonuses.promoSpawnSpeedMult)
             }
         }
 
@@ -2129,15 +2354,20 @@ class GameSimulation(initialState: GameState) {
 
         for (f in state.fishes) {
             val fishTank = state.tanks[f.tankId]
+            val tankMythics = mythicsByTank[f.tankId] ?: emptySet()
+            val hasAbyssal = "mythic_leviathan" in tankMythics
+            val hasCelestial = "mythic_celestial" in tankMythics
+            val hasKronos = "mythic_obsidian" in tankMythics
             if (f.immuneTimer > 0f) f.immuneTimer = max(0f, f.immuneTimer - simDt)
 
             val carriers = communalSickByTank[f.tankId]
             if (f.disease == null && f.immuneTimer <= 0f && carriers != null) {
                 val wq = fishTank?.waterQuality ?: 90f
                 val envMult = if (wq < 55f) 1.55f else if (wq >= 82f) 0.65f else 1.0f
+                val abyssalShield = if (hasAbyssal) 0.60f else 1.0f
                 for (carrier in carriers) {
                     val def = ShopCatalog.getDiseaseDef(carrier.disease)
-                    if (def != null && Random.nextDouble() < def.contagionRate * envMult * bonuses.diseaseSpreadMult * simDt) {
+                    if (def != null && Random.nextDouble() < def.contagionRate * envMult * bonuses.diseaseSpreadMult * abyssalShield * simDt) {
                         f.disease = carrier.disease
                         break
                     }
@@ -2157,12 +2387,13 @@ class GameSimulation(initialState: GameState) {
             val isCriticallySick = f.disease != null && f.health <= 5.5f
             val goodEnv = f.hunger >= 65f && f.health >= 80f && (fishTank?.waterQuality ?: 90f) >= 80f && f.disease == null
             val poorEnv = f.hunger < 35f || (fishTank?.waterQuality ?: 90f) < 48f || f.disease != null
-            val growthMult = if (goodEnv) 1.55f else if (poorEnv) 0.45f else 1.0f
+            val celestialGrowthMult = if (hasCelestial) 1.35f else 1.0f
+            val growthMult = (if (goodEnv) 1.55f else if (poorEnv) 0.45f else 1.0f) * bonuses.growthBonusMult * celestialGrowthMult
             if (!isCriticallySick) {
                 f.ageSeconds += simDt * (if (f.stage == "FRY" || f.stage == "JUVENILE") growthMult else 1.0f)
             }
 
-            val recMult = if ((fishTank?.ketapang ?: 0f) >= 25f && f.hunger >= 65f) 1.45f else 1.0f
+            val recMult = (if ((fishTank?.ketapang ?: 0f) >= 25f && f.hunger >= 65f) 1.45f else 1.0f) * (if (hasKronos) 1.30f else 1.0f)
             if (f.spawnCooldown > 0f) f.spawnCooldown = max(0f, f.spawnCooldown - simDt * recMult)
             if (f.contestCooldown > 0f) f.contestCooldown = max(0f, f.contestCooldown - simDt * recMult)
             if (f.mirrorCooldown > 0f) {
@@ -2171,22 +2402,9 @@ class GameSimulation(initialState: GameState) {
                 f.mirrorStreak = max(0, f.mirrorStreak - 1)
             }
 
-            val adultThreshold = if (f.tankId == "breeding_tank") 220f else 190f
-            when {
-                f.stage == "FRY" && f.ageSeconds >= 75f -> f.stage = "JUVENILE"
-                f.stage == "JUVENILE" && f.ageSeconds >= adultThreshold -> {
-                    f.stage = "ADULT"
-                    if (!f.isFictional && !f.isMutantColor && !f.isMutantTail && !f.isMutantFin) {
-                        f.name = SpeciesCatalog.getSpecies(f.speciesId).name
-                    } else {
-                        f.name = f.name.replace(Regex("\\s+F1$", RegexOption.IGNORE_CASE), "")
-                            .ifEmpty { SpeciesCatalog.getSpecies(f.speciesId).name }
-                    }
-                }
-                f.stage == "ADULT" && f.ageSeconds >= 1800f -> f.stage = "SENIOR"
-            }
+            advanceFishLifeStage(f)
 
-            val seniorHungerMult = if (f.stage == "SENIOR") 0.85f else 1.0f
+            val seniorHungerMult = (if (f.stage == "SENIOR") 0.85f else 1.0f) * (if (bonuses.researchFeedLevel >= 3) 0.85f else 1.0f)
             f.hunger = max(10f, f.hunger - 0.14f * seniorHungerMult * simDt)
             if (f.disease != null) {
                 ShopCatalog.getDiseaseDef(f.disease)?.let { disDef ->
@@ -2198,7 +2416,8 @@ class GameSimulation(initialState: GameState) {
                     }
                 }
             } else {
-                f.finDamage = max(0f, f.finDamage - (0.04f + bonuses.finHealPerSec) * simDt)
+                val celestialHeal = if (hasCelestial) 0.25f else 0f
+                f.finDamage = max(0f, f.finDamage - (0.04f + bonuses.finHealPerSec + celestialHeal) * simDt)
             }
 
             if (f.tankId == "soliter_rack") {
