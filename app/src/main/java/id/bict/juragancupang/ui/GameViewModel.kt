@@ -304,7 +304,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 when (screenMode) {
                     ScreenMode.MENU -> {
                         stepMenuMascot(dt)
-                        pushRendererSnapshot(menuMascots, "display_tank", showMirror = false)
+                        pushRendererSnapshot(
+                            menuMascots,
+                            "display_tank",
+                            showMirror = false,
+                            ownedPlantsOverride = setOf("plant_pistia", "plant_javamoss", "plant_anubias", "plant_vallisneria"),
+                            ownedItemsOverride = setOf("soliter_heater", "shop_led_display", "auto_canister"),
+                            ownedTankMatesOverride = mapOf("mate_rcs" to 4, "mate_amano" to 2, "mate_cory" to 1),
+                            isMenuPreview = true
+                        )
                     }
                     ScreenMode.PLAYING, ScreenMode.PAUSED -> {
                         sim.paused = (screenMode == ScreenMode.PAUSED)
@@ -396,7 +404,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         visibleFishes: List<FishEntity>,
         tankId: String,
         showMirror: Boolean,
-        selectedFishIdOverride: String? = sim.state.selectedFishId
+        selectedFishIdOverride: String? = sim.state.selectedFishId,
+        ownedPlantsOverride: Set<String>? = null,
+        ownedItemsOverride: Set<String>? = null,
+        ownedTankMatesOverride: Map<String, Int>? = null,
+        isMenuPreview: Boolean = false
     ) {
         val t = sim.state.tanks[tankId]
         val fishSnaps = visibleFishes.map { f ->
@@ -427,9 +439,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 pellets = sim.pellets.filter { it.tankId == tankId },
                 showMirror = showMirror,
                 selectedFishId = selectedFishIdOverride,
-                ownedPlants = sim.state.ownedPlants.toSet(),
-                ownedItems = sim.state.ownedItems.toSet(),
-                ownedTankMates = sim.state.ownedTankMates.toMap()
+                ownedPlants = ownedPlantsOverride ?: sim.state.ownedPlants.toSet(),
+                ownedItems = ownedItemsOverride ?: sim.state.ownedItems.toSet(),
+                ownedTankMates = ownedTankMatesOverride ?: sim.state.ownedTankMates.toMap(),
+                isMenuPreview = isMenuPreview
             )
         )
     }

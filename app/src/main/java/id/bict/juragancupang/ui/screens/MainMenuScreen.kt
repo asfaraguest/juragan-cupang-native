@@ -125,27 +125,36 @@ fun MainMenuScreen(vm: GameViewModel) {
                         "Celestial" to Color(0xFFFACC15),
                         "Kronos" to Color(0xFFC084FC)
                     )
-                    for ((label, dotCol) in elements) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(dotCol)
-                            )
-                            Text(
-                                text = label,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = StudioColors.Ink.copy(alpha = 0.88f),
-                                style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1f), blurRadius = 3f))
-                            )
+                        for ((label, dotCol) in elements) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(dotCol)
+                                )
+                                Text(
+                                    text = label,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StudioColors.Ink.copy(alpha = 0.88f),
+                                    style = TextStyle(shadow = Shadow(Color(0xCC030D14), offset = Offset(0f, 1f), blurRadius = 3f))
+                                )
+                            }
                         }
                     }
                 }
+            OceanCircleMedallion(
+                size = if (isLandscape) 38.dp else 42.dp,
+                onClick = {
+                    vm.audio.playSfx("click")
+                    vm.openModal(ActiveModal.SETTINGS)
+                }
+            ) {
+                StudioIcons.Settings(StudioColors.Ink, if (isLandscape) 16.dp else 18.dp)
             }
         }
 
