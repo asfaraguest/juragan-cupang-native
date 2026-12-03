@@ -613,5 +613,11 @@ class SimulationAndPersistenceTest {
         assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_leviathan"))
         assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_celestial"))
         assertNotNull(ShopCatalog.getMythicAuraSummary("mythic_obsidian"))
+
+        // 6. Clean genetic origin formatting & superscript genotype
+        assertEquals("Toko (Bibit Mentah)", GradingEngine.formatGeneticOrigin(GeneticQuality("SHOP", inheritanceMode = "SHOP_UNGROOMED")))
+        assertEquals("Galur Champion (S × A)", GradingEngine.formatGeneticOrigin(GeneticQuality("BREEDING", parentGrades = listOf("S", "A"), inheritanceMode = "CONSISTENT_CHAMPION")))
+        val fmtGeno = GeneticsEngine.formatGenotype(GeneticsEngine.ensureGenome(fry, SpeciesCatalog.getSpecies(fry.speciesId)))
+        assertFalse("^" in fmtGeno, "Genotype must not contain raw caret notation: $fmtGeno")
     }
 }

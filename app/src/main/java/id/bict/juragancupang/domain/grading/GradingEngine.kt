@@ -164,6 +164,29 @@ object GradingEngine {
 
     val DEFAULT_GENETIC_QUALITY = GeneticQuality()
 
+    fun formatGeneticOrigin(gq: GeneticQuality): String {
+        val base = when {
+            gq.source == "WILD_CATCH" -> when (gq.inheritanceMode) {
+                "WILD_ROUGH" -> "Alam Liar (Kasar)"
+                "WILD_STANDARD" -> "Alam Liar (Standar)"
+                "WILD_PRIME" -> "Alam Liar (Unggul)"
+                "WILD_ALPHA" -> "Alam Liar (Alfa)"
+                else -> "Alam Liar"
+            }
+            gq.source == "SHOP" || gq.inheritanceMode == "SHOP_UNGROOMED" -> "Toko (Bibit Mentah)"
+            gq.inheritanceMode == "CONSISTENT_CHAMPION" -> "Galur Champion"
+            gq.inheritanceMode == "CONSISTENT_ELITE" -> "Galur Selektif"
+            gq.inheritanceMode == "MODERATE_VARIANCE" -> "Galur Menengah"
+            gq.inheritanceMode == "HIGH_VARIANCE" -> "Galur Acak"
+            gq.inheritanceMode == "STANDARD" -> "Galur Standar"
+            else -> "Galur Pilihan"
+        }
+        val parents = gq.parentGrades
+        return if (!parents.isNullOrEmpty() && gq.source == "BREEDING") {
+            "$base (${parents.joinToString(" × ")})"
+        } else base
+    }
+
     fun getGradeRank(gradeId: String?): Int = GRADE_TIERS[gradeId]?.rank ?: 0
 
     fun getGradeDef(gradeId: String?): GradeTierDef = GRADE_TIERS[gradeId] ?: GRADE_TIERS.getValue("C")

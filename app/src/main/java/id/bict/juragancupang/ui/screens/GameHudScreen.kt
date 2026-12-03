@@ -1554,11 +1554,15 @@ private fun InspectorPanel(
                 ) {
                     val tailLabel = SpeciesCatalog.TAILS[fish.tail]?.label ?: fish.tail
                     val priLabel = SpeciesCatalog.COLORS[fish.pri]?.label ?: fish.pri
-                    val originLabel = if (fish.geneticQuality.source == "WILD_CATCH") "Wild Catch" else "Galur (${fish.geneticQuality.inheritanceMode})"
+                    val originLabel = GradingEngine.formatGeneticOrigin(fish.geneticQuality)
                     if (fish.stage != "ADULT") {
                         Text("Potensi Dewasa: Grade ${eval.potentialAdultGrade} (~${eval.potentialAdultScore} pt)", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Honey)
                     }
-                    Text("Asal: $originLabel · Ekor: $tailLabel · Warna: $priLabel", fontSize = 10.sp, color = StudioColors.CatalogInk)
+                    Text("Asal: $originLabel · F${fish.generation}", fontSize = 10.sp, color = StudioColors.CatalogInk)
+                    Text("Ekor: $tailLabel · Warna: $priLabel", fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                    if (!fish.parentMaleName.isNullOrBlank() && !fish.parentFemaleName.isNullOrBlank()) {
+                        Text("Induk: ${fish.parentMaleName} × ${fish.parentFemaleName}", fontSize = 9.5.sp, color = StudioColors.CatalogMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Text("Genotipe: ${GeneticsEngine.formatGenotype(fish.genome)}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StudioColors.Sky)
                 }
 

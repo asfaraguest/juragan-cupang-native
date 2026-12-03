@@ -359,10 +359,10 @@ object GeneticsEngine {
 
     fun formatGenotype(g: BettaGenome?): String {
         if (g == null) return "N/A"
-        val blStr = if (g.bl[0] == g.bl[1]) (if (g.bl[0] == "T") "Bl^T/Bl^T" else "bl^s/bl^s") else "Bl^T/bl^s"
+        val blStr = if (g.bl[0] == g.bl[1]) (if (g.bl[0] == "T") "Blᵀ/Blᵀ" else "blˢ/blˢ") else "Blᵀ/blˢ"
         val ctStr = if ("Ct" in g.ct) (if (g.ct[0] == g.ct[1]) "Ct/Ct" else "Ct/+") else "+/+"
         val dtStr = if ("dt" in g.dt) (if (g.dt[0] == g.dt[1]) "dt/dt" else "dt/+") else "+/+"
-        val lfStr = if ("L" in g.longFin) (if (g.longFin[0] == g.longFin[1]) "kcnj15^L" else "L/pk") else "pk/pk"
+        val lfStr = if ("L" in g.longFin) (if (g.longFin[0] == g.longFin[1]) "kcnj15ᴸ" else "L/pk") else "pk/pk"
         val caStr = if (g.melanin[0] == "ca" && g.melanin[1] == "ca") "ca/ca" else if ("ca" in g.melanin) "M/ca" else "M/M"
         val nrStr = if (g.pigment[0] == "nr" && g.pigment[1] == "nr") "nr/nr" else if ("nr" in g.pigment) "R/nr" else "R/R"
         val peStr = if (g.pectoral.size >= 2 && g.pectoral[0] == "pe" && g.pectoral[1] == "pe") " · pe/pe" else if ("pe" in g.pectoral) " · pe/+" else ""
@@ -379,9 +379,9 @@ object GeneticsEngine {
     fun resolveBluePhenotype(blPair: List<String>): Pair<String, String> {
         val countT = (if (blPair.getOrNull(0) == "T") 1 else 0) + (if (blPair.getOrNull(1) == "T") 1 else 0)
         return when (countT) {
-            2 -> "TURQUOISE" to "Turquoise (Bl^T/Bl^T)"
-            1 -> "ROYAL_BLUE" to "Royal Blue (Bl^T/bl^s)"
-            else -> "STEEL_BLUE" to "Steel Blue (bl^s/bl^s)"
+            2 -> "TURQUOISE" to "Turquoise (Blᵀ/Blᵀ)"
+            1 -> "ROYAL_BLUE" to "Royal Blue (Blᵀ/blˢ)"
+            else -> "STEEL_BLUE" to "Steel Blue (blˢ/blˢ)"
         }
     }
 

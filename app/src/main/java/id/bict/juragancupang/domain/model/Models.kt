@@ -133,6 +133,8 @@ data class FishEntity(
     var contestCooldown: Float = 0f,
     var ageSeconds: Float = 240f,
     var generation: Int = 1,
+    var parentMaleName: String? = null,
+    var parentFemaleName: String? = null,
     var x: Float = 0.5f,
     var y: Float = 0.5f,
     var z: Float = 0.45f,

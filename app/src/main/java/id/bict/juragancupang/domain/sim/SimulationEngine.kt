@@ -2055,7 +2055,10 @@ class GameSimulation(initialState: GameState) {
                 z = 0.2f + (i * 0.14f) % 0.7f,
                 stage = "FRY",
                 bredSpec = outcome
-            )
+            ).apply {
+                parentMaleName = male.name
+                parentFemaleName = female.name
+            }
             fry.health = min(100f, fry.health + bonuses.fryHealthBonus)
             val dirtyBreed = tank.waterQuality < 62f
             if (outcome.inbreedingRisk || dirtyBreed) {

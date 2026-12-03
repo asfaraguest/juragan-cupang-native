@@ -991,7 +991,7 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
     val grayFilter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
     var expandedSpeciesId by remember { mutableStateOf<String?>(null) }
     val filteredList = remember(vm.encyFilter) {
-        if (vm.encyFilter == "MUTATIONS") emptyList()
+        if (vm.encyFilter == "MUTATIONS" || vm.encyFilter == "BREEDING_TREE") emptyList()
         else SpeciesCatalog.SPECIES_LIST.filter { vm.encyFilter == "ALL" || it.group == vm.encyFilter }
     }
 
@@ -1011,6 +1011,9 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
             CraftButton("Lab Mutasi (${GeneticsEngine.FICTIONAL_VARIANTS.size + GeneticsEngine.MYTHIC_VARIANTS.size})", tone = if (vm.encyFilter == "MUTATIONS") CraftTone.HONEY else CraftTone.CATALOG, fontSize = 10.sp, minHeight = 36.dp) {
                 vm.encyFilter = "MUTATIONS"
             }
+            CraftButton("Pohon Kawin", tone = if (vm.encyFilter == "BREEDING_TREE") CraftTone.HONEY else CraftTone.CATALOG, fontSize = 10.sp, minHeight = 36.dp) {
+                vm.encyFilter = "BREEDING_TREE"
+            }
         }
 
         LazyColumn(
@@ -1019,7 +1022,81 @@ private fun EncyclopediaModalBody(vm: GameViewModel) {
                 .weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            if (vm.encyFilter == "MUTATIONS") {
+            if (vm.encyFilter == "BREEDING_TREE") {
+                item {
+                    CraftCard(bgColor = Color(0xFF0A2238), borderColor = StudioColors.CyanIce, contentPadding = PaddingValues(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Pohon Silsilah & Jalur Persilangan (Breeding Tree)", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = StudioColors.CyanIce)
+                            Text("Ikuti cabang dari Indukan Dasar → Varian Fiksi → Mitos End-Game F4+ (Resonansi saat ini: ${st.stats.mythicPityCount}/30).", fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
+                        }
+                    }
+                }
+                item {
+                    Text("Cabang I: Indukan Dasar → 6 Varian Fiksi Ilmiah", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = StudioColors.Honey)
+                }
+                items(GeneticsEngine.FICTIONAL_VARIANTS, key = { "tree_${it.id}" }) { fv ->
+                    val found = fv.id in st.discoveredMutations
+                    val recipeLabel = when (fv.id) {
+                        "fictional_seraphim" -> "Halfmoon / Rosetail × Crowntail / Halfsun / Doubletail"
+                        "fictional_opaline" -> "Induk Cambodian (ca/ca) × Galur Non-Merah (nr)"
+                        "fictional_ametis" -> "Galur Marble (Mb) × Iridescent Ungu/Amber"
+                        "fictional_cyan_veil" -> "Wild Betta (Imbellis/Mahachai) × Domestic Longfin"
+                        "fictional_trident" -> "Doubletail × Doubletail / Gen dt resesif ganda"
+                        else -> "Wild B. imbellis × Splendens Longfin / Halfmoon"
+                    }
+                    CraftCard(bgColor = if (found) Color(0xFF0E2F44) else StudioColors.CatalogCard, borderColor = if (found) StudioColors.Honey else StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("├─ ${fv.name}", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.CatalogInk)
+                                Text(if (found) "TERUNGKAP" else "TERKUNCI", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = if (found) StudioColors.Leaf else StudioColors.CatalogMuted)
+                            }
+                            Text("│   Syarat Induk: $recipeLabel", fontSize = 10.sp, color = StudioColors.CyanIce)
+                        }
+                    }
+                }
+                item {
+                    Text("Cabang II: Galur Legendary F4+ → 3 Mitos End-Game", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Color(0xFF22D3EE))
+                }
+                items(GeneticsEngine.MYTHIC_VARIANTS, key = { "tree_${it.id}" }) { mv ->
+                    val found = mv.id in st.discoveredMutations
+                    CraftCard(bgColor = if (found) Color(0xFF0B3554) else StudioColors.CatalogCard, borderColor = if (found) Color(0xFF22D3EE) else StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("└─ ${mv.name}", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.CatalogInk)
+                                Text(if (found) "MITOS AKTIF" else "F4+ · Air ≥90%", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = if (found) Color(0xFF22D3EE) else StudioColors.Honey)
+                            }
+                            Text("    Jalur Induk: ${mv.recipeHint}", fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                        }
+                    }
+                }
+                val studioPedigrees = st.fishes.filter { it.generation >= 2 || it.parentMaleName != null }
+                    .sortedByDescending { it.generation }
+                item {
+                    Text("Silsilah Galur Studio Saya (${studioPedigrees.size} Anakan)", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = StudioColors.CatalogInk)
+                }
+                if (studioPedigrees.isEmpty()) {
+                    item {
+                        Text("Belum ada anakan hasil breeding di studio. Kawinkan 1 Jantan + 1 Betina dewasa untuk membangun silsilah F2–F4+.", fontSize = 10.5.sp, color = StudioColors.CatalogMuted)
+                    }
+                } else {
+                    items(studioPedigrees, key = { "ped_${it.id}" }) { pf ->
+                        val eval = GradingEngine.evaluateFishGrade(pf)
+                        val originTxt = GradingEngine.formatGeneticOrigin(pf.geneticQuality)
+                        CraftCard(bgColor = StudioColors.CatalogCard, borderColor = StudioColors.CatalogBorder, contentPadding = PaddingValues(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${pf.name} (F${pf.generation})", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = StudioColors.CatalogInk)
+                                    Text("Grade ${eval.grade}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = StudioColors.Honey)
+                                }
+                                Text("Status: $originTxt", fontSize = 10.sp, color = StudioColors.CyanIce)
+                                if (!pf.parentMaleName.isNullOrBlank() && !pf.parentFemaleName.isNullOrBlank()) {
+                                    Text("Induk: ${pf.parentMaleName} × ${pf.parentFemaleName}", fontSize = 10.sp, color = StudioColors.CatalogMuted)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (vm.encyFilter == "MUTATIONS") {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("3 Spesies Mitos End-Game (Armor Elemental)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, color = Color(0xFF22D3EE))
