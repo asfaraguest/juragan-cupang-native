@@ -453,6 +453,7 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
             "game/env/equip_sponge_filter.png" to false,
             "game/env/equip_led_lamp.png" to false,
             "game/env/equip_heater.png" to false,
+            "game/env/tank_glass_rimless.png" to false,
             "game/env/water_churn_foam.png" to false,
             "game/env/water_duckweed.png" to false,
             "game/env/nest_start.png" to false,
@@ -1721,6 +1722,15 @@ class TankGLRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(waterSurfaceProg, "uTime"), elapsed)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(waterSurfaceProg, "uKetapang"), ketapangNorm)
                 waterSurfaceMesh.draw()
+            }
+
+            // Upscaled rimless 3D perspective glass tank frame (clean alpha interior)
+            if (snap.tankId == "display_tank" || snap.tankId == "breeding_tank") {
+                texIds["game/env/tank_glass_rimless.png"]?.let { glassTex ->
+                    val glassW = if (isPortrait) 2.26f else min(worldSpanX * 1.02f, 4.50f)
+                    val glassH = if (isPortrait) 3.24f else 3.18f
+                    drawUnlit(unitPlane, glassTex, 0f, 0.14f, 0.08f, 0f, 0f, 0f, glassW, glassH, 1f, 0.96f, 1.0f, 1.0f, 0.88f, false)
+                }
             }
         }
 
