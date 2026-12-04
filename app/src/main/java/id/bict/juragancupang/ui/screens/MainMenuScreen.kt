@@ -255,15 +255,6 @@ fun MainMenuScreen(vm: GameViewModel) {
                                         vm.openModal(ActiveModal.ENCYCLOPEDIA)
                                     }
                                 )
-                                MainMenuQuietTab(
-                                    label = "Atur",
-                                    modifier = Modifier.weight(0.8f),
-                                    icon = { StudioIcons.Settings(StudioColors.Sky, 16.dp) },
-                                    onClick = {
-                                        vm.audio.playSfx("click")
-                                        vm.openModal(ActiveModal.SETTINGS)
-                                    }
-                                )
                                 if (hasProgress) {
                                     MainMenuQuietTab(
                                         label = "Reset",
@@ -315,15 +306,6 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 onClick = {
                                     vm.audio.playSfx("click")
                                     vm.openModal(ActiveModal.ENCYCLOPEDIA)
-                                }
-                            )
-                            MainMenuQuietTab(
-                                label = "Pengaturan",
-                                modifier = Modifier.weight(1f),
-                                icon = { StudioIcons.Settings(StudioColors.Sky, 16.dp) },
-                                onClick = {
-                                    vm.audio.playSfx("click")
-                                    vm.openModal(ActiveModal.SETTINGS)
                                 }
                             )
                             if (hasProgress) {
